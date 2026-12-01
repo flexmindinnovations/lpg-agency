@@ -30,7 +30,11 @@ from lpg.api.v1.dependencies.admin import (
     get_tenant_configuration_repository,
 )
 from lpg.api.v1.dependencies.customer import get_customer_repository
-from lpg.api.v1.dependencies.identity import get_current_principal, require_permission
+from lpg.api.v1.dependencies.identity import (
+    get_current_principal,
+    require_permission,
+    require_rate_limit,
+)
 from lpg.api.v1.dependencies.order import get_order_repository
 from lpg.api.v1.dependencies.payments import (
     CredentialScopeFactory,
@@ -341,6 +345,9 @@ async def _apply_webhook_event(
 
 @router.post(
     "/payments/razorpay/webhook",
+    dependencies=[
+        Depends(require_rate_limit(key_prefix="webhook:razorpay", limit=600, window_seconds=60))
+    ],
     response_model=WebhookAck,
     summary="Razorpay webhook receiver (platform default account)",
     responses={400: {"description": "Signature missing or invalid."}},
@@ -368,6 +375,9 @@ async def razorpay_webhook(
 
 @router.post(
     "/payments/razorpay/webhook/{token}",
+    dependencies=[
+        Depends(require_rate_limit(key_prefix="webhook:razorpay", limit=600, window_seconds=60))
+    ],
     response_model=WebhookAck,
     summary="Razorpay webhook receiver for one agency's own account",
     responses={
