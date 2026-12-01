@@ -244,7 +244,7 @@ have always been hand-edited directly. Edit them here.
   /* ---- Surfaces on that background ----
      `--surface-pane` is the ONE see-through surface for sidebar, header, cards,
      tables and page panels. The --glass-* tokens are its edges and lines. */
-  --surface-pane: color-mix(in srgb, #ffffff 72%, transparent);
+  --surface-pane: #f7f9fc;
   --glass-border: rgba(15, 23, 42, 0.12);
   --glass-divider: rgba(15, 23, 42, 0.14);
   --glass-edge: rgba(15, 23, 42, 0.34);
@@ -333,18 +333,9 @@ have always been hand-edited directly. Edit them here.
   --component-button-primary-background: #162b66;
   --component-button-primary-background-hover: #0b173c;
   --component-button-primary-text: #ffffff;
-  /* Cards are glass: a thin, mostly clear fill with light falling across it,
-     inside a single border, so the page's colours show through. No shadow (a
-     highlight along the top edge read as a second border), and nothing blurred
-     live: a backdrop blur on every card is redone each scroll frame (measured:
-     average frame 7.2 -> 10.8 ms). */
-  --component-card-background:
-    linear-gradient(
-      155deg,
-      color-mix(in srgb, #ffffff 45%, transparent),
-      color-mix(in srgb, #ffffff 12%, transparent) 60%
-    ),
-    color-mix(in srgb, #ffffff 25%, transparent);
+  /* Cards and panes are solid: a see-through fill is blended again over the
+     page on every scroll frame. No shadow, nothing blurred live. */
+  --component-card-background: #ffffff;
   --component-card-border: rgba(15, 23, 42, 0.12);
   --component-data-grid-border-color: #e5e7eb;
   /* Opaque: AG Grid keeps the header in a sticky strip over the scrolling rows,
@@ -428,7 +419,7 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-blur: none;
   --surface-acrylic-border: var(--color-border-strong);
   --surface-acrylic-shadow: var(--elevation-3);
-  --surface-pane: color-mix(in srgb, #101720 70%, transparent);
+  --surface-pane: #101720;
   --app-bg-image: url('/textures/app-bg-dark.webp');
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-divider: rgba(255, 255, 255, 0.13);
@@ -439,13 +430,7 @@ have always been hand-edited directly. Edit them here.
   --component-button-primary-background: #2864cc;
   --component-button-primary-background-hover: #1f4fa8;
   --component-button-primary-text: #ffffff;
-  --component-card-background:
-    linear-gradient(
-      155deg,
-      color-mix(in srgb, #ffffff 6%, transparent),
-      color-mix(in srgb, #ffffff 1%, transparent) 60%
-    ),
-    color-mix(in srgb, #101720 24%, transparent);
+  --component-card-background: #121a25;
   --component-card-border: rgba(255, 255, 255, 0.13);
   --component-data-grid-border-color: rgba(255,255,255,0.07);
   --component-data-grid-header-background: #171e28;
@@ -580,7 +565,7 @@ have always been hand-edited directly. Edit them here.
     --surface-acrylic-blur: none;
     --surface-acrylic-border: var(--color-border-strong);
     --surface-acrylic-shadow: var(--elevation-3);
-                --surface-pane: color-mix(in srgb, #101720 70%, transparent);
+                --surface-pane: #101720;
       --app-bg-image: url('/textures/app-bg-dark.webp');
       --glass-border: rgba(255, 255, 255, 0.12);
     --glass-divider: rgba(255, 255, 255, 0.13);
@@ -589,13 +574,7 @@ have always been hand-edited directly. Edit them here.
     --component-button-primary-background: #2864cc;
     --component-button-primary-background-hover: #1f4fa8;
     --component-button-primary-text: #ffffff;
-    --component-card-background:
-      linear-gradient(
-        155deg,
-        color-mix(in srgb, #ffffff 6%, transparent),
-        color-mix(in srgb, #ffffff 1%, transparent) 60%
-      ),
-      color-mix(in srgb, #101720 24%, transparent);
+    --component-card-background: #121a25;
     --component-card-border: rgba(255, 255, 255, 0.13);
     --component-data-grid-border-color: rgba(255,255,255,0.07);
     --component-data-grid-header-background: #171e28;
