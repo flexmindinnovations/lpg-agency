@@ -255,6 +255,9 @@ have always been hand-edited directly. Edit them here.
   --field-bg-disabled: #eef1f5;
   /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
   --surface-crumb: rgba(255, 255, 255, 0.78);
+  /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+  --on-bg-text: #0b1220;
+  --on-bg-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
   /* A row or band sitting on a surface (a drawer's line items, a table
      header): a faint wash of the text colour, so it reads as slightly different
      and the background still shows through. Never an opaque page colour, which
@@ -437,6 +440,9 @@ have always been hand-edited directly. Edit them here.
   --field-bg-disabled: #121a24;
   /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
   --surface-crumb: rgba(11, 17, 24, 0.8);
+  /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+  --on-bg-text: #ffffff;
+  --on-bg-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   /* Deliberately NOT --color-action-primary (#4f8df7): white button-label
      text on it is only 3.2:1. #2864cc gives white text 5.7:1. */
   --component-button-primary-background: #2864cc;
@@ -512,6 +518,9 @@ have always been hand-edited directly. Edit them here.
   --field-bg-disabled: #ffffff;
   /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
   --surface-crumb: #ffffff;
+  /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+  --on-bg-text: #000000;
+  --on-bg-shadow: none;
   --surface-inset: var(--color-surface-base);
   --surface-inset-strong: var(--color-surface-overlay);
   --component-button-primary-background: #0000ee;
@@ -595,6 +604,9 @@ have always been hand-edited directly. Edit them here.
     --field-bg-disabled: #121a24;
     /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
     --surface-crumb: rgba(11, 17, 24, 0.8);
+    /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+    --on-bg-text: #ffffff;
+    --on-bg-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
     --component-button-primary-background: #2864cc;
     --component-button-primary-background-hover: #1f4fa8;
     --component-button-primary-text: #ffffff;

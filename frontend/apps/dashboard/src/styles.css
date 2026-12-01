@@ -1496,12 +1496,16 @@ p-confirmpopup {
   background: transparent !important;
 }
 
-/* A tab strip directly on the page would sit on the bare gradient: back it with
-   the crumb surface. Drawers and dialogs are portalled outside .shell__main, so
-   they keep the transparent strip. */
-.shell__main .p-tablist {
-  background: var(--surface-crumb) !important;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
+/* A tab strip directly on the page sits on the bare gradient: transparent, with
+   crisp text and icons. Drawers and dialogs are portalled outside .shell__main,
+   so they keep the normal tab colours. */
+.shell__main .p-tablist .p-tab {
+  color: var(--on-bg-text) !important;
+  text-shadow: var(--on-bg-shadow);
+  font-weight: 500;
+}
+.shell__main .p-tablist .p-tab-active {
+  font-weight: 700;
 }
 
 /* A drawer or dialog is not part of the page that opened it. Where that page
