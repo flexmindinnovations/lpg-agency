@@ -109,7 +109,7 @@ const META_ID_PATTERN = /^\s*\d{5,25}\s*$/;
               />
             </lpg-form-field>
             <lpg-form-field
-              label="WhatsApp Business Account ID"
+              label="Business account ID"
               for="wa-waba-id"
               [control]="form.controls.waba_id"
               [optional]="true"
@@ -290,6 +290,8 @@ const META_ID_PATTERN = /^\s*\d{5,25}\s*$/;
       .wa__grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        /* Inputs line up on one row even when a hint wraps further. */
+        align-items: start;
         gap: var(--spacing-md);
       }
       .wa__switch {
