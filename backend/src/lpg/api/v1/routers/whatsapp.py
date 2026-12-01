@@ -78,7 +78,14 @@ async def verify_whatsapp_webhook(
     return Response(content=challenge, media_type="text/plain")
 
 
-@router.post("/webhooks/whatsapp")
+# Generous (Meta retries and bursts) but bounded, so a flood of forged posts
+# cannot make the API hash bodies without limit.
+@router.post(
+    "/webhooks/whatsapp",
+    dependencies=[
+        Depends(require_rate_limit(key_prefix="webhook:whatsapp", limit=600, window_seconds=60))
+    ],
+)
 async def receive_whatsapp_webhook(
     request: Request,
     job_queue: Annotated[JobQueuePort, Depends(get_job_queue)],
