@@ -1444,7 +1444,11 @@ p-confirmpopup {
   )
   .p-button-outlined {
   border-color: var(--glass-edge) !important;
-  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-surface-raised)) !important;
+  background: color-mix(
+    in srgb,
+    var(--color-text-primary) 4%,
+    var(--color-surface-raised)
+  ) !important;
 }
 
 :is(
@@ -1468,7 +1472,11 @@ p-confirmpopup {
 :is(.p-drawer-close-button, .p-dialog-close-button) {
   color: var(--color-text-primary) !important;
   border: 1px solid var(--glass-divider) !important;
-  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-surface-raised)) !important;
+  background: color-mix(
+    in srgb,
+    var(--color-text-primary) 4%,
+    var(--color-surface-raised)
+  ) !important;
 }
 
 /* Tabs and steppers sit on the surface around them instead of painting a second
