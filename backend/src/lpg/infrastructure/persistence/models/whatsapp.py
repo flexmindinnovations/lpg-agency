@@ -10,7 +10,7 @@ import uuid  # noqa: TC003
 from datetime import datetime  # noqa: TC003
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, Uuid, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -49,3 +49,34 @@ class WhatsAppConversationModel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
+
+
+class WhatsAppCredentialModel(Base):
+    """An agency's own WhatsApp Cloud API setup (ADR-080) — see `b7d2e9f1a3c5`.
+
+    The `*_encrypted` columns hold Fernet ciphertext; the audit hook redacts
+    them, so the audit log records that a secret changed, never its value.
+    """
+
+    __tablename__ = "whatsapp_credential"
+    __table_args__ = {"schema": "messaging"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE"), unique=True
+    )
+    phone_number_id: Mapped[str] = mapped_column(String(), unique=True)
+    waba_id: Mapped[str | None] = mapped_column(String(), nullable=True)
+    access_token_encrypted: Mapped[str] = mapped_column(String())
+    app_secret_encrypted: Mapped[str] = mapped_column(String())
+    verify_token: Mapped[str] = mapped_column(String())
+    webhook_token: Mapped[str] = mapped_column(String(), unique=True)
+    enabled: Mapped[bool] = mapped_column(Boolean(), server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer(), server_default=text("1"))

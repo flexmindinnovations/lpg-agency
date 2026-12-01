@@ -57,6 +57,7 @@ from lpg.api.v1.routers import (
     route,
     support,
     whatsapp,
+    whatsapp_settings,
     ws,
 )
 from lpg.config.logging import configure_logging, get_logger
@@ -395,6 +396,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(reporting.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
     app.include_router(ws.router, prefix=settings.api_v1_prefix)
     app.include_router(whatsapp.router, prefix=settings.api_v1_prefix)
+    app.include_router(whatsapp_settings.router, prefix=settings.api_v1_prefix)
 
     # Never in production — see `LoggingOtpDelivery`'s docstring for why the
     # dev-OTP-inbox endpoint it feeds is scoped the same way.

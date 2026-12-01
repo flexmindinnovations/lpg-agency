@@ -274,6 +274,7 @@ export type { SetTenantConfigurationRequest } from './models/set-tenant-configur
 export type { SettlementResponse } from './models/settlement-response';
 export type { SetupProgressResponse } from './models/setup-progress-response';
 export type { SetWarehouseActiveRequest } from './models/set-warehouse-active-request';
+export type { SetWhatsAppSettingsRequest } from './models/set-whats-app-settings-request';
 export type { StaffUserResponse } from './models/staff-user-response';
 export type { StatusTransitionsResponse } from './models/status-transitions-response';
 export type { StockRegisterLineResponse } from './models/stock-register-line-response';
@@ -320,3 +321,5 @@ export type { WarehouseResponse } from './models/warehouse-response';
 export type { WebhookAck } from './models/webhook-ack';
 export type { WeighmentRecordListResponse } from './models/weighment-record-list-response';
 export type { WeighmentRecordResponse } from './models/weighment-record-response';
+export type { WhatsAppSettingsResponse } from './models/whats-app-settings-response';
+export type { WhatsAppTestResponse } from './models/whats-app-test-response';
