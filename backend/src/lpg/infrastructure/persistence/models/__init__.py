@@ -68,6 +68,7 @@ from lpg.infrastructure.persistence.models.tenant import (
 )
 from lpg.infrastructure.persistence.models.whatsapp import (
     WhatsAppConversationModel,
+    WhatsAppCredentialModel,
     WhatsAppMessageModel,
 )
 
@@ -115,5 +116,6 @@ __all__ = [
     "VehicleModel",
     "WarehouseModel",
     "WhatsAppConversationModel",
+    "WhatsAppCredentialModel",
     "WhatsAppMessageModel",
 ]

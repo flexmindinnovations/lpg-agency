@@ -168,6 +168,19 @@ export const appRoutes: Route[] = [
             },
           },
           {
+            path: 'whatsapp',
+            canActivate: [permissionGuard('tenant:configure')],
+            loadComponent: () =>
+              import('./settings/whatsapp/whatsapp-settings').then((m) => m.WhatsAppSettings),
+            title: 'WhatsApp',
+            data: {
+              breadcrumbs: [
+                { label: 'Settings' },
+                { label: 'WhatsApp', routerLink: '/settings/whatsapp' },
+              ],
+            },
+          },
+          {
             path: 'notifications',
             canActivate: [permissionGuard('tenant:configure')],
             loadComponent: () =>

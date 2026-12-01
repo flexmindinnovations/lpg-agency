@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
+from lpg.application.whatsapp.credentials import WhatsAppApiError, WhatsAppNumberProfile
 from lpg.config.logging import get_logger
 
 if TYPE_CHECKING:
@@ -68,6 +69,50 @@ class MetaWhatsAppCloudSender:
 
     async def aclose(self) -> None:
         await self._client.aclose()
+
+
+async def fetch_number_profile(
+    *,
+    access_token: str,
+    api_version: str,
+    phone_number_id: str,
+    client: httpx.AsyncClient | None = None,
+) -> WhatsAppNumberProfile:
+    """One cheap authenticated read of the business number, to prove the
+    access token and number id belong together (the dashboard's "Test
+    connection"). Raises `WhatsAppApiError` with an admin-safe message."""
+    url = f"{_GRAPH_BASE_URL}/{api_version}/{phone_number_id}"
+    owned = client is None
+    http = client or httpx.AsyncClient(timeout=15.0)
+    try:
+        response = await http.get(
+            url,
+            params={"fields": "display_phone_number,verified_name"},
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+    except httpx.HTTPError as exc:
+        _logger.warning("whatsapp_profile_transport_error", error=type(exc).__name__)
+        msg = "Could not reach Meta. Try again in a moment."
+        raise WhatsAppApiError(msg) from exc
+    finally:
+        if owned:
+            await http.aclose()
+    if response.status_code >= 400:
+        _logger.warning("whatsapp_profile_rejected", status_code=response.status_code)
+        msg = (
+            "Meta did not accept this token for this phone number ID. Check that the token "
+            "has not expired and was created for the same WhatsApp account."
+        )
+        raise WhatsAppApiError(msg)
+    data = response.json()
+    return WhatsAppNumberProfile(
+        display_phone_number=str(data.get("display_phone_number") or ""),
+        verified_name=str(data.get("verified_name") or ""),
+    )
+
+
+def build_tenant_sender(*, access_token: str, api_version: str) -> MetaWhatsAppCloudSender:
+    return MetaWhatsAppCloudSender(access_token=access_token, api_version=api_version)
 
 
 class StubWhatsAppSender:

@@ -25,7 +25,7 @@ import { KeyboardShortcutsService } from '@lpg/shared/util';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Drawer } from 'primeng/drawer';
-import { DrawerA11yDirective, SectionCardComponent } from '@lpg/shared/ui';
+import { DrawerA11yDirective, SectionCardComponent, safeFrameUrl } from '@lpg/shared/ui';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
@@ -141,7 +141,7 @@ export class FeatureCustomers implements OnInit {
   );
   protected readonly viewingDocumentSafeUrl = computed<SafeResourceUrl | null>(() => {
     const url = this.viewingDocumentUrl();
-    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+    return safeFrameUrl(this.sanitizer, url);
   });
 
   // Client-side filters — the backend's GET /customers only accepts

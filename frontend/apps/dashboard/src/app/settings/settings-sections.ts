@@ -45,6 +45,12 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         permission: 'tenant:configure',
       },
       {
+        label: 'WhatsApp',
+        icon: 'pi pi-whatsapp',
+        route: '/settings/whatsapp',
+        permission: 'tenant:configure',
+      },
+      {
         label: 'Notifications',
         icon: 'pi pi-bell',
         route: '/settings/notifications',

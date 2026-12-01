@@ -72,6 +72,7 @@ describe('SettingsShell', () => {
       'Configuration',
       'Payments',
       'Online Payments',
+      'WhatsApp',
       'Notifications',
       'Feature Flags',
       'License',

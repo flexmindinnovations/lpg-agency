@@ -593,6 +593,16 @@ export type { GetLiveTdtProjectionApiV1TdtRatingLiveProjectionGet$Params as GetL
 export { getLiveTdtProjectionApiV1TdtRatingLiveProjectionGet as getLiveTdtProjectionApiV1TdtRatingLiveProjectionGet } from './fn/compliance-tdt-rating/get-live-tdt-projection-api-v-1-tdt-rating-live-projection-get';
 export type { GetQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet$Params as GetQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet$Params } from './fn/compliance-tdt-rating/get-quarterly-tdt-rating-api-v-1-tdt-rating-quarterly-get';
 export { getQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet as getQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet } from './fn/compliance-tdt-rating/get-quarterly-tdt-rating-api-v-1-tdt-rating-quarterly-get';
+export type { GetWhatsappSettingsApiV1WhatsappSettingsGet$Params as GetWhatsappSettingsApiV1WhatsappSettingsGet$Params } from './fn/whats-app-settings/get-whatsapp-settings-api-v-1-whatsapp-settings-get';
+export { getWhatsappSettingsApiV1WhatsappSettingsGet as getWhatsappSettingsApiV1WhatsappSettingsGet } from './fn/whats-app-settings/get-whatsapp-settings-api-v-1-whatsapp-settings-get';
+export type { SetWhatsappSettingsApiV1WhatsappSettingsPut$Params as SetWhatsappSettingsApiV1WhatsappSettingsPut$Params } from './fn/whats-app-settings/set-whatsapp-settings-api-v-1-whatsapp-settings-put';
+export { setWhatsappSettingsApiV1WhatsappSettingsPut as setWhatsappSettingsApiV1WhatsappSettingsPut } from './fn/whats-app-settings/set-whatsapp-settings-api-v-1-whatsapp-settings-put';
+export type { RemoveWhatsappSettingsApiV1WhatsappSettingsDelete$Params as RemoveWhatsappSettingsApiV1WhatsappSettingsDelete$Params } from './fn/whats-app-settings/remove-whatsapp-settings-api-v-1-whatsapp-settings-delete';
+export { removeWhatsappSettingsApiV1WhatsappSettingsDelete as removeWhatsappSettingsApiV1WhatsappSettingsDelete } from './fn/whats-app-settings/remove-whatsapp-settings-api-v-1-whatsapp-settings-delete';
+export type { RotateWhatsappWebhookApiV1WhatsappSettingsRotateWebhookPost$Params as RotateWhatsappWebhookApiV1WhatsappSettingsRotateWebhookPost$Params } from './fn/whats-app-settings/rotate-whatsapp-webhook-api-v-1-whatsapp-settings-rotate-webhook-post';
+export { rotateWhatsappWebhookApiV1WhatsappSettingsRotateWebhookPost as rotateWhatsappWebhookApiV1WhatsappSettingsRotateWebhookPost } from './fn/whats-app-settings/rotate-whatsapp-webhook-api-v-1-whatsapp-settings-rotate-webhook-post';
+export type { TestWhatsappSettingsApiV1WhatsappSettingsTestPost$Params as TestWhatsappSettingsApiV1WhatsappSettingsTestPost$Params } from './fn/whats-app-settings/test-whatsapp-settings-api-v-1-whatsapp-settings-test-post';
+export { testWhatsappSettingsApiV1WhatsappSettingsTestPost as testWhatsappSettingsApiV1WhatsappSettingsTestPost } from './fn/whats-app-settings/test-whatsapp-settings-api-v-1-whatsapp-settings-test-post';
 export type { LivenessHealthLiveGet$Params as LivenessHealthLiveGet$Params } from './fn/health/liveness-health-live-get';
 export { livenessHealthLiveGet as livenessHealthLiveGet } from './fn/health/liveness-health-live-get';
 export type { ReadinessHealthReadyGet$Params as ReadinessHealthReadyGet$Params } from './fn/health/readiness-health-ready-get';

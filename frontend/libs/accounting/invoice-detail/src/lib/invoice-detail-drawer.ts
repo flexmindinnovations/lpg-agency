@@ -34,6 +34,7 @@ import {
   formatCurrencyInr,
   toSentenceCase,
   SectionCardComponent,
+  safeFrameUrl,
 } from '@lpg/shared/ui';
 import { LpgDatePipe, LpgDateTimePipe, PERMISSION_CHECKER } from '@lpg/shared/util';
 import {
@@ -165,7 +166,7 @@ export class InvoiceDetailDrawer implements OnInit {
   protected readonly thermalReceiptUrl = signal<string | null>(null);
   protected readonly thermalReceiptSafeUrl = computed<SafeResourceUrl | null>(() => {
     const url = this.thermalReceiptUrl();
-    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
+    return safeFrameUrl(this.sanitizer, url);
   });
   private readonly thermalFrame = viewChild<ElementRef<HTMLIFrameElement>>('thermalFrame');
 
