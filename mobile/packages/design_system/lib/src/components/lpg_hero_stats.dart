@@ -14,7 +14,9 @@ class LpgHeroStat {
 /// A row of two to four figures for the bottom of an [LpgHeroCard], each in
 /// its own column with a thin solid divider between them. Replaces a long
 /// "3 delivered • 0 failed • 2 to approve" sentence: each figure reads at a
-/// glance and the label wraps under its own number.
+/// glance. Columns are sized by their label length and a label is kept on one
+/// line (shrunk if it must be), so a word never breaks mid-way on a small
+/// screen.
 ///
 /// Draws in the hero's own colours, so it belongs inside a hero card only.
 class LpgHeroStats extends StatelessWidget {
@@ -48,6 +50,7 @@ class LpgHeroStats extends StatelessWidget {
       }
       cells.add(
         Expanded(
+          flex: stats[i].label.length.clamp(6, 14),
           child: Semantics(
             label: [stats[i].label, stats[i].value].join(': '),
             excludeSemantics: true,
@@ -55,9 +58,15 @@ class LpgHeroStats extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(stats[i].value, style: figure),
-                Text(
-                  stats[i].label,
-                  style: text.bodySmall?.copyWith(color: colors.heroMuted),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    stats[i].label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: text.bodySmall?.copyWith(color: colors.heroMuted),
+                  ),
                 ),
               ],
             ),
