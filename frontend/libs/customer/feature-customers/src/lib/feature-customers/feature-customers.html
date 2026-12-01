@@ -755,7 +755,12 @@
   closeAriaLabel="Close document preview"
 >
   @if (viewingDocumentSafeUrl(); as safeUrl) { @if (viewingDocumentIsPdf()) {
-  <iframe class="document-preview-frame" [src]="safeUrl" title="KYC document preview"></iframe>
+  <iframe
+    class="document-preview-frame"
+    [src]="safeUrl"
+    title="KYC document preview"
+    referrerpolicy="no-referrer"
+  ></iframe>
   } @else {
   <img class="document-preview-image" [src]="viewingDocumentUrl()" alt="KYC document preview" />
   } }

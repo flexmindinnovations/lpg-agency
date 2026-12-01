@@ -100,7 +100,7 @@ import { visibleSettingsGroups } from './settings-sections';
 
       /* The scroll arrows sit over tab labels, so they keep a soft backing. */
       .settings__tabs ::ng-deep .p-tablist-nav-button {
-        background: color-mix(in srgb, var(--paper-veil-color) 85%, transparent);
+        background: color-mix(in srgb, var(--color-surface-base) 85%, transparent);
       }
 
       .settings__link {

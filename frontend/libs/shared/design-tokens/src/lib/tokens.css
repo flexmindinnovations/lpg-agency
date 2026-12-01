@@ -237,25 +237,10 @@ have always been hand-edited directly. Edit them here.
   --icon-size-lg: 20px;
   --icon-size-xl: 24px;
 
-  /* ---- App background (frosted paper) ----
-     One background for the whole app (`--app-backdrop` in the dashboard
-     styles.css). The grain is the mobile apps' tile with its strength baked
-     into the file's alpha, so it needs no opacity layer. */
-  --paper-grain-image: url('/textures/paper-grain.png');
-  /* The grain tile is drawn small, so each speck reads as a fine glass dot
-     rather than a paper fibre (the tile itself is 256px). Two scales so the
-     pattern never reads as a repeat. */
-  --paper-grain-size: 72px;
-  --paper-grain-size-2: 216px;
-  /* Frosted sheen over the page colour (Mica/acrylic-like); 0 = none. */
-  --frost-sheen: 34%;
-  /* Strength of the brand-colour glows; 0 = none. */
-  --page-wash: 15%;
-  /* A veil over the page colour. In light mode it is a soft blue-grey, so the
-     white panes stand out from the page; dark mode and high contrast use the
-     plain page colour. --paper-veil is its strength (0% = none). */
-  --paper-veil: 80%;
-  --paper-veil-color: #e9edf2;
+  /* ---- App background ----
+     One baked image per theme (mesh gradient + grain + tint); see
+     `--app-backdrop` in the dashboard styles.css. */
+  --app-bg-image: url('/textures/app-bg-light.webp');
   /* ---- Surfaces on that background ----
      `--surface-pane` is the ONE see-through surface for sidebar, header, cards,
      tables and page panels. The --glass-* tokens are its edges and lines. */
@@ -443,12 +428,8 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-blur: none;
   --surface-acrylic-border: var(--color-border-strong);
   --surface-acrylic-shadow: var(--elevation-3);
-  --frost-sheen: 4%;
-  --page-wash: 34%;
   --surface-pane: color-mix(in srgb, #101720 70%, transparent);
-  /* The dark specks are pre-inverted files: no run-time invert() filter. */
-  --paper-grain-image: url('/textures/paper-grain-dark.png');
-  --paper-veil-color: var(--color-surface-base);
+  --app-bg-image: url('/textures/app-bg-dark.webp');
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-divider: rgba(255, 255, 255, 0.13);
   --glass-edge: rgba(255, 255, 255, 0.34);
@@ -522,11 +503,8 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-blur: none;
   --surface-acrylic-border: #000000;
   --surface-acrylic-shadow: none;
-  --frost-sheen: 0%;
-  --page-wash: 0%;
-  --paper-grain-image: none;
+  --app-bg-image: none;
   --surface-pane: #ffffff;
-  --paper-veil-color: var(--color-surface-base);
   --glass-border: #000000;
   --glass-divider: #000000;
   --glass-edge: #000000;
@@ -602,13 +580,9 @@ have always been hand-edited directly. Edit them here.
     --surface-acrylic-blur: none;
     --surface-acrylic-border: var(--color-border-strong);
     --surface-acrylic-shadow: var(--elevation-3);
-    --frost-sheen: 4%;
-    --page-wash: 34%;
-    --surface-pane: color-mix(in srgb, #101720 70%, transparent);
-    /* The dark specks are pre-inverted files: no run-time invert() filter. */
-    --paper-grain-image: url('/textures/paper-grain-dark.png');
-    --paper-veil-color: var(--color-surface-base);
-    --glass-border: rgba(255, 255, 255, 0.12);
+                --surface-pane: color-mix(in srgb, #101720 70%, transparent);
+      --app-bg-image: url('/textures/app-bg-dark.webp');
+      --glass-border: rgba(255, 255, 255, 0.12);
     --glass-divider: rgba(255, 255, 255, 0.13);
     --glass-edge: rgba(255, 255, 255, 0.34);
     --glass-danger: #ff8a8a;

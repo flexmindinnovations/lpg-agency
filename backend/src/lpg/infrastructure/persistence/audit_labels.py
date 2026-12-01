@@ -112,6 +112,9 @@ def _label(
     if table == "payment_gateway_credential":
         key_id = _text(values.get("key_id"))
         return f"Razorpay {key_id}" if key_id else "Razorpay"
+    if table == "whatsapp_credential":
+        number = _text(values.get("phone_number_id"))
+        return f"WhatsApp {number}" if number else "WhatsApp"
     if table == "employee":
         return _person(values) or _text(values.get("employee_code"))
     if table == "identity_user":

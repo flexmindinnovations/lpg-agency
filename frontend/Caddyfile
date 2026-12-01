@@ -2,17 +2,24 @@
 	encode zstd gzip
 
 	# Security headers (OWASP Secure Headers). HSTS is ignored over plain HTTP
-	# and applies once SITE_ADDRESS is a domain served over HTTPS. The CSP keeps
-	# to directives that cannot break the Angular bundle (framing, <base>,
-	# plugins, form targets); a script-src policy needs the production build's
-	# inline critical-CSS handlers removed first - tracked in the security report.
+	# and applies once SITE_ADDRESS is a domain served over HTTPS.
+	#
+	# The Content-Security-Policy is the second line of defence against XSS
+	# (Angular's template escaping is the first): `script-src 'self'` means an
+	# injected <script>, inline handler or javascript: URL does not run. The
+	# production build has no inline scripts (index.html loads /theme-init.js,
+	# and critical-CSS inlining, which adds an inline loader script, is off).
+	# Styles stay 'unsafe-inline' because PrimeNG and Angular inject <style>
+	# at runtime. Hosts: Google Fonts (CSS and files), OpenStreetMap (driver
+	# map embed) and https: images/frames for signed storage URLs. The `?` keeps
+	# a stricter policy an API response already set (files are sent with sandbox).
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(self), microphone=(), geolocation=(self), payment=(), usb=()"
-		Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+		?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' wss:; frame-src 'self' blob: https:; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
 		Cross-Origin-Opener-Policy "same-origin"
 		-Server
 	}

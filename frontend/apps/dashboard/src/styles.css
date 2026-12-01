@@ -92,77 +92,26 @@ body {
 }
 
 /* ========================================================================
-   APP BACKGROUND (frosted paper)
+   APP BACKGROUND (grainy mesh gradient)
 
-   ONE background for the whole app, built from the layers below: the paper
-   grain (a small tile at two sizes, its strength baked into the file), a light
-   sheen, four soft brand-colour glows (blue top-left, cyan top-right, peach
-   bottom-left, orange bottom-right) and the page tint. It is static: nothing in
-   it is blurred, blended or faded at run time, and the soft glows give the
-   frosted look without `backdrop-filter`, which the browser redoes on scroll
-   frames.
+   ONE image on ONE fixed element: the blue/coral/violet mesh, the film grain
+   and the page tint are baked into /textures/app-bg-{light,dark}.webp, so the
+   browser paints a single cached bitmap (no stacked gradients, grain tiles,
+   blur or blend modes to redo on scroll). High contrast has no image.
 
    - --app-backdrop: the page itself.
    - In-flow surfaces (sidebar, header, cards, tables, page panels) are one
      see-through pane, `--surface-pane`, over it.
    - --app-panel: drawers and the phone sidebar. They slide over page content,
-     so they paint the pane AND the background themselves: the sidebar's look,
-     with nothing showing through.
-   - --app-float: dialogs, menus, dropdowns and toasts. The same without the
-     glows and sheen, which are sized to the window: squeezed into a small box
-     they mix into grey, and would show a seam on a dialog's pinned buttons.
-   (`background-attachment: fixed` cannot line these up with the page: it does
-   not hold on PrimeNG's overlays.)
+     so they paint the pane AND the background themselves.
+   - --app-float: dialogs, menus, dropdowns and toasts: the pane over the plain
+     page colour (the bitmap is window-sized and would seam in a small box).
    ======================================================================== */
 html {
-  --app-grain:
-    var(--paper-grain-image) 0 0 / var(--paper-grain-size) var(--paper-grain-size),
-    var(--paper-grain-image) 37px 91px / var(--paper-grain-size-2) var(--paper-grain-size-2);
-  --app-light:
-    linear-gradient(
-      155deg,
-      color-mix(in srgb, #ffffff var(--frost-sheen), transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      circle min(110vw, 110vh) at 0 0,
-      color-mix(in srgb, var(--color-action-primary) var(--page-wash), transparent),
-      transparent
-    ),
-    radial-gradient(
-      ellipse min(80vw, 90vh) min(60vw, 70vh) at 100% 0,
-      color-mix(
-        in srgb,
-        var(--primitive-color-accent-500) calc(var(--page-wash) * 0.8),
-        transparent
-      ),
-      transparent
-    ),
-    radial-gradient(
-      ellipse min(70vw, 80vh) min(55vw, 65vh) at 0 100%,
-      color-mix(
-        in srgb,
-        var(--primitive-color-flame-orange-500) calc(var(--page-wash) * 0.45),
-        transparent
-      ),
-      transparent
-    ),
-    radial-gradient(
-      circle min(90vw, 90vh) at 100% 100%,
-      color-mix(in srgb, var(--primitive-color-flame-orange-500) var(--page-wash), transparent),
-      transparent
-    );
-  --app-tint:
-    linear-gradient(
-      color-mix(in srgb, var(--paper-veil-color) var(--paper-veil), transparent),
-      color-mix(in srgb, var(--paper-veil-color) var(--paper-veil), transparent)
-    ),
-    var(--color-surface-base);
   --app-pane: linear-gradient(var(--surface-pane), var(--surface-pane));
-
-  --app-backdrop: var(--app-grain), var(--app-light), var(--app-tint);
+  --app-backdrop: var(--app-bg-image) center / cover no-repeat, var(--color-surface-base);
   --app-panel: var(--app-pane), var(--app-backdrop);
-  --app-float: var(--app-pane), var(--app-grain), var(--app-tint);
+  --app-float: var(--app-pane), var(--color-surface-base);
 }
 
 html::before {

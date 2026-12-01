@@ -15,14 +15,19 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 
+from lpg.application.common.errors import ValidationError
+from lpg.application.whatsapp.credentials import StoredWhatsAppCredentials
 from lpg.application.whatsapp.ports import ConversationEntry, PendingOrderQuote
 from lpg.infrastructure.persistence.models.whatsapp import (
     WhatsAppConversationModel,
+    WhatsAppCredentialModel,
     WhatsAppMessageModel,
 )
 
 if TYPE_CHECKING:
+    from lpg.application.customer.ports import FieldEncryptor
     from lpg.application.whatsapp.ports import InboundWhatsAppMessage
     from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 
@@ -149,3 +154,84 @@ def _quote_from_json(raw: dict[str, Any]) -> PendingOrderQuote:
         estimated_unit_price=Decimal(price) if price is not None else None,
         quoted_at=datetime.fromisoformat(raw["quoted_at"]),
     )
+
+
+class SqlAlchemyWhatsAppCredentialRepository:
+    """`WhatsAppCredentialRepository` over `messaging.whatsapp_credential`
+    (ADR-080). Secrets are Fernet-encrypted on the way in and decrypted on
+    the way out; RLS confines every call to the unit of work's tenant.
+    """
+
+    def __init__(self, uow: SqlAlchemyUnitOfWork, encryptor: FieldEncryptor) -> None:
+        self._uow = uow
+        self._session = uow.session
+        self._encryptor = encryptor
+
+    async def _row(self) -> WhatsAppCredentialModel | None:
+        return (await self._session.execute(select(WhatsAppCredentialModel))).scalar_one_or_none()
+
+    async def get(self) -> StoredWhatsAppCredentials | None:
+        row = await self._row()
+        if row is None:
+            return None
+        return StoredWhatsAppCredentials(
+            tenant_id=row.tenant_id,
+            phone_number_id=row.phone_number_id,
+            waba_id=row.waba_id,
+            access_token=self._encryptor.decrypt(row.access_token_encrypted),
+            app_secret=self._encryptor.decrypt(row.app_secret_encrypted),
+            verify_token=row.verify_token,
+            webhook_token=row.webhook_token,
+            enabled=row.enabled,
+            updated_at=row.updated_at,
+            updated_by=row.updated_by,
+        )
+
+    async def save(self, credentials: StoredWhatsAppCredentials) -> None:
+        row = await self._row()
+        if row is None:
+            self._session.add(
+                WhatsAppCredentialModel(
+                    id=uuid.uuid4(),
+                    tenant_id=credentials.tenant_id,
+                    phone_number_id=credentials.phone_number_id,
+                    waba_id=credentials.waba_id,
+                    access_token_encrypted=self._encryptor.encrypt(credentials.access_token),
+                    app_secret_encrypted=self._encryptor.encrypt(credentials.app_secret),
+                    verify_token=credentials.verify_token,
+                    webhook_token=credentials.webhook_token,
+                    enabled=credentials.enabled,
+                    updated_at=credentials.updated_at,
+                    updated_by=credentials.updated_by,
+                )
+            )
+        else:
+            # Fernet is non-deterministic: re-encrypting an unchanged secret
+            # would make every save look like a secret change in the audit log.
+            if self._encryptor.decrypt(row.access_token_encrypted) != credentials.access_token:
+                row.access_token_encrypted = self._encryptor.encrypt(credentials.access_token)
+            if self._encryptor.decrypt(row.app_secret_encrypted) != credentials.app_secret:
+                row.app_secret_encrypted = self._encryptor.encrypt(credentials.app_secret)
+            row.phone_number_id = credentials.phone_number_id
+            row.waba_id = credentials.waba_id
+            row.verify_token = credentials.verify_token
+            row.webhook_token = credentials.webhook_token
+            row.enabled = credentials.enabled
+            row.updated_at = credentials.updated_at
+            row.updated_by = credentials.updated_by
+            row.version += 1
+        try:
+            await self._session.flush()
+        except IntegrityError as exc:
+            # RLS hides other agencies' rows, so the unique index on
+            # `phone_number_id` is the only place a clash can be seen.
+            msg = "This WhatsApp number is already connected to another agency."
+            raise ValidationError(msg) from exc
+
+    async def delete(self) -> bool:
+        row = await self._row()
+        if row is None:
+            return False
+        await self._session.delete(row)
+        await self._session.flush()
+        return True

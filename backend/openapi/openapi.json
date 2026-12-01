@@ -12103,6 +12103,49 @@
         "title": "SetWarehouseActiveRequest",
         "type": "object"
       },
+      "SetWhatsAppSettingsRequest": {
+        "properties": {
+          "access_token": {
+            "default": "",
+            "format": "password",
+            "title": "Access Token",
+            "type": "string",
+            "writeOnly": true
+          },
+          "app_secret": {
+            "default": "",
+            "format": "password",
+            "title": "App Secret",
+            "type": "string",
+            "writeOnly": true
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "phone_number_id": {
+            "default": "",
+            "maxLength": 40,
+            "title": "Phone Number Id",
+            "type": "string"
+          },
+          "waba_id": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waba Id"
+          }
+        },
+        "title": "SetWhatsAppSettingsRequest",
+        "type": "object"
+      },
       "SettlementResponse": {
         "description": "The money side of a delivery (ADR-069).",
         "properties": {
@@ -13984,6 +14027,105 @@
           "recorded_at"
         ],
         "title": "WeighmentRecordResponse",
+        "type": "object"
+      },
+      "WhatsAppSettingsResponse": {
+        "description": "Never carries a secret: \"is it set\" flags only. The verify token is a\nhandshake string for Meta, shown so it can be copied.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": false,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "has_access_token": {
+            "default": false,
+            "title": "Has Access Token",
+            "type": "boolean"
+          },
+          "has_app_secret": {
+            "default": false,
+            "title": "Has App Secret",
+            "type": "boolean"
+          },
+          "phone_number_id": {
+            "default": "",
+            "title": "Phone Number Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "agency",
+              "platform",
+              "none"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "verify_token": {
+            "default": "",
+            "title": "Verify Token",
+            "type": "string"
+          },
+          "waba_id": {
+            "default": "",
+            "title": "Waba Id",
+            "type": "string"
+          },
+          "webhook_path": {
+            "default": "",
+            "title": "Webhook Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "configured",
+          "source"
+        ],
+        "title": "WhatsAppSettingsResponse",
+        "type": "object"
+      },
+      "WhatsAppTestResponse": {
+        "properties": {
+          "display_phone_number": {
+            "default": "",
+            "title": "Display Phone Number",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "verified_name": {
+            "default": "",
+            "title": "Verified Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ],
+        "title": "WhatsAppTestResponse",
         "type": "object"
       },
       "lpg__api__v1__schemas__order__AssignOrderRequest": {
@@ -27588,6 +27730,113 @@
         "summary": "Return Stock To Omc",
         "tags": [
           "Inventory"
+        ]
+      }
+    },
+    "/api/v1/whatsapp-settings": {
+      "delete": {
+        "operationId": "remove_whatsapp_settings_api_v1_whatsapp_settings_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Remove the agency's WhatsApp setup",
+        "tags": [
+          "WhatsApp Settings"
+        ]
+      },
+      "get": {
+        "operationId": "get_whatsapp_settings_api_v1_whatsapp_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The agency's WhatsApp setup (no secrets)",
+        "tags": [
+          "WhatsApp Settings"
+        ]
+      },
+      "put": {
+        "operationId": "set_whatsapp_settings_api_v1_whatsapp_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWhatsAppSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Malformed number id, token or secret."
+          }
+        },
+        "summary": "Save the agency's WhatsApp setup",
+        "tags": [
+          "WhatsApp Settings"
+        ]
+      }
+    },
+    "/api/v1/whatsapp-settings/rotate-webhook": {
+      "post": {
+        "operationId": "rotate_whatsapp_webhook_api_v1_whatsapp_settings_rotate_webhook_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppSettingsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Issue a new callback URL and verify token (the old ones stop working at once)",
+        "tags": [
+          "WhatsApp Settings"
+        ]
+      }
+    },
+    "/api/v1/whatsapp-settings/test": {
+      "post": {
+        "operationId": "test_whatsapp_settings_api_v1_whatsapp_settings_test_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppTestResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Check the saved token and number with Meta",
+        "tags": [
+          "WhatsApp Settings"
         ]
       }
     },

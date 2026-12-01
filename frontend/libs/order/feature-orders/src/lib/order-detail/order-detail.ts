@@ -5,6 +5,7 @@ import {
   SectionCardComponent,
   bookingSourceLabel,
   formatCurrencyInr,
+  safeFrameUrl,
   shortId,
 } from '@lpg/shared/ui';
 import {
@@ -286,7 +287,8 @@ export class OrderDetail implements OnInit {
     const { latitude: lat, longitude: lng } = location;
     const pad = 0.006;
     const bbox = [lng - pad, lat - pad, lng + pad, lat + pad].join('%2C');
-    return this.sanitizer.bypassSecurityTrustResourceUrl(
+    return safeFrameUrl(
+      this.sanitizer,
       `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lng}`,
     );
   });
