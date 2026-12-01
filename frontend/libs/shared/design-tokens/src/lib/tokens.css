@@ -249,6 +249,12 @@ have always been hand-edited directly. Edit them here.
   --glass-divider: rgba(15, 23, 42, 0.14);
   --glass-edge: rgba(15, 23, 42, 0.34);
   --glass-danger: #b91c1c;
+  /* Form fields: a standard input fill, not the page colour (which is nearly
+     black in dark mode and transparent inside drawers). */
+  --field-bg: #ffffff;
+  --field-bg-disabled: #eef1f5;
+  /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
+  --surface-crumb: rgba(255, 255, 255, 0.78);
   /* A row or band sitting on a surface (a drawer's line items, a table
      header): a faint wash of the text colour, so it reads as slightly different
      and the background still shows through. Never an opaque page colour, which
@@ -376,7 +382,7 @@ have always been hand-edited directly. Edit them here.
   color-scheme: dark;
   --color-text-primary: #e2e7ec;
   --color-text-secondary: #a3b1c0;
-  --color-text-placeholder: #8a98a8;
+  --color-text-placeholder: #9fabba;
   --color-text-disabled: #526273;
   --color-text-inverse: #0b1118;
   --color-surface-base: #0b1118;
@@ -425,6 +431,12 @@ have always been hand-edited directly. Edit them here.
   --glass-divider: rgba(255, 255, 255, 0.13);
   --glass-edge: rgba(255, 255, 255, 0.34);
   --glass-danger: #ff8a8a;
+  /* Form fields: a standard input fill, not the page colour (which is nearly
+     black in dark mode and transparent inside drawers). */
+  --field-bg: #223040;
+  --field-bg-disabled: #121a24;
+  /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
+  --surface-crumb: rgba(11, 17, 24, 0.8);
   /* Deliberately NOT --color-action-primary (#4f8df7): white button-label
      text on it is only 3.2:1. #2864cc gives white text 5.7:1. */
   --component-button-primary-background: #2864cc;
@@ -494,6 +506,12 @@ have always been hand-edited directly. Edit them here.
   --glass-divider: #000000;
   --glass-edge: #000000;
   --glass-danger: #b91c1c;
+  /* Form fields: a standard input fill, not the page colour (which is nearly
+     black in dark mode and transparent inside drawers). */
+  --field-bg: #ffffff;
+  --field-bg-disabled: #ffffff;
+  /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
+  --surface-crumb: #ffffff;
   --surface-inset: var(--color-surface-base);
   --surface-inset-strong: var(--color-surface-overlay);
   --component-button-primary-background: #0000ee;
@@ -532,7 +550,7 @@ have always been hand-edited directly. Edit them here.
     color-scheme: dark;
     --color-text-primary: #e2e7ec;
     --color-text-secondary: #a3b1c0;
-    --color-text-placeholder: #8a98a8;
+    --color-text-placeholder: #9fabba;
     --color-text-disabled: #526273;
     --color-text-inverse: #0b1118;
     --color-surface-base: #0b1118;
@@ -571,6 +589,12 @@ have always been hand-edited directly. Edit them here.
     --glass-divider: rgba(255, 255, 255, 0.13);
     --glass-edge: rgba(255, 255, 255, 0.34);
     --glass-danger: #ff8a8a;
+    /* Form fields: a standard input fill, not the page colour (which is nearly
+       black in dark mode and transparent inside drawers). */
+    --field-bg: #223040;
+    --field-bg-disabled: #121a24;
+    /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
+    --surface-crumb: rgba(11, 17, 24, 0.8);
     --component-button-primary-background: #2864cc;
     --component-button-primary-background-hover: #1f4fa8;
     --component-button-primary-text: #ffffff;

@@ -129,11 +129,11 @@ html::before {
 /* Action buttons are solid (no see-through fill, no shadow): a translucent
    button over the page is blended again on every scroll frame. */
 .p-button-outlined:not(.p-button-danger) {
-  background: var(--color-surface-raised) !important;
+  background: var(--field-bg) !important;
   box-shadow: none !important;
 }
 .p-button-outlined.p-button-danger {
-  background: color-mix(in srgb, var(--glass-danger) 7%, var(--color-surface-raised)) !important;
+  background: color-mix(in srgb, var(--glass-danger) 7%, var(--field-bg)) !important;
   box-shadow: none !important;
 }
 
@@ -1494,6 +1494,14 @@ p-confirmpopup {
   .p-steppanel-content
 ) {
   background: transparent !important;
+}
+
+/* A tab strip directly on the page would sit on the bare gradient: back it with
+   the crumb surface. Drawers and dialogs are portalled outside .shell__main, so
+   they keep the transparent strip. */
+.shell__main .p-tablist {
+  background: var(--surface-crumb) !important;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 
 /* A drawer or dialog is not part of the page that opened it. Where that page

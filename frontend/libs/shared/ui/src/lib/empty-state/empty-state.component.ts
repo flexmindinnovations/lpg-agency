@@ -47,6 +47,11 @@ export type EmptyStateTone = 'neutral' | 'error';
         text-align: center;
         gap: var(--spacing-xs);
         padding: var(--spacing-2xl) var(--spacing-lg);
+        /* An empty page has no card around it, so the message would sit on the
+           bare gradient. Back it with the page pane. */
+        background: var(--surface-pane);
+        border: var(--border-width) solid var(--glass-border);
+        border-radius: var(--radius-card);
         animation: lpg-empty-in var(--motion-duration-small) var(--motion-easing-emphasized) both;
       }
 
@@ -57,6 +62,8 @@ export type EmptyStateTone = 'neutral' | 'error';
         justify-content: center;
         block-size: 100%;
         box-sizing: border-box;
+        background: transparent;
+        border-color: transparent;
       }
 
       .empty-state__icon {

@@ -106,11 +106,11 @@ export const LpgPrimeNgPreset = definePreset(Aura, {
       // Inset "well": the page-ground colour, so on a raised card / drawer /
       // dialog the field reads as recessed. A strong border carries it when
       // it sits flush on the page (filters).
-      background: 'var(--color-surface-base)',
-      disabledBackground: 'var(--color-surface-overlay)',
-      filledBackground: 'var(--color-surface-base)',
-      filledHoverBackground: 'var(--color-surface-base)',
-      filledFocusBackground: 'var(--color-surface-base)',
+      background: 'var(--field-bg)',
+      disabledBackground: 'var(--field-bg-disabled)',
+      filledBackground: 'var(--field-bg)',
+      filledHoverBackground: 'var(--field-bg)',
+      filledFocusBackground: 'var(--field-bg)',
       borderColor: 'var(--color-border-strong)',
       hoverBorderColor: 'var(--color-border-strong)',
       focusBorderColor: 'var(--color-action-primary)',
@@ -275,9 +275,9 @@ export const LpgPrimeNgPreset = definePreset(Aura, {
         // remapped to the app tokens — hence the stray near-black slab. This
         // wires it to the surface + border + text tokens.
         secondary: {
-          background: 'var(--color-surface-raised)',
-          hoverBackground: 'var(--color-surface-overlay)',
-          activeBackground: 'var(--color-surface-overlay)',
+          background: 'var(--field-bg)',
+          hoverBackground: 'color-mix(in srgb, var(--color-text-primary) 8%, var(--field-bg))',
+          activeBackground: 'color-mix(in srgb, var(--color-text-primary) 12%, var(--field-bg))',
           borderColor: 'var(--color-border-strong)',
           hoverBorderColor: 'var(--color-border-strong)',
           activeBorderColor: 'var(--color-border-strong)',
