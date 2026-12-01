@@ -859,6 +859,7 @@ const COMPACT_QUERY = '(max-width: 1199.98px)';
         padding: 0;
         background: transparent;
         border: none;
+        text-shadow: var(--on-bg-shadow);
         margin-block-end: 0;
         font-size: var(--typography-body-small-font-size);
         /* PrimeNG renders this <nav> with overflow:auto, which clips the
@@ -866,6 +867,17 @@ const COMPACT_QUERY = '(max-width: 1199.98px)';
            line of text/icons never needs to scroll internally, so this is
            safe. */
         overflow: visible;
+      }
+      :host ::ng-deep .shell__breadcrumb .p-breadcrumb-list li a,
+      :host ::ng-deep .shell__breadcrumb .p-breadcrumb-item-link,
+      :host ::ng-deep .shell__breadcrumb .p-breadcrumb-item-icon,
+      :host ::ng-deep .shell__breadcrumb .p-breadcrumb-item-label,
+      :host ::ng-deep .shell__breadcrumb .p-breadcrumb-separator {
+        color: var(--on-bg-text);
+      }
+      :host ::ng-deep .shell__breadcrumb .p-breadcrumb-list li:last-child .p-breadcrumb-item-label {
+        color: var(--on-bg-text);
+        font-weight: 600;
       }
       :host ::ng-deep .shell__breadcrumb .p-breadcrumb-list li a {
         text-decoration: none;

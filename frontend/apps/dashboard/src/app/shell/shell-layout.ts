@@ -112,7 +112,7 @@ const GRACE_REMINDER_INTERVAL_MS = 300_000;
         border: var(--border-width) solid var(--color-border-default);
         border-radius: var(--radius-input);
         /* Page-ground fill: secondary text on the overlay tint was 4.39:1. */
-        background: var(--color-surface-base);
+        background: var(--field-bg);
         color: var(--color-text-secondary);
         font: inherit;
         font-size: var(--typography-secondary-font-size);
@@ -132,7 +132,7 @@ const GRACE_REMINDER_INTERVAL_MS = 300_000;
         padding: 1px 5px;
         border: var(--border-width) solid var(--color-border-strong);
         border-radius: var(--radius-xs);
-        background: var(--color-surface-base);
+        background: var(--field-bg);
         font-size: 10px;
       }
 
