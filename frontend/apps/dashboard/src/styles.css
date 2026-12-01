@@ -94,8 +94,8 @@ body {
 /* ========================================================================
    APP BACKGROUND (grainy mesh gradient)
 
-   ONE image on ONE fixed element: the blue/coral/violet mesh, the film grain
-   and the page tint are baked into /textures/app-bg-{light,dark}.webp, so the
+   ONE image on ONE fixed element: the blue/coral/violet mesh and the page
+   tint (no grain: it made scrolling heavy) are baked into /textures/app-bg-{light,dark}.webp, so the
    browser paints a single cached bitmap (no stacked gradients, grain tiles,
    blur or blend modes to redo on scroll). High contrast has no image.
 
@@ -121,6 +121,20 @@ html::before {
   z-index: -1;
   pointer-events: none;
   background: var(--app-backdrop);
+  /* Own compositor layer: painted once, never re-rastered while scrolling. */
+  transform: translateZ(0);
+  contain: strict;
+}
+
+/* Action buttons are solid (no see-through fill, no shadow): a translucent
+   button over the page is blended again on every scroll frame. */
+.p-button-outlined:not(.p-button-danger) {
+  background: var(--color-surface-raised) !important;
+  box-shadow: none !important;
+}
+.p-button-outlined.p-button-danger {
+  background: color-mix(in srgb, var(--glass-danger) 7%, var(--color-surface-raised)) !important;
+  box-shadow: none !important;
 }
 
 body {
@@ -1430,8 +1444,7 @@ p-confirmpopup {
   )
   .p-button-outlined {
   border-color: var(--glass-edge) !important;
-  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06) !important;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-surface-raised)) !important;
 }
 
 :is(
@@ -1448,14 +1461,14 @@ p-confirmpopup {
   )
   .p-button-outlined.p-button-danger {
   border-color: color-mix(in srgb, var(--glass-danger) 40%, transparent) !important;
-  background: color-mix(in srgb, var(--glass-danger) 7%, transparent) !important;
+  background: color-mix(in srgb, var(--glass-danger) 7%, var(--color-surface-raised)) !important;
   color: var(--glass-danger) !important;
 }
 
 :is(.p-drawer-close-button, .p-dialog-close-button) {
   color: var(--color-text-primary) !important;
   border: 1px solid var(--glass-divider) !important;
-  background: color-mix(in srgb, var(--color-text-primary) 4%, transparent) !important;
+  background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-surface-raised)) !important;
 }
 
 /* Tabs and steppers sit on the surface around them instead of painting a second
