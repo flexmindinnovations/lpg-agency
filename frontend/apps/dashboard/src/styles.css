@@ -118,6 +118,9 @@ html {
   --app-grain:
     var(--paper-grain-image) 0 0 / var(--paper-grain-size) var(--paper-grain-size),
     var(--paper-grain-image) 37px 91px / var(--paper-grain-size-2) var(--paper-grain-size-2);
+  /* Grainy mesh gradient: blurred blobs of blue (top), coral (centre-right)
+     and violet (bottom-left) over the page tint, with film grain on top.
+     Strength per theme via --mesh-strength (0% = none, e.g. high contrast). */
   --app-light:
     linear-gradient(
       155deg,
@@ -125,31 +128,28 @@ html {
       transparent 60%
     ),
     radial-gradient(
-      circle min(110vw, 110vh) at 0 0,
-      color-mix(in srgb, var(--color-action-primary) var(--page-wash), transparent),
+      ellipse 90vw 55vh at 15% 0,
+      color-mix(in srgb, var(--mesh-blue) var(--mesh-strength), transparent),
       transparent
     ),
     radial-gradient(
-      ellipse min(80vw, 90vh) min(60vw, 70vh) at 100% 0,
-      color-mix(
-        in srgb,
-        var(--primitive-color-accent-500) calc(var(--page-wash) * 0.8),
-        transparent
-      ),
+      ellipse 70vw 50vh at 100% 8%,
+      color-mix(in srgb, var(--mesh-blue) calc(var(--mesh-strength) * 0.8), transparent),
       transparent
     ),
     radial-gradient(
-      ellipse min(70vw, 80vh) min(55vw, 65vh) at 0 100%,
-      color-mix(
-        in srgb,
-        var(--primitive-color-flame-orange-500) calc(var(--page-wash) * 0.45),
-        transparent
-      ),
+      ellipse 75vw 55vh at 85% 62%,
+      color-mix(in srgb, var(--mesh-coral) var(--mesh-strength), transparent),
       transparent
     ),
     radial-gradient(
-      circle min(90vw, 90vh) at 100% 100%,
-      color-mix(in srgb, var(--primitive-color-flame-orange-500) var(--page-wash), transparent),
+      ellipse 60vw 45vh at 8% 52%,
+      color-mix(in srgb, var(--mesh-coral) calc(var(--mesh-strength) * 0.6), transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 80vw 50vh at 25% 105%,
+      color-mix(in srgb, var(--mesh-violet) var(--mesh-strength), transparent),
       transparent
     );
   --app-tint:
@@ -160,9 +160,9 @@ html {
     var(--color-surface-base);
   --app-pane: linear-gradient(var(--surface-pane), var(--surface-pane));
 
-  --app-backdrop: var(--app-grain), var(--app-light), var(--app-tint);
+  --app-backdrop: var(--mesh-noise), var(--app-grain), var(--app-light), var(--app-tint);
   --app-panel: var(--app-pane), var(--app-backdrop);
-  --app-float: var(--app-pane), var(--app-grain), var(--app-tint);
+  --app-float: var(--app-pane), var(--mesh-noise), var(--app-grain), var(--app-tint);
 }
 
 html::before {
