@@ -95,7 +95,7 @@ body {
    APP BACKGROUND (grainy mesh gradient)
 
    ONE image on ONE fixed element: the blue/coral/violet mesh and the page
-   tint, with a light grain, are baked into /textures/app-bg-{light,dark}.webp, so the
+   tint and a fine grain are baked into /textures/app-bg-{light,dark}.webp, so the
    browser paints a single cached bitmap (no stacked gradients, grain tiles,
    blur or blend modes to redo on scroll). High contrast has no image.
 
