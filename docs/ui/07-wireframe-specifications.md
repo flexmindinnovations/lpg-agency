@@ -91,7 +91,7 @@ Given the platform's 61-screen inventory (`05-screen-inventory.md`), this docume
 
 ## Best Practices
 - Every screen not individually detailed above must be implemented as a strict instance of its Template (A/B/C) — any deviation from the template requires a documented reason, following the pattern of the two worked examples.
-- Screen specs are the direct input to `25-lovable-prompts.md` — every field in this document (loading/empty/error/success states, keyboard behavior, accessibility) maps to a required section in each screen's Lovable prompt.
+- Screen specs are the direct input for building a screen — every field in this document (loading/empty/error/success states, keyboard behavior, accessibility) must be covered by the implementation.
 
 ## Risks
 - Template-based coverage risks under-specifying a screen with genuinely unique needs that wasn't flagged as a "worked example" — mitigated by requiring designers to explicitly confirm template conformance (not just assume it) during the design review (`26-design-review-checklist.md`).

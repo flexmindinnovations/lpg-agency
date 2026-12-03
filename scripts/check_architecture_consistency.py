@@ -4,12 +4,11 @@
 Phase 0 moved the platform from ASP.NET Core / EF Core / MediatR / Azure SQL /
 SignalR to Python / FastAPI / SQLAlchemy / PostgreSQL, and Phase 1's follow-up
 named Supabase as the managed PostgreSQL host. The superseded documents were
-**preserved, not deleted**, so the decision history stays traceable.
+removed on 2026-12-03 (they remain in git history, commit `9a46a307`).
 
-That preservation creates a specific hazard this script exists to prevent: an
-agent or engineer encountering .NET guidance and treating it as current. A
-one-time cleanup does not hold — the next person to copy a paragraph from
-`superseded/` reintroduces it silently.
+The hazard this script exists to prevent: an agent or engineer encountering
+.NET guidance and treating it as current. A one-time cleanup does not hold —
+the next person to copy an old paragraph reintroduces it silently.
 
 The distinction that matters:
 
@@ -48,8 +47,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Paths exempt from the check, each for a stated reason.
 EXEMPT_PREFIXES = (
-    # The preserved .NET architecture. Its whole purpose is to contain this.
-    "docs/architecture/superseded/",
     # The record of the reconciliation itself: task lists and plans that name
     # what was replaced. Editing these to satisfy the checker would destroy
     # the audit trail of the work.

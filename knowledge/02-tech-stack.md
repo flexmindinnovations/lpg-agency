@@ -47,7 +47,7 @@ New technologies should only be introduced when they provide clear business or t
 | CI/CD | GitHub Actions |
 | Cloud | Azure (hosting topology deliberately deferred — ADR-022) |
 
-> **Phase 0 note (2026-08-09).** The backend stack above is authoritative. An earlier ASP.NET Core / EF Core / Azure SQL architecture was superseded and preserved under `docs/architecture/superseded/`. See ADR-012, ADR-013.
+> **Phase 0 note (2026-08-09).** The backend stack above is authoritative. An earlier ASP.NET Core / EF Core / Azure SQL architecture was superseded; its documents are in git history (commit `9a46a307`). See ADR-012, ADR-013.
 
 ---
 
@@ -495,7 +495,6 @@ Primary tools
 
 - Figma
 - Claude
-- Lovable
 
 Documentation
 

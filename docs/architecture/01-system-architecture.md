@@ -9,7 +9,7 @@ Covers system context, major components, cross-cutting data flow, deployment dir
 ## Source of Truth
 This document — and the entire `docs/architecture/` folder — is derived from the approved SRS (`docs/business/`, `docs/srs/`, `docs/business/decisions.md`). Where a technical decision is driven by a specific SRS/decision item, it is cited inline (e.g., "per D-01").
 
-> **Stack note.** This document was rewritten in Phase 0 (2026-08-09) for the confirmed **Python 3.13 / FastAPI / PostgreSQL** stack, superseding an earlier ASP.NET Core version preserved at [`superseded/01-system-architecture-dotnet.md`](./superseded/01-system-architecture-dotnet.md). See ADR-012.
+> **Stack note.** This document was rewritten in Phase 0 (2026-08-09) for the confirmed **Python 3.13 / FastAPI / PostgreSQL** stack, superseding an earlier ASP.NET Core version (in git history (commit `9a46a307`)). See ADR-012.
 
 ## 1. High-Level Architecture
 
@@ -252,7 +252,7 @@ The specific Azure hosting products and the IaC tool are **deliberately not fixe
 - **Microservices from day one** — rejected for Phase 1: premature given team size and unstabilized bounded contexts; revisit once specific modules (Reporting, Notifications) show independent scaling needs.
 - **Database-per-tenant** — rejected for Phase 1 due to higher operational overhead at expected initial tenant counts; documented as a future migration path (`06-database-architecture.md`).
 - **Event sourcing for the Cylinder Ledger** — considered given the ledger's natural append-only structure, but deferred for Phase 1 in favour of a conventional transactional table plus projections. The door is left open; the ledger's design already resembles an event log (`02-domain-driven-design.md`).
-- **ASP.NET Core backend** — the original direction, superseded by ADR-012 and preserved under `superseded/`.
+- **ASP.NET Core backend** — the original direction, superseded by ADR-012; the old documents are in git history (commit `9a46a307`).
 
 ## 11. Future Improvements
 

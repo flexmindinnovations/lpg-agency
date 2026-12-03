@@ -32,7 +32,7 @@ Used directly (without Material's styled layer) for: Overlay positioning (Comman
 Utility classes consumed via the token-mapped Tailwind theme (`09-design-tokens.md` section 10) — never arbitrary-value utilities with raw hex colors anywhere in the codebase, enforced via a lint rule. Tailwind handles layout/spacing utility application; component-specific styling beyond simple utilities lives in the component's own scoped styles referencing CSS custom properties directly.
 
 ## 9. Storybook
-Every shared UI library component has a corresponding Storybook story file covering every state defined in its `13-component-specifications.md` entry, plus an accessibility-addon-validated story. Storybook serves as both the living component documentation (for designers/AI agents referencing `25-lovable-prompts.md`) and the primary visual regression test surface, integrated into CI.
+Every shared UI library component has a corresponding Storybook story file covering every state defined in its `13-component-specifications.md` entry, plus an accessibility-addon-validated story. Storybook serves as both the living component documentation (for designers and AI agents) and the primary visual regression test surface, integrated into CI.
 
 ## 10. Accessibility (Angular-Specific)
 - The CDK live announcer is the sole mechanism for aria-live announcements — never manual DOM manipulation of live regions.

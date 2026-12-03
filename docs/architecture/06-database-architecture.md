@@ -8,7 +8,7 @@ Applies to the primary relational store (PostgreSQL). Object storage is covered 
 
 **The authoritative physical schema — every table, column, type, constraint, and index — is [`docs/data/03-database-schema.md`](../data/03-database-schema.md).** This document defines strategy and mechanism; that document defines the tables. Where the two ever appear to disagree, the data document wins on schema and this one wins on policy.
 
-> **Stack note.** Rewritten in Phase 0 (2026-08-09) for PostgreSQL, superseding an Azure SQL / EF Core version preserved at [`superseded/06-database-architecture-dotnet.md`](./superseded/06-database-architecture-dotnet.md). See ADR-013 and ADR-017.
+> **Stack note.** Rewritten in Phase 0 (2026-08-09) for PostgreSQL, superseding an Azure SQL / EF Core version (in git history (commit `9a46a307`)). See ADR-013 and ADR-017.
 
 ## 1. Database Strategy
 
