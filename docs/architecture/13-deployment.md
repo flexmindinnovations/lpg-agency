@@ -6,7 +6,7 @@ Defines the deployment **direction**: target cloud, containerization strategy, e
 ## Scope
 Covers backend API, background worker, Dashboard hosting, mobile app distribution, and supporting cloud services at the level of *what capability is needed*, not *which product provides it*.
 
-> **Stack note.** Rewritten in Phase 0 (2026-08-09). The superseded version committed to a full Azure topology (App Service Premium v3, Azure Functions, Azure SignalR, Azure SQL Elastic Pool, Bicep) that followed from the .NET and SQL Server decisions; it is preserved at [`superseded/13-deployment-dotnet.md`](./superseded/13-deployment-dotnet.md).
+> **Stack note.** Rewritten in Phase 0 (2026-08-09). The superseded version committed to a full Azure topology (App Service Premium v3, Azure Functions, Azure SignalR, Azure SQL Elastic Pool, Bicep) that followed from the .NET and SQL Server decisions; it is in git history (commit `9a46a307`).
 
 ---
 

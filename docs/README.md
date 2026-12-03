@@ -15,12 +15,10 @@ Detailed specifications for the LPG Agency Management Platform.
 | [`business/`](./business/) | Overview, stakeholders, glossary, business rules, assumptions, **confirmed decisions D-01…D-42**, complaint management |
 | [`srs/`](./srs/) | Software Requirements Specification: functional, non-functional, security, performance, accessibility |
 | [`architecture/`](./architecture/) | Solution architecture 01–16, including **ADR-001…ADR-026** |
-| [`architecture/superseded/`](./architecture/superseded/README.md) | Preserved .NET-era architecture documents — **historical only, do not implement from these** |
 | [`data/`](./data/) | Domain model, ER diagram, **PostgreSQL physical schema**, indexing, state machines, domain events, API contracts, OpenAPI conventions, error catalog, integration contracts |
 | [`ui/`](./ui/) | Product principles, personas, journeys, screens, wireframes, design system, design tokens, component specs, accessibility, printing UX |
 | [`engineering/`](./engineering/) | Workflow documents (customer booking, delivery, inventory, payment, cylinder ledger) and the open-questions status tracker |
 | [`implementation/`](./implementation/) | Roadmap, module implementation plan, engineering standards, testing strategy |
-| [`adr/`](./adr/README.md) | Pointer to the ADR document — ADRs live in `architecture/15-architecture-decision-records.md` |
 
 ---
 

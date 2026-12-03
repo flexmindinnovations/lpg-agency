@@ -192,4 +192,4 @@ Avoid `update`, `changes`, `fix`, `work`, `misc`.
 
 Changing an architectural decision means writing an ADR in [`docs/architecture/15-architecture-decision-records.md`](./docs/architecture/15-architecture-decision-records.md).
 
-**Never delete a superseded decision.** Mark it `Superseded`, link the replacement, explain why it changed, and keep the original text verbatim. `docs/architecture/superseded/` exists for exactly this reason and is historical only — never implement from it.
+**Never delete a superseded decision.** Mark it `Superseded`, link the replacement, explain why it changed, and keep the original text verbatim. The old .NET-era architecture documents were removed on 2026-12-03 and live only in git history (commit `9a46a307`); never implement from them.

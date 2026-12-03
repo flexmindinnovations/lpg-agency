@@ -186,7 +186,7 @@ Confirmed by the product owner on 2026-08-09. Recorded as ADR-012 … ADR-026.
 
 | # | Was | Resolved |
 |---|---|---|
-| D1 | .NET vs Python backend | Python/FastAPI — ADR-012; .NET preserved under `superseded/` |
+| D1 | .NET vs Python backend | Python/FastAPI — ADR-012; .NET documents removed 2026-12-03 (git history, commit `9a46a307`) |
 | D2 | Angular 20 vs 22; Nx unconfirmed | Angular 22 + Nx at `frontend/` — ADR-018 |
 | D3 | Three conflicting state-management positions | Ordered Signals-first rule set — ADR-019 |
 | D4 | AG Grid vs Material/PrimeNG | AG Grid Community default (Enterprise optional) behind an abstraction; PrimeNG adopted as primary component library — ADR-020, amended by ADR-028 (2026-08-09) |

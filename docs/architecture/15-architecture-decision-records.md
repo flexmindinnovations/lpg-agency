@@ -205,6 +205,8 @@ The following ADRs were recorded during Phase 0 — Documentation Reconciliation
 
 **Decision:** The backend platform is **Python 3.13+ / FastAPI / SQLAlchemy 2.x / Alembic / Pydantic v2 / PostgreSQL / Redis**. The ASP.NET Core architecture is superseded. The superseded documents are preserved under `docs/architecture/superseded/` rather than deleted.
 
+> **Amended 2026-12-03.** The folder `docs/architecture/superseded/` was removed in the documentation cleanup. Its files remain in git history (commit `9a46a307`), and this ADR together with ADR-013 … ADR-026 records what replaced them.
+
 **Consequences:**
 - Six architecture documents (`01`, `03`, `06`, `09`, `13`, `14`) required full rewrites; the remainder needed only mechanism rebinding.
 - ADR-004, ADR-005, and ADR-007 are superseded (their reasoning largely survives; their mechanisms do not).
@@ -1939,4 +1941,4 @@ Decisions deliberately left open, each with a defined trigger point:
 | Entra ID SSO — schema seam exists (`identity_user.sso_subject`/`sso_provider`), no working OAuth flow | When an Azure AD app registration and hosting decision exist | ADR-022 |
 
 ## Review Cadence
-ADRs are reviewed at each major phase gate and annually thereafter in production. Superseded decisions are marked **Superseded**, with a link to the new ADR, never deleted — preserving the historical reasoning trail this document exists to provide. The Phase 0 supersessions above are the first application of that policy; the superseded architecture documents themselves are preserved under [`superseded/`](./superseded/README.md).
+ADRs are reviewed at each major phase gate and annually thereafter in production. Superseded decisions are marked **Superseded**, with a link to the new ADR, never deleted — preserving the historical reasoning trail this document exists to provide. The Phase 0 supersessions above are the first application of that policy; the superseded architecture documents themselves were removed on 2026-12-03 and remain in git history (commit `9a46a307`); see the amendment to ADR-012.

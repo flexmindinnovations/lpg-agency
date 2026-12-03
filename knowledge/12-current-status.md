@@ -210,7 +210,7 @@ All resolved. ADR-001 … ADR-026 in [`docs/architecture/15-architecture-decisio
 - **Shell-bypass routing for unauthenticated routes** (ADR-036) — a component-less parent route (`ShellLayout`), not a route-aware shell.
 - **Hand-written Flutter `api_client` for Phase 6** (ADR-037) — spec-generation deferred, with an explicit revisit trigger once a comparably wide business-domain endpoint surface exists.
 
-The superseded .NET architecture documents are preserved at [`docs/architecture/superseded/`](../docs/architecture/superseded/README.md) — historical only.
+The superseded .NET architecture documents were removed on 2026-12-03 and are in git history (commit `9a46a307`) — historical only.
 
 ---
 
@@ -267,7 +267,7 @@ Never:
 - Re-implement completed features.
 - Skip planned dependencies.
 - Change architecture without an ADR.
-- Implement from anything in `docs/architecture/superseded/`.
+- Implement from the superseded .NET architecture (it is only in git history).
 
 ---
 

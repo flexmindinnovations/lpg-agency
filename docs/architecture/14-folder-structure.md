@@ -6,7 +6,7 @@ Provides the authoritative repository layout across backend, Dashboard, mobile a
 ## Scope
 A structural reference, not implementation code. Rationale for each grouping is documented in the corresponding architecture document (cross-referenced inline).
 
-> **Stack note.** Rewritten in Phase 0 (2026-08-09). The superseded version specified .NET solution/project names and a `/dashboard` folder that does not match this repository; it is preserved at [`superseded/14-folder-structure-dotnet.md`](./superseded/14-folder-structure-dotnet.md). See ADR-025.
+> **Stack note.** Rewritten in Phase 0 (2026-08-09). The superseded version specified .NET solution/project names and a `/dashboard` folder that does not match this repository; it is in git history (commit `9a46a307`). See ADR-025.
 
 ## 1. Repository Strategy
 
@@ -113,7 +113,6 @@ docs/
                     assumptions, decisions (D-01…D-42), complaint-management
   srs/              functional, non-functional, security, performance, accessibility
   architecture/     01–16 (this folder)
-    superseded/     preserved .NET-era architecture documents (ADR traceability)
   data/             01–20: domain model, ER diagram, PostgreSQL schema, indexing,
                     reference data, data dictionary, business rules, state machines,
                     domain events, API design, API contracts, OpenAPI conventions,

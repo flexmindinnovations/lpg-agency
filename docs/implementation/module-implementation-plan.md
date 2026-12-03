@@ -28,7 +28,7 @@ Frontend         models → generated client → state → components → pages 
 Mobile           only after the backend APIs exist
 ```
 
-**Backend before frontend, always** (`.rules/feature-development.md`). A frontend built against an imagined API is rework waiting to happen.
+**Backend before frontend, always** (`AGENTS.md`, Feature Development Workflow). A frontend built against an imagined API is rework waiting to happen.
 
 **Domain first within the backend.** The domain layer is where business invariants live, and it is the only layer that can be fully tested without infrastructure. Starting anywhere else means the invariants get written last, or not at all.
 
