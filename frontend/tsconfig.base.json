@@ -29,6 +29,7 @@
       "@lpg/shared/ui/charts": ["./libs/shared/ui/src/charts.ts"],
       "@lpg/shared/util": ["./libs/shared/util/src/index.ts"],
       "@lpg/shared/data-access": ["./libs/shared/data-access/src/index.ts"],
+      "@lpg/shared/data-access/app-setup": ["./libs/shared/data-access/src/app-setup.ts"],
       "@lpg/auth/feature-login": ["./libs/auth/feature-login/src/index.ts"],
       "@lpg/admin/feature-tenant-settings": ["./libs/admin/feature-tenant-settings/src/index.ts"],
       "@lpg/admin/feature-users": ["./libs/admin/feature-users/src/index.ts"],

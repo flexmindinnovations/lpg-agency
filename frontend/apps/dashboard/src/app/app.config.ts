@@ -15,7 +15,7 @@ import {
   globalErrorToastInterceptor,
   problemDetailsInterceptor,
   provideApiConfiguration,
-} from '@lpg/shared/data-access';
+} from '@lpg/shared/data-access/app-setup';
 import { LpgPrimeNgPreset } from '@lpg/shared/design-tokens';
 import { appRoutes } from './app.routes';
 import { PRIME_NG_LICENSE_KEY } from './prime-license';
@@ -28,7 +28,7 @@ import {
   HARD_NAVIGATE,
   isStaleAssetError,
   reloadOnceForStaleAsset,
-} from '@lpg/shared/data-access';
+} from '@lpg/shared/data-access/app-setup';
 
 export const appConfig: ApplicationConfig = {
   providers: [
