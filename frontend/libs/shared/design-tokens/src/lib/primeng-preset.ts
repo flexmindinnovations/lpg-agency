@@ -1,5 +1,78 @@
 import { definePreset } from '@primeuix/themes';
-import Aura from '@primeuix/themes/aura';
+import auraBase from '@primeuix/themes/aura/base';
+import avatar from '@primeuix/themes/aura/avatar';
+import badge from '@primeuix/themes/aura/badge';
+import breadcrumb from '@primeuix/themes/aura/breadcrumb';
+import button from '@primeuix/themes/aura/button';
+import checkbox from '@primeuix/themes/aura/checkbox';
+import confirmdialog from '@primeuix/themes/aura/confirmdialog';
+import datepicker from '@primeuix/themes/aura/datepicker';
+import dialog from '@primeuix/themes/aura/dialog';
+import drawer from '@primeuix/themes/aura/drawer';
+import fieldset from '@primeuix/themes/aura/fieldset';
+import iconfield from '@primeuix/themes/aura/iconfield';
+import inputgroup from '@primeuix/themes/aura/inputgroup';
+import inputnumber from '@primeuix/themes/aura/inputnumber';
+import inputtext from '@primeuix/themes/aura/inputtext';
+import message from '@primeuix/themes/aura/message';
+import overlaybadge from '@primeuix/themes/aura/overlaybadge';
+import password from '@primeuix/themes/aura/password';
+import popover from '@primeuix/themes/aura/popover';
+import ripple from '@primeuix/themes/aura/ripple';
+import select from '@primeuix/themes/aura/select';
+import stepper from '@primeuix/themes/aura/stepper';
+import tabs from '@primeuix/themes/aura/tabs';
+import tag from '@primeuix/themes/aura/tag';
+import textarea from '@primeuix/themes/aura/textarea';
+import toast from '@primeuix/themes/aura/toast';
+import toggleswitch from '@primeuix/themes/aura/toggleswitch';
+import tooltip from '@primeuix/themes/aura/tooltip';
+import virtualscroller from '@primeuix/themes/aura/virtualscroller';
+
+/**
+ * Aura with only the components the dashboard renders.
+ *
+ * `@primeuix/themes/aura` carries design tokens for about 100 components,
+ * and the preset loads at start-up, so all of them were in the initial
+ * bundle (129 kB) although the dashboard uses fewer than 30. A component
+ * without tokens here renders unstyled, so when you import a new PrimeNG
+ * component, add its Aura tokens to this list. `ui-conventions.spec.ts`
+ * fails if a `primeng/*` import has no tokens here. Ripple and
+ * virtualscroller are not imported directly: buttons and selects use them.
+ */
+const AuraForDashboard = {
+  ...auraBase,
+  components: {
+    avatar,
+    badge,
+    breadcrumb,
+    button,
+    checkbox,
+    confirmdialog,
+    datepicker,
+    dialog,
+    drawer,
+    fieldset,
+    iconfield,
+    inputgroup,
+    inputnumber,
+    inputtext,
+    message,
+    overlaybadge,
+    password,
+    popover,
+    ripple,
+    select,
+    stepper,
+    tabs,
+    tag,
+    textarea,
+    toast,
+    toggleswitch,
+    tooltip,
+    virtualscroller,
+  },
+};
 
 /**
  * PrimeNG's design-token preset (ADR-028, ADR-020 amendment).
@@ -13,7 +86,7 @@ import Aura from '@primeuix/themes/aura';
  * third theme exists — it renders whatever our cascade resolves for
  * whichever `--color-*` custom property it was pointed at.
  *
- * `definePreset(Aura, {...})` deep-merges onto Aura's base preset, so
+ * `definePreset(AuraForDashboard, {...})` deep-merges onto Aura's preset, so
  * anything not listed here keeps Aura's own default (used for internal,
  * non-brand-critical shading only — see `tokenScale()` below for why even
  * those mostly end up token-derived too).
@@ -48,7 +121,7 @@ function tokenScale(tokenVar: string): Record<number, string> {
   };
 }
 
-export const LpgPrimeNgPreset = definePreset(Aura, {
+export const LpgPrimeNgPreset = definePreset(AuraForDashboard, {
   primitive: {
     borderRadius: {
       none: 'var(--primitive-radius-none)',

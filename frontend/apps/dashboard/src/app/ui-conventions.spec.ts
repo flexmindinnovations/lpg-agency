@@ -181,4 +181,33 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
 
     expect(plain).toEqual([]);
   });
+
+  it('has theme tokens for every PrimeNG component it imports', () => {
+    // The preset carries Aura's tokens only for the components in use, and a
+    // component without its tokens renders unstyled. Imports that are not
+    // components, or whose tokens live under another component, are mapped.
+    const TOKENS_OF: Record<string, string | null> = {
+      api: null,
+      config: null,
+      inputicon: 'iconfield',
+      inputgroupaddon: 'inputgroup',
+      inputpassword: 'password',
+    };
+    const preset = readFileSync(
+      join(WORKSPACE, 'libs/shared/design-tokens/src/lib/primeng-preset.ts'),
+      'utf8',
+    );
+    const withTokens = new Set(
+      [...preset.matchAll(/from '@primeuix\/themes\/aura\/([a-z]+)'/g)].map((m) => m[1]),
+    );
+    const missing = offenders((source) =>
+      [...source.text.matchAll(/from 'primeng\/([a-z]+)'/g)]
+        .map((m) => (m[1] in TOKENS_OF ? TOKENS_OF[m[1]] : m[1]))
+        .filter((name): name is string => name !== null && !withTokens.has(name))
+        .map((name) => `no Aura tokens for ${name} in primeng-preset.ts`),
+    );
+
+    expect(withTokens.size).toBeGreaterThan(20);
+    expect(missing).toEqual([]);
+  });
 });

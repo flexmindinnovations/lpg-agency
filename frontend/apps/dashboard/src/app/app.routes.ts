@@ -5,7 +5,7 @@ import {
   moduleGuard,
   permissionGuard,
   platformAuthGuard,
-} from '@lpg/shared/data-access';
+} from '@lpg/shared/data-access/app-setup';
 
 /** `driver` holds `customers:read`/`drivers:read`/`vehicles:read`/`routes:read`
  * only for narrow, single-record API calls tied to their own delivery
