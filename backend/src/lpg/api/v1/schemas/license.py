@@ -127,6 +127,12 @@ class ModuleResponse(BaseModel):
         description="Keys of modules that must be on before this one can be switched on."
     )
     enabled: bool
+    on_for_new_agency: bool = Field(
+        description=(
+            "Switched on when an agency is created. False for the extras (AI Command Center, "
+            "Scales, Cylinder Units), which are switched on one by one."
+        )
+    )
 
 
 class SetModulesRequest(BaseModel):

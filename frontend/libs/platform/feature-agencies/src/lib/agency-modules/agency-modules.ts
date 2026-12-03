@@ -75,18 +75,22 @@ import { SectionCardComponent } from '@lpg/shared/ui';
         <div class="toolbar">
           <p class="hint toolbar__hint">
             Switched-off modules are hidden from this agency and blocked. Home, Notifications,
-            Settings and the Administration screens are always available. A locked switch depends on
-            the modules named under it. Changes apply when you save.
+            Settings and the Administration screens are always available. A new agency starts with
+            every module on except the extras marked below. A locked switch depends on the modules
+            named under it. Changes apply when you save.
           </p>
           @if (!readonly()) {
             <div class="master">
               <div class="module__text">
                 <label class="module__label" for="agency-modules-all">All modules</label>
                 <span id="agency-modules-all-state" class="hint">{{ allState() }}</span>
+                @if (extrasNote(); as note) {
+                  <span id="agency-modules-all-extras" class="hint">{{ note }}</span>
+                }
               </div>
               <p-toggleswitch
                 inputId="agency-modules-all"
-                ariaDescribedBy="agency-modules-all-state"
+                ariaDescribedBy="agency-modules-all-state agency-modules-all-extras"
                 [ngModel]="allOn()"
                 (onChange)="setAll($event.checked)"
               />
@@ -104,6 +108,11 @@ import { SectionCardComponent } from '@lpg/shared/ui';
                   <span class="hint">{{ module.description }}</span>
                   @if (dependencyNotes()[module.key]; as note) {
                     <span class="hint module__note">{{ note }}</span>
+                  }
+                  @if (!module.on_for_new_agency) {
+                    <span class="hint module__extra"
+                      >Extra: off for a new agency, switched on by itself.</span
+                    >
                   }
                 </div>
                 <p-toggleswitch
@@ -295,14 +304,26 @@ export class AgencyModules implements OnInit {
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly dialogOpen = signal(false);
+  /** What a new agency starts with, and what the "All modules" switch turns on. */
+  private readonly standard = computed(() => this.modules().filter((m) => m.on_for_new_agency));
+  /** Switched on one by one (AI Command Center, Scales, Cylinder Units). */
+  private readonly extras = computed(() => this.modules().filter((m) => !m.on_for_new_agency));
   protected readonly allOn = computed(
-    () => this.modules().length > 0 && this.enabledCount() === this.modules().length,
+    () => this.standard().length > 0 && this.standard().every((m) => m.enabled),
   );
   /** Says what the "All modules" switch will do from here. */
   protected readonly allState = computed(() => {
-    if (this.allOn()) return 'All on. Switch off to turn all off.';
-    if (this.enabledCount() === 0) return 'All off. Switch on to turn all on.';
+    if (this.allOn()) return 'On. Switch off to turn every module off.';
+    if (this.enabledCount() === 0) return 'All off. Switch on to turn them on.';
     return 'Some on. Switch on to turn the rest on.';
+  });
+  /** The extras are never switched on by "All modules". */
+  protected readonly extrasNote = computed(() => {
+    const names = this.extras().map((m) => m.label);
+    if (names.length === 0) return '';
+    const list =
+      names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+    return `Leaves ${list} as they are; switch those on by themselves.`;
   });
 
   /* Which modules each one needs, and which need it. Built from the catalog,
@@ -364,10 +385,11 @@ export class AgencyModules implements OnInit {
     this.edit([module.key], enabled);
   }
 
-  /** Turns every module on or off. Nothing is saved until Save. */
+  /** Turns every module but the extras on, or every module off. Nothing is
+      saved until Save. */
   protected setAll(enabled: boolean): void {
     this.edit(
-      this.modules().map((m) => m.key),
+      (enabled ? this.standard() : this.modules()).map((m) => m.key),
       enabled,
     );
   }

@@ -380,6 +380,7 @@ async def list_my_modules(
             group=m.group,
             requires=list(m.requires),
             enabled=m.enabled,
+            on_for_new_agency=m.on_for_new_agency,
         )
         for m in modules
     ]

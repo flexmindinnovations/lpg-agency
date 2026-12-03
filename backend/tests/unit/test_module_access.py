@@ -1,4 +1,5 @@
-"""Module access — every module is off until a super admin switches it on."""
+"""Module access — a module is off until switched on; a new agency starts with
+every module except the extras."""
 
 from __future__ import annotations
 
@@ -13,9 +14,11 @@ from lpg.application.license.module_access import (
     ListModulesUseCase,
     SetModulesCommand,
     SetModulesUseCase,
+    SwitchOnNewAgencyModulesUseCase,
 )
 from lpg.domain.license.modules import (
     MODULE_KEYS,
+    MODULES_ON_FOR_NEW_AGENCY,
     TOGGLEABLE_MODULES,
     module_for_path,
 )
@@ -90,7 +93,40 @@ def test_always_on_paths_belong_to_no_module(path: str) -> None:
     assert module_for_path(path) is None
 
 
-async def test_every_module_is_off_by_default() -> None:
+def test_a_new_agency_gets_every_module_but_the_extras() -> None:
+    extras = {"ai_command_center", "scales", "cylinder_units"}
+    assert set(MODULES_ON_FOR_NEW_AGENCY) == MODULE_KEYS - extras
+    # Everything a new agency starts with has what it needs switched on too.
+    starting = set(MODULES_ON_FOR_NEW_AGENCY)
+    for module in TOGGLEABLE_MODULES:
+        if module.key in starting:
+            assert set(module.requires) <= starting, module.key
+
+
+async def test_setting_up_a_new_agency_switches_on_its_modules_in_one_commit() -> None:
+    repository = _repository()
+    unit_of_work = MagicMock(commit=AsyncMock())
+    tenant_id = uuid.uuid4()
+
+    await SwitchOnNewAgencyModulesUseCase(repository, unit_of_work).execute(tenant_id)
+
+    assert [call.args for call in repository.set_enabled.await_args_list] == [
+        (tenant_id, key) for key in MODULES_ON_FOR_NEW_AGENCY
+    ]
+    assert all(call.kwargs == {"enabled": True} for call in repository.set_enabled.await_args_list)
+    unit_of_work.commit.assert_awaited_once()
+
+
+async def test_modules_are_reported_with_whether_a_new_agency_gets_them() -> None:
+    modules = await ListModulesUseCase(_repository()).execute()
+    assert {m.key for m in modules if not m.on_for_new_agency} == {
+        "ai_command_center",
+        "scales",
+        "cylinder_units",
+    }
+
+
+async def test_every_module_is_off_without_a_saved_switch() -> None:
     modules = await ListModulesUseCase(_repository()).execute()
     assert [m.key for m in modules] == [m.key for m in TOGGLEABLE_MODULES]
     assert not any(m.enabled for m in modules)

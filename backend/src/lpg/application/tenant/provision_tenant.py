@@ -7,10 +7,12 @@ plain INSERT), while the first admin is created by `InviteStaffUserUseCase`,
 whose repositories open their own tenant-scoped sessions. The tenant must be
 committed before those sessions can reference it.
 
-So the order is: cheap pre-checks -> commit the tenant -> invite the admin.
-If the invite fails after the tenant is durable, `abort_provisioning` closes
-the half-created tenant so it is not left as an admin-less shell; the error
-is then re-raised. The only thing that stays behind is the (closed) slug.
+So the order is: cheap pre-checks -> commit the tenant -> switch on the
+modules a new agency starts with (every module except the extras; ADR-077)
+-> invite the admin. If either later step fails after the tenant is durable,
+`abort_provisioning` closes the half-created tenant so it is not left as an
+admin-less shell; the error is then re-raised. The only thing that stays
+behind is the (closed) slug.
 """
 
 from __future__ import annotations
@@ -64,6 +66,7 @@ class ProvisionTenantUseCase:
         user_repository: IdentityUserRepository,
         invite_use_case_factory: Callable[[uuid.UUID], InviteStaffUserUseCase],
         abort_provisioning: Callable[[uuid.UUID], Awaitable[None]],
+        switch_on_modules: Callable[[uuid.UUID], Awaitable[None]],
     ) -> None:
         self._tenants = tenant_repository
         self._unit_of_work = unit_of_work
@@ -72,6 +75,9 @@ class ProvisionTenantUseCase:
         # tenant id, and this tenant's id only exists once `Tenant.provision` runs.
         self._invite_for = invite_use_case_factory
         self._abort_provisioning = abort_provisioning
+        # Runs in the new tenant's own scope (module settings are row-level
+        # secured per tenant), so it is passed in like the invite.
+        self._switch_on_modules = switch_on_modules
 
     async def execute(self, command: ProvisionTenantCommand) -> ProvisionedTenant:
         # Validates every field (raises `InvariantViolation`) before anything is written.
@@ -94,6 +100,8 @@ class ProvisionTenantUseCase:
         await self._unit_of_work.commit()
 
         try:
+            # Every module except the extras (domain/license/modules.py).
+            await self._switch_on_modules(tenant.id)
             invitation = await self._invite_for(tenant.id).invite(
                 InviteStaffUserCommand(
                     tenant_id=tenant.id, email=admin_email, role=FIRST_ADMIN_ROLE

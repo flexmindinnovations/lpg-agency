@@ -11,6 +11,7 @@ const moduleOf = (key: string, enabled: boolean): ModuleResponse => ({
   group: 'Operations',
   requires: [],
   enabled,
+  on_for_new_agency: true,
 });
 
 describe('AgencyModules', () => {
@@ -62,12 +63,12 @@ describe('AgencyModules', () => {
   });
 
   describe('saving', () => {
-    /** Dispatch needs Orders; nothing needs Scales. */
+    /** Dispatch needs Orders; nothing needs Scales, an extra. */
     const three = () =>
       of([
         moduleOf('orders', false),
         { ...moduleOf('dispatch', false), requires: ['orders'] },
-        moduleOf('scales', false),
+        { ...moduleOf('scales', false), on_for_new_agency: false },
       ]);
 
     /** Opens the dialog, with each save held until the test answers it. */
@@ -259,14 +260,17 @@ describe('AgencyModules', () => {
       expect(text()).not.toContain('unsaved');
     });
 
-    it('turns everything on and off from the "All modules" switch', async () => {
+    it('turns all but the extras on, and everything off, from the "All modules" switch', async () => {
       const { save, switchFor, master, button, click } = await open();
 
       await click(master());
-      for (const name of ['orders', 'dispatch', 'scales']) {
+      for (const name of ['orders', 'dispatch']) {
         expect(switchFor(name)?.checked).toBe(true);
       }
+      expect(switchFor('scales')?.checked).toBe(false);
+      expect(master()?.checked).toBe(true);
 
+      await click(switchFor('scales'));
       await click(master());
       for (const name of ['orders', 'dispatch', 'scales']) {
         expect(switchFor(name)?.checked).toBe(false);
@@ -274,6 +278,14 @@ describe('AgencyModules', () => {
       // Back where it started, so there is nothing to save.
       expect(button('Save changes')?.disabled).toBe(true);
       expect(save).not.toHaveBeenCalled();
+    });
+
+    it('marks the extras and says "All modules" leaves them alone', async () => {
+      const { text } = await open();
+
+      expect(text()).toContain('Leaves scales as they are; switch those on by themselves.');
+      expect(text()).toContain('Extra: off for a new agency, switched on by itself.');
+      expect(document.querySelectorAll('.p-dialog .module__extra')).toHaveLength(1);
     });
 
     it('offers no way to change a closed agency', async () => {

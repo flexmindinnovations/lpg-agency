@@ -20,6 +20,8 @@ LPG Agency Management Platform
 
 **2026-11-27 update (3):** simpler screens: pinned invoice actions with Download PDF, one label-and-value format, tables that fit, linked phones that appear without any setup (ADR-071 amended), and one **Cylinders & Prices** screen: [`planning/features/71-simplify-ui-pricing-devices/`](./features/71-simplify-ui-pricing-devices/STATUS.md). Built and checked; not yet committed, merged or deployed. **No new migration.** Dashboard and backend must go out together.
 
+**2026-12-03 update:** a new agency now starts with every module on except AI Command Center, Scales and Cylinder Units, and the Platform Console's "All modules" switch leaves those three alone: [`planning/features/74-new-agency-default-modules/`](./features/74-new-agency-default-modules/STATUS.md), ADR-077 addendum. Built and checked; not yet committed, merged or deployed. No migration.
+
 **2026-11-27 sign-in keys:** the repository holds no sign-in keys. Each
 environment generates its own with `backend/scripts/generate_jwt_keys.py`.
 

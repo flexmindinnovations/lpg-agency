@@ -1,5 +1,6 @@
 """Which modules an agency can use — a super admin switches them per agency
-(`lpg.domain.license.modules`). Every module is off until switched on."""
+(`lpg.domain.license.modules`). A module is off until switched on; creating an
+agency switches on every module except the extras."""
 
 from __future__ import annotations
 
@@ -8,7 +9,11 @@ from typing import TYPE_CHECKING
 
 from lpg.application.common.cqrs import Command
 from lpg.application.common.errors import ValidationError
-from lpg.domain.license.modules import TOGGLEABLE_MODULES, is_module_key
+from lpg.domain.license.modules import (
+    MODULES_ON_FOR_NEW_AGENCY,
+    TOGGLEABLE_MODULES,
+    is_module_key,
+)
 
 if TYPE_CHECKING:
     import uuid
@@ -26,6 +31,7 @@ class ModuleState:
     group: str
     requires: tuple[str, ...]
     enabled: bool
+    on_for_new_agency: bool
 
 
 class ListModulesUseCase:
@@ -40,7 +46,13 @@ class ListModulesUseCase:
         enabled = await self._repository.enabled_keys()
         return [
             ModuleState(
-                m.key, m.label, m.description, m.group, m.requires, enabled=m.key in enabled
+                m.key,
+                m.label,
+                m.description,
+                m.group,
+                m.requires,
+                enabled=m.key in enabled,
+                on_for_new_agency=m.on_for_new_agency,
             )
             for m in TOGGLEABLE_MODULES
         ]
@@ -78,6 +90,22 @@ class SetModulesUseCase:
                 continue
             await self._repository.set_enabled(command.tenant_id, module.key, enabled=wanted)
         await self._unit_of_work.commit()
+
+
+class SwitchOnNewAgencyModulesUseCase:
+    """Switches on what a new agency starts with: every module except the
+    extras (`ToggleableModule.on_for_new_agency`), in one transaction."""
+
+    def __init__(self, repository: TenantModuleSettingRepository, unit_of_work: UnitOfWork) -> None:
+        self._set_modules = SetModulesUseCase(repository, unit_of_work)
+
+    async def execute(self, tenant_id: uuid.UUID) -> None:
+        await self._set_modules.execute(
+            SetModulesCommand(
+                tenant_id=tenant_id,
+                changes=dict.fromkeys(MODULES_ON_FOR_NEW_AGENCY, True),
+            )
+        )
 
 
 def _check_dependencies(enabled: Set[str], changes: Mapping[str, bool]) -> None:

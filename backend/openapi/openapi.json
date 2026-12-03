@@ -6565,6 +6565,11 @@
             "title": "Label",
             "type": "string"
           },
+          "on_for_new_agency": {
+            "description": "Switched on when an agency is created. False for the extras (AI Command Center, Scales, Cylinder Units), which are switched on one by one.",
+            "title": "On For New Agency",
+            "type": "boolean"
+          },
           "requires": {
             "description": "Keys of modules that must be on before this one can be switched on.",
             "items": {
@@ -6580,7 +6585,8 @@
           "description",
           "group",
           "requires",
-          "enabled"
+          "enabled",
+          "on_for_new_agency"
         ],
         "title": "ModuleResponse",
         "type": "object"
