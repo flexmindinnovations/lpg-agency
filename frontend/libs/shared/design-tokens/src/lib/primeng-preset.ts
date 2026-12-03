@@ -186,8 +186,8 @@ export const LpgPrimeNgPreset = definePreset(Aura, {
       },
     },
     mask: {
-      // Plain dark scrim behind dialogs/drawers — no blur.
-      background: 'rgba(2, 6, 12, 0.6)',
+      // Scrim behind dialogs and drawers, no blur; lighter in light mode (tokens.css).
+      background: 'var(--overlay-mask)',
       color: 'var(--color-surface-overlay)',
     },
     surface: {

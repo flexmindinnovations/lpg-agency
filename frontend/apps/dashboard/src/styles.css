@@ -92,18 +92,20 @@ body {
 }
 
 /* ========================================================================
-   APP BACKGROUND (grainy mesh gradient)
+   APP BACKGROUND (calm tint, faint glows, fine grain; ADR-081)
 
-   ONE image on ONE fixed element: the blue/coral/violet mesh and the page
-   tint and a fine grain are baked into /textures/app-bg-{light,dark}.webp, so the
-   browser paints a single cached bitmap (no stacked gradients, grain tiles,
-   blur or blend modes to redo on scroll). High contrast has no image.
+   ONE image on ONE fixed element: the page tint, faint brand glows at the
+   edges and a fine grain are baked into /textures/app-bg-{light,dark}.webp
+   (scripts/make-app-backgrounds.py), so the browser paints a single cached
+   bitmap (no stacked gradients, grain tiles, blur or blend modes to redo on
+   scroll). High contrast has no image.
 
    - --app-backdrop: the page itself.
    - In-flow surfaces (sidebar, header, cards, tables, page panels) are one
      see-through pane, `--surface-pane`, over it.
    - --app-panel: drawers and the phone sidebar. They slide over page content,
-     so they paint the pane AND the background themselves.
+     so they paint the pane AND the background themselves; where the browser
+     can blur, they are glass instead (see SURFACES).
    - --app-float: dialogs, menus, dropdowns and toasts: the pane over the plain
      page colour (the bitmap is window-sized and would seam in a small box).
    ======================================================================== */
@@ -1367,6 +1369,23 @@ p-confirmpopup {
 .shell--phone .shell__sidebar-wrapper.glass {
   background: var(--app-panel) !important;
   border-color: var(--glass-border) !important;
+}
+
+/* Glass (ADR-081). Drawers and the phone sidebar slide in over the page, so
+   they are frosted: a tint with a live blur of what is behind. These are the
+   only live blurs in the app: nothing scrolls behind them while they are open,
+   so the blur is worked out while they slide in and then left alone. The
+   header and sidebar get none, because the page scrolls beside them, not under
+   them. Dialogs, menus, dropdowns and toasts stay opaque (ADR-078). High
+   contrast and reduced transparency set --glass-blur to none and the tint to a
+   solid colour; without blur support the opaque panel above stays. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .p-drawer,
+  .shell--phone .shell__sidebar-wrapper.glass {
+    background: var(--surface-glass) !important;
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
 }
 
 :is(
