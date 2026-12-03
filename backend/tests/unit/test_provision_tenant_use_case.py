@@ -107,7 +107,11 @@ class _FakeEmailSender:
 
 class _Harness:
     def __init__(
-        self, *, existing_emails: set[str] | None = None, invite_fails: bool = False
+        self,
+        *,
+        existing_emails: set[str] | None = None,
+        invite_fails: bool = False,
+        modules_fail: bool = False,
     ) -> None:
         self.calls = _Calls()
         self.tenants = _FakeTenantRepository(self.calls)
@@ -119,6 +123,15 @@ class _Harness:
         async def _abort(tenant_id: uuid.UUID) -> None:
             self.calls.log.append("abort")
             self.aborted.append(tenant_id)
+
+        self.modules_for: list[uuid.UUID] = []
+
+        async def _switch_on_modules(tenant_id: uuid.UUID) -> None:
+            self.calls.log.append("modules.on")
+            if modules_fail:
+                msg = "modules went away"
+                raise RuntimeError(msg)
+            self.modules_for.append(tenant_id)
 
         self.use_case = ProvisionTenantUseCase(
             self.tenants,  # type: ignore[arg-type]
@@ -132,6 +145,7 @@ class _Harness:
                 reset_token_ttl=timedelta(hours=1),
             ),
             _abort,
+            _switch_on_modules,
         )
 
 
@@ -159,12 +173,25 @@ class TestProvisionTenant:
         assert result.admin.email == "admin@orient.example"
         assert harness.aborted == []
 
-    async def test_commits_the_tenant_before_inviting_the_admin(self) -> None:
+    async def test_commits_the_tenant_then_sets_up_modules_then_invites_the_admin(
+        self,
+    ) -> None:
         harness = _Harness()
 
-        await harness.use_case.execute(_command())
+        result = await harness.use_case.execute(_command())
 
-        assert harness.calls.log == ["tenant.add", "uow.commit", "staff.add"]
+        assert harness.calls.log == ["tenant.add", "uow.commit", "modules.on", "staff.add"]
+        assert harness.modules_for == [result.tenant.id]
+
+    async def test_closes_the_half_created_tenant_when_module_setup_fails(self) -> None:
+        harness = _Harness(modules_fail=True)
+
+        with pytest.raises(RuntimeError, match="modules went away"):
+            await harness.use_case.execute(_command())
+
+        assert harness.calls.log == ["tenant.add", "uow.commit", "modules.on", "abort"]
+        assert harness.aborted == [harness.tenants.added[0].id]
+        assert harness.staff.added == []
 
     async def test_returns_the_raw_setup_token_but_stores_only_its_hash(self) -> None:
         harness = _Harness()
@@ -199,5 +226,5 @@ class TestProvisionTenant:
         with pytest.raises(RuntimeError, match="database went away"):
             await harness.use_case.execute(_command())
 
-        assert harness.calls.log == ["tenant.add", "uow.commit", "staff.add", "abort"]
+        assert harness.calls.log == ["tenant.add", "uow.commit", "modules.on", "staff.add", "abort"]
         assert harness.aborted == [harness.tenants.added[0].id]

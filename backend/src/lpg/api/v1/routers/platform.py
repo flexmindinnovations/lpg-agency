@@ -102,6 +102,7 @@ from lpg.application.license.module_access import (
     ListModulesUseCase,
     SetModulesCommand,
     SetModulesUseCase,
+    SwitchOnNewAgencyModulesUseCase,
 )
 from lpg.application.license.ports import LicenseStatusChecker
 from lpg.application.platform.agency_users import (
@@ -276,6 +277,7 @@ async def list_agency_modules(
             group=m.group,
             requires=list(m.requires),
             enabled=m.enabled,
+            on_for_new_agency=m.on_for_new_agency,
         )
         for m in modules
     ]
@@ -342,6 +344,13 @@ async def create_agency(
                 close_uow,
             ).execute(CloseTenantCommand(tenant_id=tenant_id))
 
+    async def _switch_on_modules(tenant_id: uuid.UUID) -> None:
+        async with uow_factory(tenant_id) as modules_uow:
+            await SwitchOnNewAgencyModulesUseCase(
+                SqlAlchemyTenantModuleSettingRepository(modules_uow),  # type: ignore[arg-type]
+                modules_uow,
+            ).execute(tenant_id)
+
     async with uow_factory(None) as uow:
         use_case = ProvisionTenantUseCase(
             SqlAlchemyTenantRepository(uow),  # type: ignore[arg-type]
@@ -349,6 +358,7 @@ async def create_agency(
             user_repository,
             _invite_for,
             _close_half_created,
+            _switch_on_modules,
         )
         result = await use_case.execute(
             ProvisionTenantCommand(

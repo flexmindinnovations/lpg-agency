@@ -21,6 +21,11 @@ export interface ModuleResponse {
   label: string;
 
   /**
+   * Switched on when an agency is created. False for the extras (AI Command Center, Scales, Cylinder Units), which are switched on one by one.
+   */
+  on_for_new_agency: boolean;
+
+  /**
    * Keys of modules that must be on before this one can be switched on.
    */
   requires: Array<string>;
