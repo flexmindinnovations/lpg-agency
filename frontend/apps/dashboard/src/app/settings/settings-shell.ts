@@ -98,9 +98,9 @@ import { visibleSettingsGroups } from './settings-sections';
         background: transparent;
       }
 
-      /* The scroll arrows sit over tab labels, so they keep a soft backing. */
+      /* The scroll arrows sit over tab labels, so they get the page colour. */
       .settings__tabs ::ng-deep .p-tablist-nav-button {
-        background: color-mix(in srgb, var(--color-surface-base) 85%, transparent);
+        background: var(--app-canvas);
       }
 
       .settings__link {

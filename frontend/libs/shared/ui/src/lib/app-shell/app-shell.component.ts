@@ -479,7 +479,8 @@ const COMPACT_QUERY = '(max-width: 1199.98px)';
         border-radius: 50%;
         cursor: pointer;
         z-index: 20;
-        box-shadow: var(--elevation-1);
+        /* No shadow: the sidebar and cards are flat (ADR-082); the border marks
+           the button. */
         transition:
           background-color var(--motion-duration-small) var(--motion-easing-standard),
           color var(--motion-duration-small) var(--motion-easing-standard),

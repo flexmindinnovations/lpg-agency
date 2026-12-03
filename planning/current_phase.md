@@ -20,7 +20,13 @@ LPG Agency Management Platform
 
 **2026-11-27 update (3):** simpler screens: pinned invoice actions with Download PDF, one label-and-value format, tables that fit, linked phones that appear without any setup (ADR-071 amended), and one **Cylinders & Prices** screen: [`planning/features/71-simplify-ui-pricing-devices/`](./features/71-simplify-ui-pricing-devices/STATUS.md). Built and checked; not yet committed, merged or deployed. **No new migration.** Dashboard and backend must go out together.
 
-**2026-12-03 update:** the dashboard gets a calm glass and grain look (the owner chose the Subtle strength, quieter still in dark mode): new background images, nearly solid cards, frosted drawers, one brand blue in both themes: [`planning/features/73-glass-grain-look/`](./features/73-glass-grain-look/STATUS.md), ADR-081. Built and checked; not yet committed, merged or deployed. Dashboard only; no backend change.
+**2026-12-03 update:** no shadow on the sidebar (its collapse button) or cards; the deployed colours stay (a navy sidebar and navy buttons were tried and dropped): [`planning/features/80-sidebar-no-shadow/`](./features/80-sidebar-no-shadow/STATUS.md), ADR-082 amendment.
+
+**2026-12-03 update:** filter-bar buttons now match the height of the fields beside them (breadcrumb actions stay compact), and the dropdown search box is edge to edge with an underline only: [`planning/features/79-control-height-dropdown-search/`](./features/79-control-height-dropdown-search/STATUS.md), ADR-064 amendment.
+
+**2026-12-03 update:** the glass look is replaced by solid surfaces at the owner's request: a plain page colour and solid panels, cards, drawers and dialogs, with no blur: [`planning/features/78-solid-surfaces/`](./features/78-solid-surfaces/STATUS.md), ADR-082.
+
+**2026-12-03 update (superseded by ADR-082 the same day):** the dashboard gets a calm glass and grain look (the owner chose the Subtle strength, quieter still in dark mode): new background images, nearly solid cards, frosted drawers, one brand blue in both themes: [`planning/features/73-glass-grain-look/`](./features/73-glass-grain-look/STATUS.md), ADR-081. Built and checked; not yet committed, merged or deployed. Dashboard only; no backend change.
 
 **2026-12-03 update:** a new agency now starts with every module on except AI Command Center, Scales and Cylinder Units, and the Platform Console's "All modules" switch leaves those three alone: [`planning/features/74-new-agency-default-modules/`](./features/74-new-agency-default-modules/STATUS.md), ADR-077 addendum. Built and checked; not yet committed, merged or deployed. No migration.
 

@@ -92,44 +92,19 @@ body {
 }
 
 /* ========================================================================
-   APP BACKGROUND (calm tint, faint glows, fine grain; ADR-081)
+   PAGE AND SURFACES (solid; ADR-082)
 
-   ONE image on ONE fixed element: the page tint, faint brand glows at the
-   edges and a fine grain are baked into /textures/app-bg-{light,dark}.webp
-   (scripts/make-app-backgrounds.py), so the browser paints a single cached
-   bitmap (no stacked gradients, grain tiles, blur or blend modes to redo on
-   scroll). High contrast has no image.
-
-   - --app-backdrop: the page itself.
-   - In-flow surfaces (sidebar, header, cards, tables, page panels) are one
-     see-through pane, `--surface-pane`, over it.
-   - --app-panel: drawers and the phone sidebar. They slide over page content,
-     so they paint the pane AND the background themselves; where the browser
-     can blur, they are glass instead (see SURFACES).
-   - --app-float: dialogs, menus, dropdowns and toasts: the pane over the plain
-     page colour (the bitmap is window-sized and would seam in a small box).
+   The page is one plain colour, `--app-canvas`. Everything on it is solid:
+   `--surface-pane` for the header, sidebar, tables, page panels, drawers,
+   dialogs, menus and toasts, and `--component-card-background` for cards.
+   Nothing is see-through and nothing is blurred.
    ======================================================================== */
-html {
-  --app-pane: linear-gradient(var(--surface-pane), var(--surface-pane));
-  --app-backdrop: var(--app-bg-image) center / cover no-repeat, var(--color-surface-base);
-  --app-panel: var(--app-pane), var(--app-backdrop);
-  --app-float: var(--app-pane), var(--color-surface-base);
+html,
+body {
+  background-color: var(--app-canvas);
 }
 
-html::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--app-backdrop);
-  /* Own compositor layer: painted once, never re-rastered while scrolling. */
-  transform: translateZ(0);
-  contain: strict;
-}
-
-/* Action buttons are solid (no see-through fill, no shadow): a translucent
-   button over the page is blended again on every scroll frame. */
+/* Action buttons are solid, with no shadow. */
 .p-button-outlined:not(.p-button-danger) {
   background: var(--field-bg) !important;
   box-shadow: none !important;
@@ -140,7 +115,6 @@ html::before {
 }
 
 body {
-  background-color: var(--color-surface-base);
   color: var(--color-text-primary);
   font-family:
     'Inter',
@@ -354,6 +328,12 @@ body {
 .data-toolbar__filters > p-iconfield .p-inputtext,
 .data-toolbar__filters > .data-toolbar__search {
   inline-size: 100%;
+}
+
+/* Buttons in a filter bar, small ones too, are as tall as the fields beside
+   them. */
+.data-toolbar .p-button:not(.p-button-link) {
+  min-block-size: var(--component-control-height);
 }
 
 /* Selects share one width so a bar of them reads as a set. */
@@ -1004,7 +984,7 @@ p-confirmpopup {
   bottom: calc(-1 * var(--spacing-md)) !important;
   /* The dialog's own background: no visible seam, and it hides what scrolls
      under the row. */
-  background: var(--app-float) !important;
+  background: var(--surface-pane) !important;
   border-top: var(--border-width) solid var(--color-border-default) !important;
   margin-inline: calc(-1 * var(--spacing-lg)) !important;
   padding-inline: var(--spacing-lg) !important;
@@ -1237,6 +1217,48 @@ p-confirmpopup {
   padding: 0.625rem 0.75rem !important;
 }
 
+/* The search box at the top of a dropdown runs from edge to edge with a line
+   under it only, like a Material text field. Its text lines up with the
+   options below (list padding plus option padding). Focused, the line turns
+   the action colour and doubles in thickness: that is its focus indicator,
+   in place of the outline every other control gets (D-35: not colour alone). */
+.p-select-overlay .p-select-header {
+  padding: 0 !important;
+  /* A gap between the search underline and the first option, so the
+     highlighted option does not touch the line. */
+  margin-block-end: var(--spacing-sm);
+}
+
+.p-select-overlay .p-select-header .p-iconfield {
+  display: block;
+  inline-size: 100%;
+}
+
+.p-select-overlay .p-select-filter.p-inputtext {
+  inline-size: 100%;
+  min-block-size: var(--component-control-height);
+  border: 0 !important;
+  border-block-end: var(--border-width) solid var(--color-border-strong) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-inline: calc(var(--spacing-xs) + 0.625rem)
+    calc(var(--spacing-xs) + 0.625rem + var(--icon-size-md) + var(--spacing-sm)) !important;
+}
+
+.p-select-overlay .p-select-filter.p-inputtext:focus {
+  border-block-end-color: var(--color-action-primary) !important;
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-action-primary) !important;
+}
+
+.p-select-overlay .p-select-filter.p-inputtext:focus-visible {
+  outline: none;
+}
+
+.p-select-overlay .p-select-header .p-inputicon {
+  inset-inline-end: calc(var(--spacing-xs) + 0.625rem);
+}
+
 /* Tag refinements — smaller, tighter */
 .p-tag {
   font-size: 11px !important;
@@ -1357,38 +1379,18 @@ p-confirmpopup {
    SURFACES — see APP BACKGROUND
    ======================================================================== */
 
-/* Header and sidebar: one see-through pane over the app background. */
+/* Header and sidebar. */
 .glass {
   background: var(--surface-pane);
   border-color: var(--glass-border);
 }
 
-/* Everything that floats over page content paints the app background itself
-   (see APP BACKGROUND). */
-.p-drawer,
-.shell--phone .shell__sidebar-wrapper.glass {
-  background: var(--app-panel) !important;
-  border-color: var(--glass-border) !important;
-}
-
-/* Glass (ADR-081). Drawers and the phone sidebar slide in over the page, so
-   they are frosted: a tint with a live blur of what is behind. These are the
-   only live blurs in the app: nothing scrolls behind them while they are open,
-   so the blur is worked out while they slide in and then left alone. The
-   header and sidebar get none, because the page scrolls beside them, not under
-   them. Dialogs, menus, dropdowns and toasts stay opaque (ADR-078). High
-   contrast and reduced transparency set --glass-blur to none and the tint to a
-   solid colour; without blur support the opaque panel above stays. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .p-drawer,
-  .shell--phone .shell__sidebar-wrapper.glass {
-    background: var(--surface-glass) !important;
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-  }
-}
-
+/* Everything that opens over the page: drawers, the phone sidebar, dialogs,
+   menus, dropdowns and toasts. Solid, with an edge. Toasts keep PrimeNG's own
+   blur. */
 :is(
+  .p-drawer,
+  .shell--phone .shell__sidebar-wrapper.glass,
   .p-dialog,
   .p-toast-message,
   .p-popover,
@@ -1400,15 +1402,15 @@ p-confirmpopup {
   .p-datepicker-panel,
   .p-autocomplete-overlay
 ) {
-  background: var(--app-float) !important;
+  background: var(--surface-pane) !important;
   border-color: var(--glass-border) !important;
 }
 
-/* Inside the page, and inside a drawer or dialog, anything that paints a surface
-   colour (a panel, a row, a callout) would be an opaque slab on the shared
-   background. Those three colours become see-through here, once, so current and
-   future screens get it. PrimeNG form fields and buttons are unaffected: the
-   theme preset resolves their colours at the root, so controls stay solid. The
+/* Inside the page, and inside a drawer or dialog, the base surface colour is
+   the pane, and a panel, row or callout that paints a raised or overlay colour
+   gets a faint wash of the text colour instead, so it reads as one step
+   different on whatever surface it sits on. PrimeNG form fields and buttons
+   are unaffected: the theme preset resolves their colours at the root. The
    high-contrast theme maps the pane and washes back to solid colours. */
 .shell__main {
   --color-surface-base: var(--surface-pane);
@@ -1429,10 +1431,9 @@ p-confirmpopup {
   }
 }
 
-/* Lines and outlines on glass. The default hairline colours were chosen for a
-   solid white page and nearly vanish on a frosted panel, so inside a panel
-   dividers, outlined buttons, inputs and close buttons use stronger edge
-   tokens (about 3:1 for edges that mark a control). */
+/* Lines and outlines inside panels that open over the page: dividers,
+   outlined buttons, inputs and close buttons use the stronger edge tokens
+   (about 3:1 for edges that mark a control). */
 :is(
   .p-drawer,
   .p-dialog,
@@ -1499,7 +1500,7 @@ p-confirmpopup {
 }
 
 /* Tabs and steppers sit on the surface around them instead of painting a second
-   background (white tabs inside a frosted drawer). */
+   background (a second panel colour inside a drawer). */
 :is(
   .p-tabs,
   .p-tablist,
@@ -1515,7 +1516,7 @@ p-confirmpopup {
   background: transparent !important;
 }
 
-/* A tab strip directly on the page sits on the bare gradient: transparent, with
+/* A tab strip directly on the page sits on the page colour: transparent, with
    crisp text and icons. Drawers and dialogs are portalled outside .shell__main,
    so they keep the normal tab colours. */
 .shell__main .p-tablist .p-tab {

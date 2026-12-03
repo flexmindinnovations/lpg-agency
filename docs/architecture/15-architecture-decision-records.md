@@ -1877,7 +1877,7 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 ## ADR-078: Dashboard: One Shared Frosted Background, No Live Blur
 
-**Status:** Accepted (2026-11-25, owner request). Supersedes ADR-074 for the web dashboard. Amended by [ADR-081](#adr-081-dashboard-calm-grain-background-glass-only-on-drawers) (2026-12-03): new background image, nearly solid cards, and a live blur on drawers and the phone sidebar.
+**Status:** Superseded by [ADR-082](#adr-082-dashboard-solid-surfaces-no-transparency) (2026-12-03). Was: Accepted (2026-11-25, owner request). Supersedes ADR-074 for the web dashboard. Amended by [ADR-081](#adr-081-dashboard-calm-grain-background-glass-only-on-drawers) (2026-12-03): new background image, nearly solid cards, and a live blur on drawers and the phone sidebar.
 
 **Context:** Tables, panels and overlays painted their own backgrounds (a data grid alone stacked several solid layers over the frosted page), so the app did not read as one surface. The owner asked for a single frosted, grainy background that every element shares, without extra layers, for performance.
 
@@ -1929,7 +1929,7 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 ## ADR-081: Dashboard: Calm Grain Background, Glass Only on Drawers
 
-**Status:** Accepted (2026-12-03, owner request). Amends [ADR-078](#adr-078-dashboard-one-shared-frosted-background-no-live-blur).
+**Status:** Superseded by [ADR-082](#adr-082-dashboard-solid-surfaces-no-transparency) (2026-12-03). Was: Accepted (2026-12-03, owner request). Amends [ADR-078](#adr-078-dashboard-one-shared-frosted-background-no-live-blur).
 
 **Context:** The owner asked for a modern glass look with a grain background that still looks professional. The blue, coral and violet mesh behind the dashboard competed with the data: it tinted the light sidebar pink, and see-through cards changed colour down the page. The light theme's action colour was navy while the dark theme's was bright blue. A preview offered two strengths; the owner chose the quieter one (Subtle) and asked for dark mode to be quieter still.
 
@@ -1943,6 +1943,29 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 **Consequences:** The page reads calmer and lines up between themes. One live blur is on screen only while a drawer is open; its cost on low-end machines has not been measured. Scrolling tables is not affected, because no scrolling content is blurred and cards only became more opaque.
 
 **Alternatives Considered:** the Rich strength from the preview (more colour and a stronger blur; the owner chose Subtle); making the page scroll under a frosted header (a blur on every scroll frame, the cost that ADR-078 removed); glass dialogs (a pinned footer inside a dialog would need its own blur to hide what scrolls under it).
+
+
+> **Amended 2026-12-03 (owner request, feature 79):** buttons in a filter bar (`.data-toolbar`), small ones too, are as tall as the selects and inputs beside them (`--component-control-height`); Dispatch's Kanban / Table buttons were 29px next to 43px fields. Page actions in the breadcrumb row and buttons in drawers and dialogs stay compact (`--component-action-height`, 2rem, 12px labels), as this ADR decided: making them control height too was tried the same day and reverted at the owner's request. The search box at the top of a dropdown runs edge to edge with an underline only (Material style); a thicker underline in the action colour is its focus indicator.
+---
+
+## ADR-082: Dashboard: Solid Surfaces, No Transparency
+
+**Status:** Accepted (2026-12-03, owner request). Supersedes [ADR-078](#adr-078-dashboard-one-shared-frosted-background-no-live-blur) and [ADR-081](#adr-081-dashboard-calm-grain-background-glass-only-on-drawers).
+
+**Context:** With the glass look of ADR-081 live, the owner could not see the glass: cards were 92–95% solid and the drawer blur barely showed. A trial with see-through cards and frosted drawers and dialogs showed that a blur is only visible over detailed content, which our soft background does not have. The owner chose solid surfaces "like modern enterprise applications" instead.
+
+**Decision:**
+- **Page:** one plain colour, `--app-canvas` (light `#f3f4f6`, dark `#0b1118`, high contrast `#ffffff`). No background image: `app-bg-{light,dark}.webp` and `scripts/make-app-backgrounds.py` are removed.
+- **Surfaces:** solid. `--surface-pane` (light `#ffffff`, dark `#101720`) for the header, sidebar, tables, page panels, drawers, dialogs, menus, dropdowns and toasts; `--component-card-background` (the same colours) for cards. No shadow on cards.
+- **No blur:** no `backdrop-filter` anywhere. `--surface-glass` and `--glass-blur` are removed, and so is the reduced-transparency override, which has nothing left to change.
+- Kept from ADR-081: the brand blue `#2864cc`, the scrim token `--overlay-mask`, and the edge and line tokens (still named `--glass-*`).
+- `ui-conventions.spec.ts` fails on any live blur, and on a see-through page, pane or card colour.
+
+**Consequences:** The dashboard reads like other enterprise applications: grey page, white panels (dark: near-black page, dark-grey panels). Nothing is blended while scrolling. Two images (about 195 kB) no longer download. Faint washes of the text colour (`--surface-inset`) still mark rows and bands inside a surface; they sit on a solid surface, so nothing behind shows through.
+
+**Alternatives Considered:** see-through cards with frosted drawers and dialogs (tried; the blur was hard to see and the owner preferred solid); a frosted header that the page scrolls under (the usual way to make a blur visible, at the cost of a blur on every scroll frame; not wanted).
+
+**Amendment (2026-12-03, owner request, feature 80):** no shadow on the sidebar either: the round collapse button on its edge loses its small shadow and keeps its border. Our styles add no blur, but PrimeNG's own blur on toasts is kept (owner request). Tried the same day and dropped, because the owner prefers the colours already deployed: a brand-navy sidebar (with blue, white and flame-orange selected items) and navy primary buttons. The sidebar, selected item and buttons stay as before: white sidebar, brand-blue selected item and buttons.
 
 ---
 

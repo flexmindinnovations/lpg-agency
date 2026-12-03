@@ -141,8 +141,8 @@ export function fuzzyScore(text: string, q: string): number {
         max-block-size: 60vh;
         display: flex;
         flex-direction: column;
-        /* The app background (dashboard styles.css), as on dialogs. */
-        background: var(--app-float);
+        /* The solid surface, as on dialogs (ADR-082). */
+        background: var(--surface-pane);
         border: var(--border-width) solid var(--color-border-strong);
         border-radius: var(--radius-dialog);
         box-shadow: var(--elevation-4);
