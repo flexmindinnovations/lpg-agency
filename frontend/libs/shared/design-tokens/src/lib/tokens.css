@@ -238,13 +238,22 @@ have always been hand-edited directly. Edit them here.
   --icon-size-xl: 24px;
 
   /* ---- App background ----
-     One baked image per theme (mesh gradient + grain + tint); see
+     One baked image per theme: a neutral tint, faint brand glows at the edges
+     and a fine grain (scripts/make-app-backgrounds.py, ADR-081); see
      `--app-backdrop` in the dashboard styles.css. */
   --app-bg-image: url('/textures/app-bg-light.webp');
   /* ---- Surfaces on that background ----
      `--surface-pane` is the ONE see-through surface for sidebar, header, cards,
      tables and page panels. The --glass-* tokens are its edges and lines. */
-  --surface-pane: rgba(255, 255, 255, 0.6);
+  --surface-pane: rgba(255, 255, 255, 0.72);
+  /* Glass (ADR-081): drawers and the phone sidebar, which slide over the page.
+     A tint with a live blur of what is behind; the dashboard styles.css uses
+     them only where the browser can blur. */
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --glass-blur: blur(18px) saturate(140%);
+  /* The scrim behind drawers and dialogs. Lighter in light mode, so a glass
+     drawer over it stays white instead of grey. */
+  --overlay-mask: rgba(15, 23, 42, 0.32);
   --glass-border: rgba(15, 23, 42, 0.12);
   --glass-divider: rgba(15, 23, 42, 0.14);
   --glass-edge: rgba(15, 23, 42, 0.34);
@@ -302,9 +311,9 @@ have always been hand-edited directly. Edit them here.
   /* Edges of inputs, checkboxes and secondary buttons: 3:1 on white (WCAG 2.2
      non-text contrast), so controls look crisp. */
   --color-border-strong: #8993a4;
-  --color-border-focus: #162b66;
-  --color-action-primary: #162b66;
-  --color-action-primary-hover: #0b173c;
+  --color-border-focus: #2864cc;
+  --color-action-primary: #2864cc;
+  --color-action-primary-hover: #1f4fa8;
   --color-action-primary-text: #ffffff;
   --color-status-success: #16a34a;
   --color-status-warning: #d97706;
@@ -318,7 +327,7 @@ have always been hand-edited directly. Edit them here.
   --color-action-danger-active: #7f1d1d;
   --color-action-danger-text: #ffffff;
   --color-status-info: #2563eb;
-  --color-highlight-background: #162b66;
+  --color-highlight-background: #2864cc;
   --color-highlight-color: #ffffff;
   --border-width: 1px;
   --elevation-0: none;
@@ -339,22 +348,23 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-blur: none;
   --surface-acrylic-border: var(--color-border-default);
   --surface-acrylic-shadow: var(--elevation-3);
-  --component-button-primary-background: #162b66;
-  --component-button-primary-background-hover: #0b173c;
+  --component-button-primary-background: #2864cc;
+  --component-button-primary-background-hover: #1f4fa8;
   --component-button-primary-text: #ffffff;
-  /* Cards and panes are plain translucent fills (no backdrop blur, no shadow):
-     the baked background shows through, and the GPU blends one flat colour. */
-  --component-card-background: rgba(255, 255, 255, 0.55);
+  /* Cards are nearly solid (ADR-081): the background only tints them, so a
+     card is one colour from top to bottom and its text reads as on white.
+     No backdrop blur and no shadow. */
+  --component-card-background: rgba(255, 255, 255, 0.92);
   --component-card-border: rgba(15, 23, 42, 0.12);
   --component-data-grid-border-color: #e5e7eb;
   /* Opaque: AG Grid keeps the header in a sticky strip over the scrolling rows,
      so a see-through header would show row text through the column names. */
   --component-data-grid-header-background: #eff1f5;
-  --component-avatar-background: #162b66;
+  --component-avatar-background: #2864cc;
   --component-avatar-color: #ffffff;
   --component-profile-menu-item-hover-background: #f3f4f6;
   --component-profile-menu-divider-color: #e5e7eb;
-  --component-focus-ring-color: #162b66;
+  --component-focus-ring-color: #2864cc;
   /* Status chips (p-tag, activity list): text on tint, every pair WCAG AA (6.4-9.4:1). Per theme because one tint formula cannot clear AA on both a white and a near-black surface (QA DA-22/DA-23). */
   --component-chip-success-background: #dcfce7;
   --component-chip-success-text: #166534;
@@ -428,7 +438,11 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-blur: none;
   --surface-acrylic-border: var(--color-border-strong);
   --surface-acrylic-shadow: var(--elevation-3);
-  --surface-pane: rgba(11, 17, 24, 0.66);
+  --surface-pane: rgba(16, 23, 32, 0.84);
+  /* Quieter glass than light mode: more tint, less colour boost. */
+  --surface-glass: rgba(16, 23, 32, 0.9);
+  --glass-blur: blur(18px) saturate(115%);
+  --overlay-mask: rgba(2, 6, 12, 0.6);
   --app-bg-image: url('/textures/app-bg-dark.webp');
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-divider: rgba(255, 255, 255, 0.13);
@@ -448,7 +462,7 @@ have always been hand-edited directly. Edit them here.
   --component-button-primary-background: #2864cc;
   --component-button-primary-background-hover: #1f4fa8;
   --component-button-primary-text: #ffffff;
-  --component-card-background: rgba(11, 17, 24, 0.62);
+  --component-card-background: rgba(16, 23, 32, 0.95);
   --component-card-border: rgba(255, 255, 255, 0.13);
   --component-data-grid-border-color: rgba(255,255,255,0.07);
   --component-data-grid-header-background: #171e28;
@@ -508,6 +522,9 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-shadow: none;
   --app-bg-image: none;
   --surface-pane: #ffffff;
+  --surface-glass: #ffffff;
+  --glass-blur: none;
+  --overlay-mask: rgba(0, 0, 0, 0.6);
   --glass-border: #000000;
   --glass-divider: #000000;
   --glass-edge: #000000;
@@ -592,9 +609,13 @@ have always been hand-edited directly. Edit them here.
     --surface-acrylic-blur: none;
     --surface-acrylic-border: var(--color-border-strong);
     --surface-acrylic-shadow: var(--elevation-3);
-                --surface-pane: rgba(11, 17, 24, 0.66);
-      --app-bg-image: url('/textures/app-bg-dark.webp');
-      --glass-border: rgba(255, 255, 255, 0.12);
+    --surface-pane: rgba(16, 23, 32, 0.84);
+    /* Quieter glass than light mode: more tint, less colour boost. */
+    --surface-glass: rgba(16, 23, 32, 0.9);
+    --glass-blur: blur(18px) saturate(115%);
+    --overlay-mask: rgba(2, 6, 12, 0.6);
+    --app-bg-image: url('/textures/app-bg-dark.webp');
+    --glass-border: rgba(255, 255, 255, 0.12);
     --glass-divider: rgba(255, 255, 255, 0.13);
     --glass-edge: rgba(255, 255, 255, 0.34);
     --glass-danger: #ff8a8a;
@@ -610,7 +631,7 @@ have always been hand-edited directly. Edit them here.
     --component-button-primary-background: #2864cc;
     --component-button-primary-background-hover: #1f4fa8;
     --component-button-primary-text: #ffffff;
-    --component-card-background: rgba(11, 17, 24, 0.62);
+    --component-card-background: rgba(16, 23, 32, 0.95);
     --component-card-border: rgba(255, 255, 255, 0.13);
     --component-data-grid-border-color: rgba(255,255,255,0.07);
     --component-data-grid-header-background: #171e28;
@@ -669,6 +690,8 @@ have always been hand-edited directly. Edit them here.
   :root[data-theme],
   :root:not([data-theme]) {
     --surface-pane: var(--color-surface-raised);
+    --surface-glass: var(--color-surface-raised);
+    --glass-blur: none;
     --component-card-background: var(--color-surface-raised);
   }
 }

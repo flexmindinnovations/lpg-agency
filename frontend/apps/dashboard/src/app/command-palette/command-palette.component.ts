@@ -132,7 +132,7 @@ export function fuzzyScore(text: string, q: string): number {
         justify-content: center;
         align-items: flex-start;
         padding-block-start: 12vh;
-        background: rgba(2, 6, 12, 0.6);
+        background: var(--overlay-mask);
         animation: cmdk-fade var(--motion-duration-small) ease-out both;
       }
 

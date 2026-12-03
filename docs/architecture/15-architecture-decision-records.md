@@ -1874,7 +1874,7 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 ## ADR-078: Dashboard: One Shared Frosted Background, No Live Blur
 
-**Status:** Accepted (2026-11-25, owner request). Supersedes ADR-074 for the web dashboard.
+**Status:** Accepted (2026-11-25, owner request). Supersedes ADR-074 for the web dashboard. Amended by [ADR-081](#adr-081-dashboard-calm-grain-background-glass-only-on-drawers) (2026-12-03): new background image, nearly solid cards, and a live blur on drawers and the phone sidebar.
 
 **Context:** Tables, panels and overlays painted their own backgrounds (a data grid alone stacked several solid layers over the frosted page), so the app did not read as one surface. The owner asked for a single frosted, grainy background that every element shares, without extra layers, for performance.
 
@@ -1923,6 +1923,23 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 - "Test connection" reads the number's display name from the Graph API with the saved token, so a wrong token or number ID is found before a customer messages.
 
 **Consequences:** Agencies onboard their own number without a deploy. Losing `LPG_KYC_ENCRYPTION_KEY` also loses saved WhatsApp tokens (agencies re-enter them). Message templates, proactive messages and Embedded Signup are not part of this change. Feature: `planning/features/72-whatsapp-settings`; security follow-ups: `planning/features/72-whatsapp-settings/SECURITY.md`.
+
+## ADR-081: Dashboard: Calm Grain Background, Glass Only on Drawers
+
+**Status:** Accepted (2026-12-03, owner request). Amends [ADR-078](#adr-078-dashboard-one-shared-frosted-background-no-live-blur).
+
+**Context:** The owner asked for a modern glass look with a grain background that still looks professional. The blue, coral and violet mesh behind the dashboard competed with the data: it tinted the light sidebar pink, and see-through cards changed colour down the page. The light theme's action colour was navy while the dark theme's was bright blue. A preview offered two strengths; the owner chose the quieter one (Subtle) and asked for dark mode to be quieter still.
+
+**Decision:**
+- **Background:** still one baked image per theme (ADR-078), now a neutral page colour with faint brand glows at the edges and a fine monochrome grain. Light: glows about 11%, grain about 3 levels. Dark: glows about 4%, grain about 2 levels. `scripts/make-app-backgrounds.py` rebuilds both images. A CI check keeps each image under 160 KB.
+- **Cards and tables are nearly solid:** 92% white in light mode and 95% in dark mode, with no blur. The header, sidebar and page panels use the shared pane at 72% (light) and 84% (dark), also without blur. In this shell the page scrolls beside and below the header and sidebar, not under them, so a blur there would cost paint time and show nothing.
+- **Glass only on drawers and the phone sidebar:** they slide in over the page, so they get a live `backdrop-filter` (`--glass-blur`: 18px, saturation 140% light and 115% dark) over a tint (`--surface-glass`: 86% light, 90% dark). Nothing scrolls behind them while they are open. Dialogs, menus, dropdowns and toasts stay opaque, as ADR-078 decided. High contrast and reduced transparency set the blur to `none` and the tint to a solid colour. Browsers without blur keep the opaque panel. A CI check allows `backdrop-filter` only through `--glass-blur` in the dashboard `styles.css`.
+- **Scrim:** the mask behind drawers and dialogs is a token (`--overlay-mask`), lighter in light mode (32% slate) so a glass drawer over it stays white. Dark mode keeps 60%.
+- **One brand blue:** the light theme's action colour, focus ring, active menu item, avatar and filled button move from navy `#162b66` to `#2864cc`, the filled-button blue dark mode already used. White text on it is 5.5:1, and as text it is 5.0:1 or better on every light surface.
+
+**Consequences:** The page reads calmer and lines up between themes. One live blur is on screen only while a drawer is open; its cost on low-end machines has not been measured. Scrolling tables is not affected, because no scrolling content is blurred and cards only became more opaque.
+
+**Alternatives Considered:** the Rich strength from the preview (more colour and a stronger blur; the owner chose Subtle); making the page scroll under a frosted header (a blur on every scroll frame, the cost that ADR-078 removed); glass dialogs (a pinned footer inside a dialog would need its own blur to hide what scrolls under it).
 
 ---
 

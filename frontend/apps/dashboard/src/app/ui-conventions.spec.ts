@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 /**
@@ -13,13 +13,13 @@ interface Source {
   readonly text: string;
 }
 
-function sources(folder: string): Source[] {
+function sources(folder: string, kinds = /\.(ts|html)$/): Source[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const path = join(folder, entry.name);
     if (entry.isDirectory()) {
-      return ['node_modules', 'dist', 'generated'].includes(entry.name) ? [] : sources(path);
+      return ['node_modules', 'dist', 'generated'].includes(entry.name) ? [] : sources(path, kinds);
     }
-    if (!/\.(ts|html)$/.test(entry.name) || /\.(spec|stories)\.ts$/.test(entry.name)) return [];
+    if (!kinds.test(entry.name) || /\.(spec|stories)\.ts$/.test(entry.name)) return [];
     return [
       {
         file: relative(WORKSPACE, path).split(sep).join('/'),
@@ -29,9 +29,12 @@ function sources(folder: string): Source[] {
   });
 }
 
-const SOURCES = [join(WORKSPACE, 'apps', 'dashboard', 'src'), join(WORKSPACE, 'libs')].flatMap(
-  sources,
-);
+const ROOTS = [join(WORKSPACE, 'apps', 'dashboard', 'src'), join(WORKSPACE, 'libs')];
+
+const SOURCES = ROOTS.flatMap((root) => sources(root));
+
+/** Stylesheets and component sources (components keep their styles inline). */
+const STYLE_SOURCES = ROOTS.flatMap((root) => sources(root, /\.(ts|css|scss)$/));
 
 /** The opening tag of every `<name>` element; attribute values may hold `>`. */
 function openingTags(text: string, name: string): string[] {
@@ -127,6 +130,36 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     const grid = SOURCES.find((source) => source.file.endsWith('/data-grid.component.ts'));
 
     expect(grid?.text).toContain('--ag-wrapper-border: none;');
+  });
+
+  it('blurs live only through the glass token, in the global styles', () => {
+    // ADR-081: a live blur costs paint time on every frame that changes what
+    // is behind it, so only drawers and the phone sidebar (styles.css) use one,
+    // and always through --glass-blur, which high contrast and reduced
+    // transparency turn off.
+    const blurs = STYLE_SOURCES.flatMap((source) =>
+      (source.text.match(/^\s*(?:-webkit-)?backdrop-filter:[^;]*;/gm) ?? []).map(
+        (rule) => `${source.file}: ${rule.trim()}`,
+      ),
+    );
+    const outsideGlass = blurs.filter(
+      (rule) =>
+        !rule.startsWith('apps/dashboard/src/styles.css: ') ||
+        !/backdrop-filter: (var\(--glass-blur\)|none);$/.test(rule),
+    );
+
+    expect(blurs.length).toBeGreaterThan(0);
+    expect(outsideGlass).toEqual([]);
+  });
+
+  it('keeps the background images small', () => {
+    // One image per theme is painted behind every screen (ADR-078).
+    const textures = join(WORKSPACE, 'apps', 'dashboard', 'public', 'textures');
+    const sizes = ['app-bg-light.webp', 'app-bg-dark.webp'].map(
+      (name) => [name, statSync(join(textures, name)).size] as const,
+    );
+
+    expect(sizes.filter(([, bytes]) => bytes > 160 * 1024)).toEqual([]);
   });
 
   it('shows a record with the label on the left and its value beside it', () => {
