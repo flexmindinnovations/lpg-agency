@@ -347,10 +347,12 @@ class WeakPasswordError(ApplicationError):
 
 
 class DuplicateEmployeeCodeError(ConflictError):
-    """A driver with this employee code already exists for the tenant."""
+    """The employee already has a driver profile. An employee added with the
+    Driver role is given one automatically. The class and code keep their
+    older names because clients match on the code."""
 
     error_code = "DUPLICATE_EMPLOYEE_CODE"
-    title = "A driver with this employee code already exists."
+    title = "This employee already has a driver profile."
 
 
 class DuplicateRegistrationNumberError(ConflictError):

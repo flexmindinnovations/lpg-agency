@@ -130,7 +130,7 @@ class RegisterDriverUseCase:
     async def execute(self, command: RegisterDriverCommand) -> Driver:
         existing = await self._repository.get_by_employee_id(command.employee_id)
         if existing is not None:
-            msg = f"Driver with employee ID '{command.employee_id}' already exists for this tenant."
+            msg = f"Employee '{command.employee_id}' already has a driver profile."
             raise DuplicateEmployeeCodeError(msg)
 
         driver = Driver(
@@ -229,10 +229,7 @@ class UpdateDriverAssignmentUseCase:
         if command.employee_id != driver.employee_id:
             existing = await self._repository.get_by_employee_id(command.employee_id)
             if existing is not None:
-                msg = (
-                    f"Driver with employee ID '{command.employee_id}' "
-                    "already exists for this tenant."
-                )
+                msg = f"Employee '{command.employee_id}' already has a driver profile."
                 raise DuplicateEmployeeCodeError(msg)
 
         driver.reassign(command.employee_id, command.branch_id)

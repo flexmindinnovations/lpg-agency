@@ -78,6 +78,8 @@ export type LicenceState = 'expired' | 'expiring' | 'valid' | 'missing';
 
 /** Days before expiry at which a licence is flagged. */
 const LICENCE_WARNING_DAYS = 30;
+/** More driver profiles than one agency has, so the lookup sees every one. */
+const PROFILE_LOOKUP_LIMIT = 1000;
 
 export function licenceState(expiry: string | null | undefined, today = new Date()): LicenceState {
   if (!expiry) return 'missing';
@@ -253,6 +255,26 @@ export class FeatureDrivers implements OnInit {
       _displayName: `${e.first_name} ${e.last_name} (${e.employee_code})`,
     })),
   );
+
+  /** Employee ids that already have a driver profile; null while being looked up. */
+  private readonly profiledEmployeeIds = signal<ReadonlySet<string> | null>(null);
+  protected readonly loadingProfiles = computed(() => this.profiledEmployeeIds() === null);
+
+  /** Add driver offers only employees who are not drivers yet: adding one with the
+   * Driver role already creates the profile, and nobody can have two. */
+  protected readonly employeesWithoutProfile = computed(() => {
+    const taken = this.profiledEmployeeIds();
+    return taken ? this.employees().filter((e) => !taken.has(e.id)) : [];
+  });
+
+  /** Edit can keep the driver's own employee, or move the profile to one without. */
+  protected readonly reassignableEmployees = computed(() => {
+    const taken = this.profiledEmployeeIds();
+    const current = this.selectedDriver()?.employee_id;
+    return this.allEmployeesDisplay().filter(
+      (e) => e.id === current || (taken !== null && !taken.has(e.id)),
+    );
+  });
 
   protected readonly branchById = computed(() => {
     const map = new Map<string, BranchResponse>();
@@ -454,6 +476,16 @@ export class FeatureDrivers implements OnInit {
     });
   }
 
+  /** Every profile, whatever the grid is searching for. If this fails, everyone is
+   * offered and the server still refuses a second profile. */
+  private loadDriverProfiles(): void {
+    this.profiledEmployeeIds.set(null);
+    this.deliveryService.listDrivers(0, PROFILE_LOOKUP_LIMIT).subscribe({
+      next: (page) => this.profiledEmployeeIds.set(new Set(page.items.map((d) => d.employee_id))),
+      error: () => this.profiledEmployeeIds.set(new Set()),
+    });
+  }
+
   protected loadDrivers(): void {
     this.loading.set(true);
     this.deliveryService.listDrivers(0, 100, this.searchQuery() || undefined).subscribe({
@@ -543,6 +575,7 @@ export class FeatureDrivers implements OnInit {
       licence_document_ref: '',
     });
 
+    this.loadDriverProfiles();
     if (initialBranchId) {
       this.loadEmployees(initialBranchId);
     } else {
@@ -669,6 +702,7 @@ export class FeatureDrivers implements OnInit {
       license_expiry_date: driver.license_expiry_date ? new Date(driver.license_expiry_date) : null,
       status: driver.status,
     });
+    this.loadDriverProfiles();
     this.editMode.set(true);
   }
 
