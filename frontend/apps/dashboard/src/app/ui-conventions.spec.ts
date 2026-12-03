@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 /**
@@ -132,34 +132,36 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     expect(grid?.text).toContain('--ag-wrapper-border: none;');
   });
 
-  it('blurs live only through the glass token, in the global styles', () => {
-    // ADR-081: a live blur costs paint time on every frame that changes what
-    // is behind it, so only drawers and the phone sidebar (styles.css) use one,
-    // and always through --glass-blur, which high contrast and reduced
-    // transparency turn off.
-    const blurs = STYLE_SOURCES.flatMap((source) =>
-      (source.text.match(/^\s*(?:-webkit-)?backdrop-filter:[^;]*;/gm) ?? []).map(
-        (rule) => `${source.file}: ${rule.trim()}`,
-      ),
-    );
-    const outsideGlass = blurs.filter(
-      (rule) =>
-        !rule.startsWith('apps/dashboard/src/styles.css: ') ||
-        !/backdrop-filter: (var\(--glass-blur\)|none);$/.test(rule),
-    );
+  it('gives filter-bar buttons the height of the fields beside them', () => {
+    // ADR-064 (amended): a button in a filter bar is as tall as the selects and
+    // inputs in the same row. Page actions in the breadcrumb row and buttons in
+    // drawers and dialogs stay compact (--component-action-height).
+    const styles = STYLE_SOURCES.find((source) => source.file === 'apps/dashboard/src/styles.css');
 
-    expect(blurs.length).toBeGreaterThan(0);
-    expect(outsideGlass).toEqual([]);
+    expect(styles?.text).toMatch(
+      /\.data-toolbar \.p-button:not\(\.p-button-link\) \{\s*min-block-size: var\(--component-control-height\);/,
+    );
   });
 
-  it('keeps the background images small', () => {
-    // One image per theme is painted behind every screen (ADR-078).
-    const textures = join(WORKSPACE, 'apps', 'dashboard', 'public', 'textures');
-    const sizes = ['app-bg-light.webp', 'app-bg-dark.webp'].map(
-      (name) => [name, statSync(join(textures, name)).size] as const,
+  it('keeps every surface solid, with no blur', () => {
+    // ADR-082: the page is one plain colour and every surface on it is solid.
+    // A live blur also costs paint time on every frame (#225).
+    const blurs = STYLE_SOURCES.flatMap((source) =>
+      (source.text.match(/^\s*(?:-webkit-)?backdrop-filter:[^;]*;/gm) ?? [])
+        .filter((rule) => !/backdrop-filter: none;$/.test(rule.trim()))
+        .map((rule) => `${source.file}: ${rule.trim()}`),
     );
+    const tokens = readFileSync(
+      join(WORKSPACE, 'libs/shared/design-tokens/src/lib/tokens.css'),
+      'utf8',
+    );
+    const seeThrough = (
+      tokens.match(/--(?:app-canvas|surface-pane|component-card-background):[^;]*;/g) ?? []
+    ).filter((value) => /rgba|transparent|url\(|gradient/.test(value));
 
-    expect(sizes.filter(([, bytes]) => bytes > 160 * 1024)).toEqual([]);
+    expect(blurs).toEqual([]);
+    expect(tokens).toContain('--app-canvas:');
+    expect(seeThrough).toEqual([]);
   });
 
   it('shows a record with the label on the left and its value beside it', () => {

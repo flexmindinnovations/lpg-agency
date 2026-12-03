@@ -237,41 +237,32 @@ have always been hand-edited directly. Edit them here.
   --icon-size-lg: 20px;
   --icon-size-xl: 24px;
 
-  /* ---- App background ----
-     One baked image per theme: a neutral tint, faint brand glows at the edges
-     and a fine grain (scripts/make-app-backgrounds.py, ADR-081); see
-     `--app-backdrop` in the dashboard styles.css. */
-  --app-bg-image: url('/textures/app-bg-light.webp');
-  /* ---- Surfaces on that background ----
-     `--surface-pane` is the ONE see-through surface for sidebar, header, cards,
-     tables and page panels. The --glass-* tokens are its edges and lines. */
-  --surface-pane: rgba(255, 255, 255, 0.72);
-  /* Glass (ADR-081): drawers and the phone sidebar, which slide over the page.
-     A tint with a live blur of what is behind; the dashboard styles.css uses
-     them only where the browser can blur. */
-  --surface-glass: rgba(255, 255, 255, 0.86);
-  --glass-blur: blur(18px) saturate(140%);
-  /* The scrim behind drawers and dialogs. Lighter in light mode, so a glass
-     drawer over it stays white instead of grey. */
+  /* ---- Solid surfaces (ADR-082) ----
+     `--app-canvas` is the plain page colour behind everything. `--surface-pane`
+     is the one solid surface on it: sidebar, header, tables, page panels,
+     drawers, dialogs and menus. No surface is see-through and nothing is
+     blurred. The --glass-* tokens are the edges and lines on those surfaces
+     (named for the earlier glass look, ADR-081). */
+  --app-canvas: #f3f4f6;
+  --surface-pane: #ffffff;
+  /* The scrim behind drawers and dialogs. */
   --overlay-mask: rgba(15, 23, 42, 0.32);
   --glass-border: rgba(15, 23, 42, 0.12);
   --glass-divider: rgba(15, 23, 42, 0.14);
   --glass-edge: rgba(15, 23, 42, 0.34);
   --glass-danger: #b91c1c;
   /* Form fields: a standard input fill, not the page colour (which is nearly
-     black in dark mode and transparent inside drawers). */
+     black in dark mode). */
   --field-bg: #ffffff;
   --field-bg-disabled: #eef1f5;
-  /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
-  --surface-crumb: rgba(255, 255, 255, 0.78);
-  /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+  /* Breadcrumb pill: a solid backing on the page colour. */
+  --surface-crumb: var(--surface-pane);
+  /* Text and icons that sit straight on the page colour (breadcrumb, tab strips). */
   --on-bg-text: #0b1220;
-  --on-bg-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+  --on-bg-shadow: none;
   /* A row or band sitting on a surface (a drawer's line items, a table
-     header): a faint wash of the text colour, so it reads as slightly different
-     and the background still shows through. Never an opaque page colour, which
-     looks like a white slab. Follows the theme because it is made from the text
-     colour. */
+     header): a faint wash of the text colour over that surface, so it reads as
+     slightly different on any surface in any theme. */
   --surface-inset: color-mix(in srgb, var(--color-text-primary) 4%, transparent);
   --surface-inset-strong: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
 
@@ -341,7 +332,7 @@ have always been hand-edited directly. Edit them here.
      plain solid surfaces: `mica` = persistent chrome (sidebar/header),
      `acrylic` = transient overlays (dialogs/drawers/popovers/selects/toasts).
      Kept as named aliases so consumers don't churn. */
-  --surface-mica: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  --surface-mica: var(--color-surface-raised);
   --surface-mica-border: var(--color-border-default);
   --surface-mica-shadow: none;
   --surface-acrylic: var(--color-surface-base);
@@ -351,10 +342,8 @@ have always been hand-edited directly. Edit them here.
   --component-button-primary-background: #2864cc;
   --component-button-primary-background-hover: #1f4fa8;
   --component-button-primary-text: #ffffff;
-  /* Cards are nearly solid (ADR-081): the background only tints them, so a
-     card is one colour from top to bottom and its text reads as on white.
-     No backdrop blur and no shadow. */
-  --component-card-background: rgba(255, 255, 255, 0.92);
+  /* Cards are solid (ADR-082), no shadow. */
+  --component-card-background: #ffffff;
   --component-card-border: rgba(15, 23, 42, 0.12);
   --component-data-grid-border-color: #e5e7eb;
   /* Opaque: AG Grid keeps the header in a sticky strip over the scrolling rows,
@@ -431,38 +420,35 @@ have always been hand-edited directly. Edit them here.
   --elevation-3: 0 8px 24px rgba(0,0,0,0.45);
   --elevation-4: 0 12px 32px rgba(0,0,0,0.5);
   /* Solid surfaces, no translucency or blur (see the :root note). */
-  --surface-mica: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+  --surface-mica: var(--color-surface-raised);
   --surface-mica-border: var(--color-border-default);
   --surface-mica-shadow: none;
   --surface-acrylic: var(--color-surface-overlay);
   --surface-acrylic-blur: none;
   --surface-acrylic-border: var(--color-border-strong);
   --surface-acrylic-shadow: var(--elevation-3);
-  --surface-pane: rgba(16, 23, 32, 0.84);
-  /* Quieter glass than light mode: more tint, less colour boost. */
-  --surface-glass: rgba(16, 23, 32, 0.9);
-  --glass-blur: blur(18px) saturate(115%);
+  --app-canvas: #0b1118;
+  --surface-pane: #101720;
   --overlay-mask: rgba(2, 6, 12, 0.6);
-  --app-bg-image: url('/textures/app-bg-dark.webp');
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-divider: rgba(255, 255, 255, 0.13);
   --glass-edge: rgba(255, 255, 255, 0.34);
   --glass-danger: #ff8a8a;
   /* Form fields: a standard input fill, not the page colour (which is nearly
-     black in dark mode and transparent inside drawers). */
+     black in dark mode). */
   --field-bg: #223040;
   --field-bg-disabled: #121a24;
-  /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
-  --surface-crumb: rgba(11, 17, 24, 0.8);
-  /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+  /* Breadcrumb pill: a solid backing on the page colour. */
+  --surface-crumb: var(--surface-pane);
+  /* Text and icons that sit straight on the page colour (breadcrumb, tab strips). */
   --on-bg-text: #ffffff;
-  --on-bg-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  --on-bg-shadow: none;
   /* Deliberately NOT --color-action-primary (#4f8df7): white button-label
      text on it is only 3.2:1. #2864cc gives white text 5.7:1. */
   --component-button-primary-background: #2864cc;
   --component-button-primary-background-hover: #1f4fa8;
   --component-button-primary-text: #ffffff;
-  --component-card-background: rgba(16, 23, 32, 0.95);
+  --component-card-background: #101720;
   --component-card-border: rgba(255, 255, 255, 0.13);
   --component-data-grid-border-color: rgba(255,255,255,0.07);
   --component-data-grid-header-background: #171e28;
@@ -520,22 +506,20 @@ have always been hand-edited directly. Edit them here.
   --surface-acrylic-blur: none;
   --surface-acrylic-border: #000000;
   --surface-acrylic-shadow: none;
-  --app-bg-image: none;
+  --app-canvas: #ffffff;
   --surface-pane: #ffffff;
-  --surface-glass: #ffffff;
-  --glass-blur: none;
   --overlay-mask: rgba(0, 0, 0, 0.6);
   --glass-border: #000000;
   --glass-divider: #000000;
   --glass-edge: #000000;
   --glass-danger: #b91c1c;
   /* Form fields: a standard input fill, not the page colour (which is nearly
-     black in dark mode and transparent inside drawers). */
+     black in dark mode). */
   --field-bg: #ffffff;
   --field-bg-disabled: #ffffff;
-  /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
+  /* Breadcrumb pill: a solid backing on the page colour. */
   --surface-crumb: #ffffff;
-  /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+  /* Text and icons that sit straight on the page colour (breadcrumb, tab strips). */
   --on-bg-text: #000000;
   --on-bg-shadow: none;
   --surface-inset: var(--color-surface-base);
@@ -602,36 +586,33 @@ have always been hand-edited directly. Edit them here.
     --elevation-2: 0 2px 8px rgba(0,0,0,0.4);
     --elevation-3: 0 8px 24px rgba(0,0,0,0.45);
     --elevation-4: 0 12px 32px rgba(0,0,0,0.5);
-    --surface-mica: color-mix(in srgb, var(--color-surface-raised) 92%, transparent);
+    --surface-mica: var(--color-surface-raised);
     --surface-mica-border: var(--color-border-default);
     --surface-mica-shadow: none;
     --surface-acrylic: var(--color-surface-overlay);
     --surface-acrylic-blur: none;
     --surface-acrylic-border: var(--color-border-strong);
     --surface-acrylic-shadow: var(--elevation-3);
-    --surface-pane: rgba(16, 23, 32, 0.84);
-    /* Quieter glass than light mode: more tint, less colour boost. */
-    --surface-glass: rgba(16, 23, 32, 0.9);
-    --glass-blur: blur(18px) saturate(115%);
+    --app-canvas: #0b1118;
+    --surface-pane: #101720;
     --overlay-mask: rgba(2, 6, 12, 0.6);
-    --app-bg-image: url('/textures/app-bg-dark.webp');
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-divider: rgba(255, 255, 255, 0.13);
     --glass-edge: rgba(255, 255, 255, 0.34);
     --glass-danger: #ff8a8a;
     /* Form fields: a standard input fill, not the page colour (which is nearly
-       black in dark mode and transparent inside drawers). */
+       black in dark mode). */
     --field-bg: #223040;
     --field-bg-disabled: #121a24;
-    /* Breadcrumb pill: text sits straight on the gradient, so it gets its own backing. */
-    --surface-crumb: rgba(11, 17, 24, 0.8);
-    /* Text and icons that sit straight on the gradient (breadcrumb, tab strips): crisp, with a faint halo against it. */
+    /* Breadcrumb pill: a solid backing on the page colour. */
+    --surface-crumb: var(--surface-pane);
+    /* Text and icons that sit straight on the page colour (breadcrumb, tab strips). */
     --on-bg-text: #ffffff;
-    --on-bg-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    --on-bg-shadow: none;
     --component-button-primary-background: #2864cc;
     --component-button-primary-background-hover: #1f4fa8;
     --component-button-primary-text: #ffffff;
-    --component-card-background: rgba(16, 23, 32, 0.95);
+    --component-card-background: #101720;
     --component-card-border: rgba(255, 255, 255, 0.13);
     --component-data-grid-border-color: rgba(255,255,255,0.07);
     --component-data-grid-header-background: #171e28;
@@ -682,16 +663,5 @@ have always been hand-edited directly. Edit them here.
     --motion-duration-small: 0ms;
     --motion-duration-medium: 50ms;
     --motion-duration-large: 50ms;
-  }
-}
-
-/* Asked for less transparency: the pane turns solid in every theme. */
-@media (prefers-reduced-transparency: reduce) {
-  :root[data-theme],
-  :root:not([data-theme]) {
-    --surface-pane: var(--color-surface-raised);
-    --surface-glass: var(--color-surface-raised);
-    --glass-blur: none;
-    --component-card-background: var(--color-surface-raised);
   }
 }
