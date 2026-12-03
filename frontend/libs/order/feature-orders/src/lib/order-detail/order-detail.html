@@ -571,43 +571,45 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    <form [formGroup]="cancelForm" (ngSubmit)="onSubmitCancel()" class="dialog-form">
-      <div class="dialog-form__fields">
-        @if (requiresCancelApproval()) {
-        <p-message severity="warn">
-          This order has already been dispatched — cancellation requires Manager approval and may
-          incur a cancellation charge.
-        </p-message>
-        }
-        <lpg-form-field
-          label="Reason"
-          for="cancel_reason"
-          [control]="cancelForm.controls.reason"
-          [messages]="fieldMessages.reason"
-        >
-          <textarea
-            pTextarea
-            id="cancel_reason"
-            formControlName="reason"
-            rows="3"
-            [fluid]="true"
-          ></textarea>
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showCancelDialog.set(false)">
-          Close
-        </button>
-        <button
-          pButton
-          type="submit"
-          severity="danger"
-          [disabled]="cancelForm.invalid || loading()"
-        >
-          Confirm Cancellation
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      <form [formGroup]="cancelForm" (ngSubmit)="onSubmitCancel()" class="dialog-form">
+        <div class="dialog-form__fields">
+          @if (requiresCancelApproval()) {
+          <p-message severity="warn">
+            This order has already been dispatched — cancellation requires Manager approval and may
+            incur a cancellation charge.
+          </p-message>
+          }
+          <lpg-form-field
+            label="Reason"
+            for="cancel_reason"
+            [control]="cancelForm.controls.reason"
+            [messages]="fieldMessages.reason"
+          >
+            <textarea
+              pTextarea
+              id="cancel_reason"
+              formControlName="reason"
+              rows="3"
+              [fluid]="true"
+            ></textarea>
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showCancelDialog.set(false)">
+            Close
+          </button>
+          <button
+            pButton
+            type="submit"
+            severity="danger"
+            [disabled]="cancelForm.invalid || loading()"
+          >
+            Confirm Cancellation
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Send out Drawer -->
@@ -619,148 +621,150 @@
     styleClass="!w-full md:!w-[var(--drawer-width)]"
     (onHide)="sendOutTrigger()?.nativeElement?.focus()"
   >
-    <form class="dialog-form" (ngSubmit)="onSubmitSendOut()">
-      <div class="dialog-form__fields">
-        @if (sendError(); as msg) {
-        <p-message severity="error">{{ msg }}</p-message>
-        } @if (orderTrip(); as trip) {
-        <div class="detail-field">
-          <span class="detail-field__label">Trip</span>
-          <span>{{ tripLabel(trip) }}</span>
-        </div>
-        } @else {
-        <lpg-form-field label="Trip" for="send_trip">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="send_trip"
-            name="send_trip"
-            [options]="sendTripOptions()"
-            optionLabel="label"
-            optionValue="id"
-            [ngModel]="sendTripId()"
-            (ngModelChange)="onSendTripChange($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-        </lpg-form-field>
-        @if (isNewTrip()) {
-        <lpg-form-field label="Driver" for="send_driver">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="send_driver"
-            name="send_driver"
-            [options]="driverOptions()"
-            optionLabel="label"
-            optionValue="id"
-            optionDisabled="disabled"
-            placeholder="Select a driver"
-            [ngModel]="sendDriverId()"
-            (ngModelChange)="sendDriverId.set($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-        </lpg-form-field>
-        <lpg-form-field label="Van" for="send_vehicle">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="send_vehicle"
-            name="send_vehicle"
-            [options]="vehicleOptions()"
-            optionLabel="label"
-            optionValue="id"
-            optionDisabled="disabled"
-            placeholder="Select a van"
-            [ngModel]="sendVehicleId()"
-            (ngModelChange)="onSendVehicleChange($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-        </lpg-form-field>
-        } }
-        <lpg-form-field label="Load from godown" for="send_warehouse">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="send_warehouse"
-            name="send_warehouse"
-            [options]="sendWarehouseOptions()"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="Select a godown"
-            [ngModel]="sendWarehouseId()"
-            (ngModelChange)="onSendWarehouseChange($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-        </lpg-form-field>
+    <ng-template #content>
+      <form class="dialog-form" (ngSubmit)="onSubmitSendOut()">
+        <div class="dialog-form__fields">
+          @if (sendError(); as msg) {
+          <p-message severity="error">{{ msg }}</p-message>
+          } @if (orderTrip(); as trip) {
+          <div class="detail-field">
+            <span class="detail-field__label">Trip</span>
+            <span>{{ tripLabel(trip) }}</span>
+          </div>
+          } @else {
+          <lpg-form-field label="Trip" for="send_trip">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="send_trip"
+              name="send_trip"
+              [options]="sendTripOptions()"
+              optionLabel="label"
+              optionValue="id"
+              [ngModel]="sendTripId()"
+              (ngModelChange)="onSendTripChange($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+          </lpg-form-field>
+          @if (isNewTrip()) {
+          <lpg-form-field label="Driver" for="send_driver">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="send_driver"
+              name="send_driver"
+              [options]="driverOptions()"
+              optionLabel="label"
+              optionValue="id"
+              optionDisabled="disabled"
+              placeholder="Select a driver"
+              [ngModel]="sendDriverId()"
+              (ngModelChange)="sendDriverId.set($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+          </lpg-form-field>
+          <lpg-form-field label="Van" for="send_vehicle">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="send_vehicle"
+              name="send_vehicle"
+              [options]="vehicleOptions()"
+              optionLabel="label"
+              optionValue="id"
+              optionDisabled="disabled"
+              placeholder="Select a van"
+              [ngModel]="sendVehicleId()"
+              (ngModelChange)="onSendVehicleChange($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+          </lpg-form-field>
+          } }
+          <lpg-form-field label="Load from godown" for="send_warehouse">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="send_warehouse"
+              name="send_warehouse"
+              [options]="sendWarehouseOptions()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select a godown"
+              [ngModel]="sendWarehouseId()"
+              (ngModelChange)="onSendWarehouseChange($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+          </lpg-form-field>
 
-        <table class="load-sheet">
-          <thead>
-            <tr>
-              <th scope="col">Cylinder</th>
-              <th scope="col">For this order</th>
-              @if (hasInventory()) {
-              <th scope="col">Already on van</th>
-              }
-              <th scope="col">To load</th>
-              @if (hasInventory()) {
-              <th scope="col">In godown</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of sendLoadRows(); track row.id) {
-            <tr [class.load-sheet__row--short]="row.short">
-              <th scope="row">{{ row.name }}</th>
-              <td>{{ row.forOrder }}</td>
-              @if (hasInventory()) {
-              <td>{{ row.onVan }}</td>
-              }
-              <td><strong>{{ row.toLoad }}</strong></td>
-              @if (hasInventory()) {
-              <td>
-                {{ row.inGodown ?? '—' }} @if (row.short) {
-                <span class="load-sheet__short"
-                  >Short by {{ row.toLoad - (row.inGodown ?? 0) }}</span
-                >
+          <table class="load-sheet">
+            <thead>
+              <tr>
+                <th scope="col">Cylinder</th>
+                <th scope="col">For this order</th>
+                @if (hasInventory()) {
+                <th scope="col">Already on van</th>
                 }
-              </td>
+                <th scope="col">To load</th>
+                @if (hasInventory()) {
+                <th scope="col">In godown</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of sendLoadRows(); track row.id) {
+              <tr [class.load-sheet__row--short]="row.short">
+                <th scope="row">{{ row.name }}</th>
+                <td>{{ row.forOrder }}</td>
+                @if (hasInventory()) {
+                <td>{{ row.onVan }}</td>
+                }
+                <td><strong>{{ row.toLoad }}</strong></td>
+                @if (hasInventory()) {
+                <td>
+                  {{ row.inGodown ?? '—' }} @if (row.short) {
+                  <span class="load-sheet__short"
+                    >Short by {{ row.toLoad - (row.inGodown ?? 0) }}</span
+                  >
+                  }
+                </td>
+                }
+              </tr>
               }
-            </tr>
-            }
-          </tbody>
-        </table>
+            </tbody>
+          </table>
 
-        @if (sendShort()) {
-        <p-message severity="error">
-          The godown doesn't have enough filled cylinders. Pick another godown or receive stock
-          first.
-        </p-message>
-        } @if (sendCompanionCount() > 0) {
-        <p-message severity="info">
-          This trip's van isn't loaded yet, so its other {{ sendCompanionCount() }} {{
-          sendCompanionCount() === 1 ? 'order goes' : 'orders go' }} out too. Their cylinders are
-          loaded from the same godown.
-        </p-message>
-        }
-        <p-message severity="info" icon="pi pi-info-circle">
-          Send out loads the van from the godown and hands the order to the driver, who sees it in
-          the Driver App. Plan bigger trips on the Dispatch page.
-        </p-message>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showSendOutDrawer.set(false)">
-          Close
-        </button>
-        <button pButton type="submit" [disabled]="!canSubmitSendOut()">
-          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-truck'"></i>
-          <span>Load &amp; send out</span>
-        </button>
-      </div>
-    </form>
+          @if (sendShort()) {
+          <p-message severity="error">
+            The godown doesn't have enough filled cylinders. Pick another godown or receive stock
+            first.
+          </p-message>
+          } @if (sendCompanionCount() > 0) {
+          <p-message severity="info">
+            This trip's van isn't loaded yet, so its other {{ sendCompanionCount() }} {{
+            sendCompanionCount() === 1 ? 'order goes' : 'orders go' }} out too. Their cylinders are
+            loaded from the same godown.
+          </p-message>
+          }
+          <p-message severity="info" icon="pi pi-info-circle">
+            Send out loads the van from the godown and hands the order to the driver, who sees it in
+            the Driver App. Plan bigger trips on the Dispatch page.
+          </p-message>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showSendOutDrawer.set(false)">
+            Close
+          </button>
+          <button pButton type="submit" [disabled]="!canSubmitSendOut()">
+            <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-truck'"></i>
+            <span>Load &amp; send out</span>
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Failed Delivery Drawer -->
@@ -772,66 +776,68 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="failedDeliveryTrigger()?.nativeElement?.focus()"
   >
-    <form
-      [formGroup]="failedDeliveryForm"
-      (ngSubmit)="onSubmitFailedDelivery()"
-      class="dialog-form"
-    >
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Reason"
-          for="failed_reason"
-          [control]="failedDeliveryForm.controls.reason_code"
-          [messages]="fieldMessages.reason_code"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="failed_reason"
-            formControlName="reason_code"
-            [options]="failedDeliveryReasons"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Resolution"
-          for="failed_resolution"
-          [control]="failedDeliveryForm.controls.resolution_action"
-          [messages]="fieldMessages.resolution_action"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="failed_resolution"
-            formControlName="resolution_action"
-            [options]="resolutionActions"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="showFailedDeliveryDrawer.set(false)"
-        >
-          Cancel
-        </button>
-        <button
-          pButton
-          type="submit"
-          severity="warn"
-          [disabled]="failedDeliveryForm.invalid || loading()"
-        >
-          Save failed delivery
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      <form
+        [formGroup]="failedDeliveryForm"
+        (ngSubmit)="onSubmitFailedDelivery()"
+        class="dialog-form"
+      >
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Reason"
+            for="failed_reason"
+            [control]="failedDeliveryForm.controls.reason_code"
+            [messages]="fieldMessages.reason_code"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="failed_reason"
+              formControlName="reason_code"
+              [options]="failedDeliveryReasons"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Resolution"
+            for="failed_resolution"
+            [control]="failedDeliveryForm.controls.resolution_action"
+            [messages]="fieldMessages.resolution_action"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="failed_resolution"
+              formControlName="resolution_action"
+              [options]="resolutionActions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showFailedDeliveryDrawer.set(false)"
+          >
+            Cancel
+          </button>
+          <button
+            pButton
+            type="submit"
+            severity="warn"
+            [disabled]="failedDeliveryForm.invalid || loading()"
+          >
+            Save failed delivery
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Deliver Drawer -->
@@ -843,180 +849,181 @@
     styleClass="!w-full md:!w-[var(--drawer-width)]"
     (onHide)="deliverTrigger()?.nativeElement?.focus()"
   >
-    <form [formGroup]="deliverForm" (ngSubmit)="onSubmitDeliver()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Delivery OTP"
-          for="deliver_otp"
-          [control]="deliverForm.controls.otp_code"
-          [messages]="fieldMessages.otp_code"
-        >
-          <input
-            pInputText
-            id="deliver_otp"
-            formControlName="otp_code"
-            autocomplete="one-time-code"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-
-        <lpg-form-field
-          label="Delivery Authentication Code (DAC)"
-          for="deliver_dac"
-          [control]="deliverForm.controls.dac_code"
-          [messages]="fieldMessages.dac_code"
-          hint="The OMC's own separate code, if the customer received one — distinct from the OTP above. Optional."
-        >
-          <input
-            pInputText
-            id="deliver_dac"
-            formControlName="dac_code"
-            inputmode="numeric"
-            autocomplete="off"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-
-        <label class="deliver__section-label">Quantities</label>
-        <div formArrayName="lines" class="deliver-lines">
-          @for (line of deliverLines.controls; track $index) {
-          <div [formGroupName]="$index" class="deliver-line">
-            <span class="deliver-line__type">
-              {{ cylinderTypeNameById().get(line.controls.cylinder_type_id.value) ??
-              line.controls.cylinder_type_id.value }}
-            </span>
-            <label [for]="'deliver_qty_delivered_' + $index">Delivered</label>
-            <p-inputnumber
-              [inputId]="'deliver_qty_delivered_' + $index"
-              formControlName="quantity_delivered"
-              [min]="0"
+    <ng-template #content>
+      <form [formGroup]="deliverForm" (ngSubmit)="onSubmitDeliver()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Delivery OTP"
+            for="deliver_otp"
+            [control]="deliverForm.controls.otp_code"
+            [messages]="fieldMessages.otp_code"
+          >
+            <input
+              pInputText
+              id="deliver_otp"
+              formControlName="otp_code"
+              autocomplete="one-time-code"
               [fluid]="true"
             />
-            <label [for]="'deliver_qty_empty_' + $index">Empties collected</label>
-            <p-inputnumber
-              [inputId]="'deliver_qty_empty_' + $index"
-              formControlName="quantity_collected_empty"
-              [min]="0"
+          </lpg-form-field>
+
+          <lpg-form-field
+            label="Delivery Authentication Code (DAC)"
+            for="deliver_dac"
+            [control]="deliverForm.controls.dac_code"
+            [messages]="fieldMessages.dac_code"
+            hint="The OMC's own separate code, if the customer received one — distinct from the OTP above. Optional."
+          >
+            <input
+              pInputText
+              id="deliver_dac"
+              formControlName="dac_code"
+              inputmode="numeric"
+              autocomplete="off"
               [fluid]="true"
             />
+          </lpg-form-field>
+
+          <label class="deliver__section-label">Quantities</label>
+          <div formArrayName="lines" class="deliver-lines">
+            @for (line of deliverLines.controls; track $index) {
+            <div [formGroupName]="$index" class="deliver-line">
+              <span class="deliver-line__type">
+                {{ cylinderTypeNameById().get(line.controls.cylinder_type_id.value) ??
+                line.controls.cylinder_type_id.value }}
+              </span>
+              <label [for]="'deliver_qty_delivered_' + $index">Delivered</label>
+              <p-inputnumber
+                [inputId]="'deliver_qty_delivered_' + $index"
+                formControlName="quantity_delivered"
+                [min]="0"
+                [fluid]="true"
+              />
+              <label [for]="'deliver_qty_empty_' + $index">Empties collected</label>
+              <p-inputnumber
+                [inputId]="'deliver_qty_empty_' + $index"
+                formControlName="quantity_collected_empty"
+                [min]="0"
+                [fluid]="true"
+              />
+            </div>
+            }
           </div>
-          }
-        </div>
 
-        <lpg-form-field
-          label="Payment method"
-          for="deliver_payment_method"
-          [control]="deliverForm.controls.payment_method"
-          [messages]="fieldMessages.payment_method"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="deliver_payment_method"
-            formControlName="payment_method"
-            [options]="paymentMethods"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Amount collected"
-          for="deliver_amount_collected"
-          [control]="deliverForm.controls.amount_collected"
-          [messages]="fieldMessages.amount_collected"
-        >
-          <p-inputgroup>
-            <p-inputgroup-addon>₹</p-inputgroup-addon>
-            <p-inputnumber
-              inputId="deliver_amount_collected"
-              formControlName="amount_collected"
-              mode="decimal"
-              [minFractionDigits]="2"
-              [maxFractionDigits]="2"
-              [min]="0"
+          <lpg-form-field
+            label="Payment method"
+            for="deliver_payment_method"
+            [control]="deliverForm.controls.payment_method"
+            [messages]="fieldMessages.payment_method"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="deliver_payment_method"
+              formControlName="payment_method"
+              [options]="paymentMethods"
+              optionLabel="label"
+              optionValue="value"
               [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Amount collected"
+            for="deliver_amount_collected"
+            [control]="deliverForm.controls.amount_collected"
+            [messages]="fieldMessages.amount_collected"
+          >
+            <p-inputgroup>
+              <p-inputgroup-addon>₹</p-inputgroup-addon>
+              <p-inputnumber
+                inputId="deliver_amount_collected"
+                formControlName="amount_collected"
+                mode="decimal"
+                [minFractionDigits]="2"
+                [maxFractionDigits]="2"
+                [min]="0"
+                [fluid]="true"
+              />
+            </p-inputgroup>
+          </lpg-form-field>
+
+          <label class="deliver__section-label">Proof of Delivery</label>
+
+          <div class="form-group">
+            <label>Signature (optional)</label>
+            <canvas
+              #signatureCanvas
+              class="signature-pad"
+              width="400"
+              height="140"
+              (pointerdown)="onSignatureDown($event)"
+              (pointermove)="onSignatureMove($event)"
+              (pointerup)="onSignatureUp()"
+              (pointerleave)="onSignatureUp()"
+            ></canvas>
+            <div class="signature-pad__actions">
+              <button pButton type="button" text severity="secondary" (click)="clearSignature()">
+                Clear
+              </button>
+              <button
+                pButton
+                type="button"
+                text
+                [disabled]="uploadingSignature()"
+                (click)="uploadSignature()"
+              >
+                @if (uploadingSignature()) {<i class="pi pi-spin pi-spinner"></i> }Save Signature
+              </button>
+              @if (signatureBlobRef()) {
+              <span class="pod-status pod-status--ok"><i class="pi pi-check"></i> Saved</span>
+              }
+            </div>
+          </div>
+
+          <lpg-form-field label="Delivery photo" for="deliver_photo" [optional]="true">
+            <input
+              id="deliver_photo"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              (change)="onPhotoSelected($event)"
             />
-          </p-inputgroup>
-        </lpg-form-field>
+            @if (uploadingPhoto()) {
+            <span class="pod-status">Uploading…</span>
+            } @if (photoBlobRef()) {
+            <span class="pod-status pod-status--ok"><i class="pi pi-check"></i> Uploaded</span>
+            }
+          </lpg-form-field>
 
-        <label class="deliver__section-label">Proof of Delivery</label>
-
-        <div class="form-group">
-          <label>Signature (optional)</label>
-          <canvas
-            #signatureCanvas
-            class="signature-pad"
-            width="400"
-            height="140"
-            (pointerdown)="onSignatureDown($event)"
-            (pointermove)="onSignatureMove($event)"
-            (pointerup)="onSignatureUp()"
-            (pointerleave)="onSignatureUp()"
-          ></canvas>
-          <div class="signature-pad__actions">
-            <button pButton type="button" text severity="secondary" (click)="clearSignature()">
-              Clear
+          <div class="form-group">
+            <button pButton type="button" text (click)="captureLocation()">
+              <i class="pi pi-map-marker"></i>
+              <span>Use Current Location</span>
             </button>
-            <button
-              pButton
-              type="button"
-              text
-              [disabled]="uploadingSignature()"
-              (click)="uploadSignature()"
-            >
-              @if (uploadingSignature()) {<i class="pi pi-spin pi-spinner"></i> }Save Signature
-            </button>
-            @if (signatureBlobRef()) {
-            <span class="pod-status pod-status--ok"><i class="pi pi-check"></i> Saved</span>
+            @if (gpsCaptured()) {
+            <span class="pod-status pod-status--ok">
+              <i class="pi pi-check"></i>
+              {{ deliverForm.controls.gps_lat.value | number: '1.4-4' }}, {{
+              deliverForm.controls.gps_lng.value | number: '1.4-4' }}
+            </span>
             }
           </div>
         </div>
 
-        <lpg-form-field label="Delivery photo" for="deliver_photo" [optional]="true">
-          <input
-            #photoInput
-            id="deliver_photo"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            (change)="onPhotoSelected($event)"
-          />
-          @if (uploadingPhoto()) {
-          <span class="pod-status">Uploading…</span>
-          } @if (photoBlobRef()) {
-          <span class="pod-status pod-status--ok"><i class="pi pi-check"></i> Uploaded</span>
-          }
-        </lpg-form-field>
-
-        <div class="form-group">
-          <button pButton type="button" text (click)="captureLocation()">
-            <i class="pi pi-map-marker"></i>
-            <span>Use Current Location</span>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showDeliverDrawer.set(false)">
+            Close
           </button>
-          @if (gpsCaptured()) {
-          <span class="pod-status pod-status--ok">
-            <i class="pi pi-check"></i>
-            {{ deliverForm.controls.gps_lat.value | number: '1.4-4' }}, {{
-            deliverForm.controls.gps_lng.value | number: '1.4-4' }}
-          </span>
-          }
+          <button
+            pButton
+            type="submit"
+            [disabled]="deliverForm.invalid || !deliverReady() || loading()"
+          >
+            Confirm Delivery
+          </button>
         </div>
-      </div>
-
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showDeliverDrawer.set(false)">
-          Close
-        </button>
-        <button
-          pButton
-          type="submit"
-          [disabled]="deliverForm.invalid || !deliverReady() || loading()"
-        >
-          Confirm Delivery
-        </button>
-      </div>
-    </form>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Edit booking Drawer (DO-13) -->
@@ -1028,98 +1035,102 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    <form [formGroup]="amendForm" (ngSubmit)="onSubmitAmend()" class="dialog-form" novalidate>
-      <div class="dialog-form__fields">
-        @if (order()?.status === 'confirmed') {
-        <p-message severity="info">
-          The order is already confirmed. Prices are worked out again when you save.
-        </p-message>
-        }
-        <lpg-form-field
-          label="Delivery date"
-          for="amend_date"
-          [control]="amendForm.controls.requested_date"
-          [messages]="fieldMessages.requested_date"
-        >
-          <p-datepicker
-            inputId="amend_date"
-            formControlName="requested_date"
-            [showIcon]="true"
-            iconDisplay="input"
-            [dateFormat]="dateInputFormat"
-            [placeholder]="dateInputPlaceholder"
-            [minDate]="today"
-            appendTo="body"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Delivery address"
-          for="amend_address"
-          [control]="amendForm.controls.address_id"
-          [messages]="fieldMessages.address_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="amend_address"
-            formControlName="address_id"
-            [options]="amendAddresses()"
-            [optionLabel]="'line_1'"
-            optionValue="id"
-            placeholder="Pick an address"
-            [fluid]="true"
-            appendTo="body"
-          >
-            <ng-template #selectedItem let-address> {{ amendAddressLabel(address) }} </ng-template>
-            <ng-template #item let-address> {{ amendAddressLabel(address) }} </ng-template>
-          </p-select>
-        </lpg-form-field>
-        <lpg-form-field label="Payment method" for="amend_payment">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="amend_payment"
-            formControlName="payment_method_preference"
-            [options]="paymentMethods"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="No preference"
-            [showClear]="true"
-            [fluid]="true"
-            appendTo="body"
-          />
-        </lpg-form-field>
-        <div formArrayName="lines" class="dialog-form__fields">
-          @for (line of amendLines.controls; track $index; let i = $index) {
+    <ng-template #content>
+      <form [formGroup]="amendForm" (ngSubmit)="onSubmitAmend()" class="dialog-form" novalidate>
+        <div class="dialog-form__fields">
+          @if (order()?.status === 'confirmed') {
+          <p-message severity="info">
+            The order is already confirmed. Prices are worked out again when you save.
+          </p-message>
+          }
           <lpg-form-field
-            [formGroupName]="i"
-            [label]="
-              cylinderTypeNameById().get(line.controls.cylinder_type_id.value) ?? 'Cylinder'
-            "
-            [for]="'amend_qty_' + i"
-            [control]="line.controls.quantity"
-            [messages]="fieldMessages.quantity"
+            label="Delivery date"
+            for="amend_date"
+            [control]="amendForm.controls.requested_date"
+            [messages]="fieldMessages.requested_date"
           >
-            <p-inputnumber
-              [inputId]="'amend_qty_' + i"
-              formControlName="quantity"
-              [min]="0"
-              [showButtons]="true"
+            <p-datepicker
+              inputId="amend_date"
+              formControlName="requested_date"
+              [showIcon]="true"
+              iconDisplay="input"
+              [dateFormat]="dateInputFormat"
+              [placeholder]="dateInputPlaceholder"
+              [minDate]="today"
+              appendTo="body"
               [fluid]="true"
             />
           </lpg-form-field>
-          }
+          <lpg-form-field
+            label="Delivery address"
+            for="amend_address"
+            [control]="amendForm.controls.address_id"
+            [messages]="fieldMessages.address_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="amend_address"
+              formControlName="address_id"
+              [options]="amendAddresses()"
+              [optionLabel]="'line_1'"
+              optionValue="id"
+              placeholder="Pick an address"
+              [fluid]="true"
+              appendTo="body"
+            >
+              <ng-template #selectedItem let-address>
+                {{ amendAddressLabel(address) }}
+              </ng-template>
+              <ng-template #item let-address> {{ amendAddressLabel(address) }} </ng-template>
+            </p-select>
+          </lpg-form-field>
+          <lpg-form-field label="Payment method" for="amend_payment">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="amend_payment"
+              formControlName="payment_method_preference"
+              [options]="paymentMethods"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="No preference"
+              [showClear]="true"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </lpg-form-field>
+          <div formArrayName="lines" class="dialog-form__fields">
+            @for (line of amendLines.controls; track $index; let i = $index) {
+            <lpg-form-field
+              [formGroupName]="i"
+              [label]="
+              cylinderTypeNameById().get(line.controls.cylinder_type_id.value) ?? 'Cylinder'
+            "
+              [for]="'amend_qty_' + i"
+              [control]="line.controls.quantity"
+              [messages]="fieldMessages.quantity"
+            >
+              <p-inputnumber
+                [inputId]="'amend_qty_' + i"
+                formControlName="quantity"
+                [min]="0"
+                [showButtons]="true"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+            }
+          </div>
+          <p class="empty-hint">Set a quantity to 0 to drop that cylinder.</p>
         </div>
-        <p class="empty-hint">Set a quantity to 0 to drop that cylinder.</p>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showAmendDrawer.set(false)">
-          Close
-        </button>
-        <button pButton type="submit" [disabled]="loading()">Save changes</button>
-      </div>
-    </form>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showAmendDrawer.set(false)">
+            Close
+          </button>
+          <button pButton type="submit" [disabled]="loading()">Save changes</button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Reschedule Drawer -->
@@ -1131,46 +1142,48 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    <form [formGroup]="rescheduleForm" (ngSubmit)="onReschedule()" class="dialog-form" novalidate>
-      <div class="dialog-form__fields">
-        @if (failedReason(); as reason) {
-        <p-message severity="warn">Last attempt failed: {{ reason }}.</p-message>
-        }
-        <lpg-form-field
-          label="New delivery date"
-          for="reschedule_date"
-          [control]="rescheduleForm.controls.requested_date"
-          [messages]="fieldMessages.requested_date"
-        >
-          <p-datepicker
-            inputId="reschedule_date"
-            formControlName="requested_date"
-            [showIcon]="true"
-            iconDisplay="input"
-            [dateFormat]="dateInputFormat"
-            [placeholder]="dateInputPlaceholder"
-            [minDate]="today"
-            appendTo="body"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <p class="empty-hint">
-          The order goes back to Confirmed and is taken off its old trip. Send it out again on the
-          new day.
-        </p>
-      </div>
-      <div class="modal-actions">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="showRescheduleDrawer.set(false)"
-        >
-          Close
-        </button>
-        <button pButton type="submit" [disabled]="loading()">Reschedule</button>
-      </div>
-    </form>
+    <ng-template #content>
+      <form [formGroup]="rescheduleForm" (ngSubmit)="onReschedule()" class="dialog-form" novalidate>
+        <div class="dialog-form__fields">
+          @if (failedReason(); as reason) {
+          <p-message severity="warn">Last attempt failed: {{ reason }}.</p-message>
+          }
+          <lpg-form-field
+            label="New delivery date"
+            for="reschedule_date"
+            [control]="rescheduleForm.controls.requested_date"
+            [messages]="fieldMessages.requested_date"
+          >
+            <p-datepicker
+              inputId="reschedule_date"
+              formControlName="requested_date"
+              [showIcon]="true"
+              iconDisplay="input"
+              [dateFormat]="dateInputFormat"
+              [placeholder]="dateInputPlaceholder"
+              [minDate]="today"
+              appendTo="body"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+          <p class="empty-hint">
+            The order goes back to Confirmed and is taken off its old trip. Send it out again on the
+            new day.
+          </p>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showRescheduleDrawer.set(false)"
+          >
+            Close
+          </button>
+          <button pButton type="submit" [disabled]="loading()">Reschedule</button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Reject cancellation Drawer (DO-14) -->
@@ -1182,45 +1195,47 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    <form
-      [formGroup]="rejectCancelForm"
-      (ngSubmit)="onRejectCancellation()"
-      class="dialog-form"
-      novalidate
-    >
-      <div class="dialog-form__fields">
-        @if (pendingCancellation(); as pending) {
-        <p class="empty-hint">Requested because: "{{ pending.reason }}"</p>
-        }
-        <lpg-form-field
-          label="Why is it rejected?"
-          for="reject_reason"
-          [control]="rejectCancelForm.controls.reason"
-          [messages]="fieldMessages.reject_reason"
-        >
-          <textarea
-            pTextarea
-            id="reject_reason"
-            formControlName="reason"
-            rows="3"
-            [fluid]="true"
-          ></textarea>
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="showRejectCancelDrawer.set(false)"
-        >
-          Close
-        </button>
-        <button pButton type="submit" severity="danger" [disabled]="loading()">
-          Reject request
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      <form
+        [formGroup]="rejectCancelForm"
+        (ngSubmit)="onRejectCancellation()"
+        class="dialog-form"
+        novalidate
+      >
+        <div class="dialog-form__fields">
+          @if (pendingCancellation(); as pending) {
+          <p class="empty-hint">Requested because: "{{ pending.reason }}"</p>
+          }
+          <lpg-form-field
+            label="Why is it rejected?"
+            for="reject_reason"
+            [control]="rejectCancelForm.controls.reason"
+            [messages]="fieldMessages.reject_reason"
+          >
+            <textarea
+              pTextarea
+              id="reject_reason"
+              formControlName="reason"
+              rows="3"
+              [fluid]="true"
+            ></textarea>
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showRejectCancelDrawer.set(false)"
+          >
+            Close
+          </button>
+          <button pButton type="submit" severity="danger" [disabled]="loading()">
+            Reject request
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Remind customer Drawer -->
@@ -1232,61 +1247,68 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    <form [formGroup]="reminderForm" (ngSubmit)="onSendReminder()" class="dialog-form" novalidate>
-      <div class="dialog-form__fields">
-        <p-message severity="info" icon="pi pi-info-circle"
-          >{{ reminderAudience() === 'driver' ? 'The driver' : 'The customer' }} gets this as a
-          notification in the {{ reminderAudience() === 'driver' ? 'Driver' : 'Customer' }} App. It
-          is saved on the order's timeline.</p-message
-        >
-        @if (reminderError(); as error) {
-        <p-message severity="error">{{ error }}</p-message>
-        }
-        <lpg-form-field
-          label="Message"
-          for="reminder_preset"
-          [control]="reminderForm.controls.preset"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="reminder_preset"
-            formControlName="preset"
-            [options]="reminderOptions()"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-            appendTo="body"
-            (onChange)="onReminderPresetChange($event.value)"
-          />
-        </lpg-form-field>
-        @if (isCustomReminder()) {
-        <lpg-form-field
-          label="Your message"
-          for="reminder_message"
-          [control]="reminderForm.controls.message"
-        >
-          <textarea
-            pTextarea
-            id="reminder_message"
-            formControlName="message"
-            rows="4"
-            maxlength="300"
-            [fluid]="true"
-          ></textarea>
-        </lpg-form-field>
-        }
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showReminderDrawer.set(false)">
-          Close
-        </button>
-        <button pButton type="submit" [disabled]="reminderBusy()">
-          <i [class]="reminderBusy() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i>
-          <span>Send reminder</span>
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      <form [formGroup]="reminderForm" (ngSubmit)="onSendReminder()" class="dialog-form" novalidate>
+        <div class="dialog-form__fields">
+          <p-message severity="info" icon="pi pi-info-circle"
+            >{{ reminderAudience() === 'driver' ? 'The driver' : 'The customer' }} gets this as a
+            notification in the {{ reminderAudience() === 'driver' ? 'Driver' : 'Customer' }} App.
+            It is saved on the order's timeline.</p-message
+          >
+          @if (reminderError(); as error) {
+          <p-message severity="error">{{ error }}</p-message>
+          }
+          <lpg-form-field
+            label="Message"
+            for="reminder_preset"
+            [control]="reminderForm.controls.preset"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="reminder_preset"
+              formControlName="preset"
+              [options]="reminderOptions()"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+              appendTo="body"
+              (onChange)="onReminderPresetChange($event.value)"
+            />
+          </lpg-form-field>
+          @if (isCustomReminder()) {
+          <lpg-form-field
+            label="Your message"
+            for="reminder_message"
+            [control]="reminderForm.controls.message"
+          >
+            <textarea
+              pTextarea
+              id="reminder_message"
+              formControlName="message"
+              rows="4"
+              maxlength="300"
+              [fluid]="true"
+            ></textarea>
+          </lpg-form-field>
+          }
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showReminderDrawer.set(false)"
+          >
+            Close
+          </button>
+          <button pButton type="submit" [disabled]="reminderBusy()">
+            <i [class]="reminderBusy() ? 'pi pi-spin pi-spinner' : 'pi pi-send'"></i>
+            <span>Send reminder</span>
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <lpg-invoice-detail-drawer

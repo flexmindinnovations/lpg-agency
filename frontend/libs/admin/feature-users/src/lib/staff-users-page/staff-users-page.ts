@@ -147,75 +147,77 @@ const ROLE_OPTIONS = ASSIGNABLE_STAFF_ROLES.map((value) => ({ label: roleLabel(v
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="inviteUserForm"
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <p class="page-lede">
-              Send an invitation email to a new staff member and assign their role.
-            </p>
+        <ng-template #content>
+          <form
+            id="inviteUserForm"
+            [formGroup]="form"
+            (ngSubmit)="submit()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <p class="page-lede">
+                Send an invitation email to a new staff member and assign their role.
+              </p>
 
-            <lpg-form-field
-              label="Email"
-              for="invite-email"
-              [control]="form.controls.email"
-              [messages]="{
-                required: 'A valid email address is required.',
-                email: 'A valid email address is required.',
-              }"
-            >
-              <input
-                pInputText
-                id="invite-email"
-                type="email"
-                formControlName="email"
-                placeholder="staff@example.com"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-
-            <lpg-form-field
-              label="Role"
-              for="invite-role"
-              [control]="form.controls.role"
-              [messages]="{ required: 'Role is required.' }"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="invite-role"
-                formControlName="role"
-                [options]="roles"
-                optionLabel="label"
-                optionValue="value"
-                appendTo="body"
-                [fluid]="true"
+              <lpg-form-field
+                label="Email"
+                for="invite-email"
+                [control]="form.controls.email"
+                [messages]="{
+                  required: 'A valid email address is required.',
+                  email: 'A valid email address is required.',
+                }"
               >
-              </p-select>
-            </lpg-form-field>
-          </div>
+                <input
+                  pInputText
+                  id="invite-email"
+                  type="email"
+                  formControlName="email"
+                  placeholder="staff@example.com"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
 
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="inviteDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Send invite
-            </button>
-          </div>
-        </form>
+              <lpg-form-field
+                label="Role"
+                for="invite-role"
+                [control]="form.controls.role"
+                [messages]="{ required: 'Role is required.' }"
+              >
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="invite-role"
+                  formControlName="role"
+                  [options]="roles"
+                  optionLabel="label"
+                  optionValue="value"
+                  appendTo="body"
+                  [fluid]="true"
+                >
+                </p-select>
+              </lpg-form-field>
+            </div>
+
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="inviteDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Send invite
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
 
       <!-- Manage User Drawer -->
@@ -228,139 +230,142 @@ const ROLE_OPTIONS = ASSIGNABLE_STAFF_ROLES.map((value) => ({ label: roleLabel(v
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        @if (selected(); as user) {
-          <form id="manageUserForm" [formGroup]="manageForm" novalidate class="dialog-form">
-            <div class="dialog-form__fields">
-              <lpg-section-card heading="Details">
-                <dl class="user-summary">
-                  <div class="info-item">
-                    <dt class="info-label">Email</dt>
-                    <dd class="info-value">{{ user.email || '—' }}</dd>
-                  </div>
-                  <div class="info-item">
-                    <dt class="info-label">Phone</dt>
-                    <dd class="info-value">{{ user.contact_phone || '—' }}</dd>
-                  </div>
-                  <div class="info-item">
-                    <dt class="info-label">Role</dt>
-                    <dd class="info-value">{{ roleName(user.role) }}</dd>
-                  </div>
-                  <div class="info-item">
-                    <dt class="info-label">Status</dt>
-                    <dd class="info-value">{{ user.is_active ? 'Active' : 'Deactivated' }}</dd>
-                  </div>
-                </dl>
-              </lpg-section-card>
-
-              @if (user.isSelf) {
-                <p class="self-note" role="note">
-                  <i class="pi pi-info-circle" aria-hidden="true"></i>
-                  This is your own account. Another admin has to change your role, permissions or
-                  status, so you can't lock yourself out by mistake.
-                </p>
-              } @else {
-                <lpg-section-card heading="Access">
-                  <lpg-form-field
-                    label="Role"
-                    for="manage-role"
-                    hint="Changing the role resets permissions to that role's defaults."
-                    [control]="manageForm.controls.newRole"
-                  >
-                    <p-select
-                      [filter]="true"
-                      [resetFilterOnHide]="true"
-                      inputId="manage-role"
-                      formControlName="newRole"
-                      [options]="roles"
-                      optionLabel="label"
-                      optionValue="value"
-                      appendTo="body"
-                      [fluid]="true"
-                    >
-                    </p-select>
-                  </lpg-form-field>
-
-                  <div class="manage-actions">
-                    <div class="manage-action">
-                      <div class="manage-action__text">
-                        <h4 class="manage-action__title">Permissions</h4>
-                        <p class="manage-action__description">
-                          Fine-tune what this person can do beyond their role.
-                        </p>
-                      </div>
-                      <button
-                        pButton
-                        type="button"
-                        severity="secondary"
-                        (click)="openPermissionsDialog()"
-                      >
-                        Manage
-                      </button>
+        <ng-template #content>
+          @if (selected(); as user) {
+            <form id="manageUserForm" [formGroup]="manageForm" novalidate class="dialog-form">
+              <div class="dialog-form__fields">
+                <lpg-section-card heading="Details">
+                  <dl class="user-summary">
+                    <div class="info-item">
+                      <dt class="info-label">Email</dt>
+                      <dd class="info-value">{{ user.email || '—' }}</dd>
                     </div>
+                    <div class="info-item">
+                      <dt class="info-label">Phone</dt>
+                      <dd class="info-value">{{ user.contact_phone || '—' }}</dd>
+                    </div>
+                    <div class="info-item">
+                      <dt class="info-label">Role</dt>
+                      <dd class="info-value">{{ roleName(user.role) }}</dd>
+                    </div>
+                    <div class="info-item">
+                      <dt class="info-label">Status</dt>
+                      <dd class="info-value">{{ user.is_active ? 'Active' : 'Deactivated' }}</dd>
+                    </div>
+                  </dl>
+                </lpg-section-card>
 
-                    @if (user.is_active) {
-                      <div class="manage-action manage-action--danger">
-                        <div class="manage-action__text">
-                          <h4 class="manage-action__title">Deactivate account</h4>
-                          <p class="manage-action__description">
-                            Signs them out everywhere and blocks sign-in. You can reactivate later.
-                          </p>
-                        </div>
-                        <button
-                          pButton
-                          type="button"
-                          severity="danger"
-                          [disabled]="busy()"
-                          (click)="confirmDeactivate(user)"
-                        >
-                          Deactivate
-                        </button>
-                      </div>
-                    } @else {
+                @if (user.isSelf) {
+                  <p class="self-note" role="note">
+                    <i class="pi pi-info-circle" aria-hidden="true"></i>
+                    This is your own account. Another admin has to change your role, permissions or
+                    status, so you can't lock yourself out by mistake.
+                  </p>
+                } @else {
+                  <lpg-section-card heading="Access">
+                    <lpg-form-field
+                      label="Role"
+                      for="manage-role"
+                      hint="Changing the role resets permissions to that role's defaults."
+                      [control]="manageForm.controls.newRole"
+                    >
+                      <p-select
+                        [filter]="true"
+                        [resetFilterOnHide]="true"
+                        inputId="manage-role"
+                        formControlName="newRole"
+                        [options]="roles"
+                        optionLabel="label"
+                        optionValue="value"
+                        appendTo="body"
+                        [fluid]="true"
+                      >
+                      </p-select>
+                    </lpg-form-field>
+
+                    <div class="manage-actions">
                       <div class="manage-action">
                         <div class="manage-action__text">
-                          <h4 class="manage-action__title">Reactivate account</h4>
+                          <h4 class="manage-action__title">Permissions</h4>
                           <p class="manage-action__description">
-                            Lets them sign in again with their existing password.
+                            Fine-tune what this person can do beyond their role.
                           </p>
                         </div>
                         <button
                           pButton
                           type="button"
-                          [disabled]="busy()"
-                          (click)="reactivate(user)"
+                          severity="secondary"
+                          (click)="openPermissionsDialog()"
                         >
-                          Reactivate
+                          Manage
                         </button>
                       </div>
-                    }
-                  </div>
-                </lpg-section-card>
-              }
-            </div>
 
-            <div class="modal-actions mt-6">
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                (click)="manageDrawerVisible.set(false)"
-              >
-                Close
-              </button>
-              @if (!user.isSelf) {
+                      @if (user.is_active) {
+                        <div class="manage-action manage-action--danger">
+                          <div class="manage-action__text">
+                            <h4 class="manage-action__title">Deactivate account</h4>
+                            <p class="manage-action__description">
+                              Signs them out everywhere and blocks sign-in. You can reactivate
+                              later.
+                            </p>
+                          </div>
+                          <button
+                            pButton
+                            type="button"
+                            severity="danger"
+                            [disabled]="busy()"
+                            (click)="confirmDeactivate(user)"
+                          >
+                            Deactivate
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="manage-action">
+                          <div class="manage-action__text">
+                            <h4 class="manage-action__title">Reactivate account</h4>
+                            <p class="manage-action__description">
+                              Lets them sign in again with their existing password.
+                            </p>
+                          </div>
+                          <button
+                            pButton
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="reactivate(user)"
+                          >
+                            Reactivate
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  </lpg-section-card>
+                }
+              </div>
+
+              <div class="modal-actions mt-6">
                 <button
                   pButton
                   type="button"
-                  (click)="reassignRole()"
-                  [disabled]="busy() || manageForm.controls.newRole.value === user.role"
+                  severity="secondary"
+                  (click)="manageDrawerVisible.set(false)"
                 >
-                  Save role
+                  Close
                 </button>
-              }
-            </div>
-          </form>
-        }
+                @if (!user.isSelf) {
+                  <button
+                    pButton
+                    type="button"
+                    (click)="reassignRole()"
+                    [disabled]="busy() || manageForm.controls.newRole.value === user.role"
+                  >
+                    Save role
+                  </button>
+                }
+              </div>
+            </form>
+          }
+        </ng-template>
       </p-drawer>
 
       <lpg-manage-permissions-dialog

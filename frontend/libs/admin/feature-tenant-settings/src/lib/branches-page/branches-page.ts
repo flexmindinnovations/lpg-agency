@@ -120,66 +120,68 @@ import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/s
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="addBranchForm"
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <p class="page-lede">Create a new branch and optionally assign it to a region.</p>
+        <ng-template #content>
+          <form
+            id="addBranchForm"
+            [formGroup]="form"
+            (ngSubmit)="submit()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <p class="page-lede">Create a new branch and optionally assign it to a region.</p>
 
-            <lpg-form-field
-              label="Name"
-              for="branch-name"
-              [control]="form.controls.name"
-              [messages]="{ required: 'Branch name is required.' }"
-            >
-              <input
-                pInputText
-                id="branch-name"
-                type="text"
-                formControlName="name"
-                placeholder="e.g. North City Branch"
-                [fluid]="true"
-              />
-            </lpg-form-field>
+              <lpg-form-field
+                label="Name"
+                for="branch-name"
+                [control]="form.controls.name"
+                [messages]="{ required: 'Branch name is required.' }"
+              >
+                <input
+                  pInputText
+                  id="branch-name"
+                  type="text"
+                  formControlName="name"
+                  placeholder="e.g. North City Branch"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
 
-            <lpg-form-field
-              label="Region"
-              for="branch-region"
-              [control]="form.controls.region"
-              [optional]="true"
-            >
-              <input
-                pInputText
-                id="branch-region"
-                type="text"
-                formControlName="region"
-                placeholder="e.g. Northern Region"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-          </div>
+              <lpg-form-field
+                label="Region"
+                for="branch-region"
+                [control]="form.controls.region"
+                [optional]="true"
+              >
+                <input
+                  pInputText
+                  id="branch-region"
+                  type="text"
+                  formControlName="region"
+                  placeholder="e.g. Northern Region"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+            </div>
 
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="createDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Save branch
-            </button>
-          </div>
-        </form>
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="createDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Save branch
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
     </div>
   `,

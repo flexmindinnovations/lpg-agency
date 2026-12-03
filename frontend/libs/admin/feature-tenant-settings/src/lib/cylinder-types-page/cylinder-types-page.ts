@@ -202,149 +202,151 @@ type CylinderRow = CylinderTypeResponse & {
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="addCylinderTypeForm"
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <p class="page-lede">Pick the cylinder and set its price.</p>
+        <ng-template #content>
+          <form
+            id="addCylinderTypeForm"
+            [formGroup]="form"
+            (ngSubmit)="submit()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <p class="page-lede">Pick the cylinder and set its price.</p>
 
-            @if (sizesError(); as error) {
-              <div class="inline-note" role="alert">
-                <span>Couldn't load the cylinder sizes. {{ error }}</span>
-                <button
-                  pButton
-                  type="button"
-                  size="small"
-                  severity="secondary"
-                  (click)="loadSizes()"
-                >
-                  Retry
-                </button>
-              </div>
-            } @else if (sizes().length > 0 && availableSizes().length === 0) {
-              <p class="inline-note" role="status">
-                Every standard size is already in your cylinder types.
-              </p>
-            }
+              @if (sizesError(); as error) {
+                <div class="inline-note" role="alert">
+                  <span>Couldn't load the cylinder sizes. {{ error }}</span>
+                  <button
+                    pButton
+                    type="button"
+                    size="small"
+                    severity="secondary"
+                    (click)="loadSizes()"
+                  >
+                    Retry
+                  </button>
+                </div>
+              } @else if (sizes().length > 0 && availableSizes().length === 0) {
+                <p class="inline-note" role="status">
+                  Every standard size is already in your cylinder types.
+                </p>
+              }
 
-            <lpg-form-field
-              label="Cylinder type"
-              for="cylinder-category"
-              [control]="form.controls.category"
-              [messages]="{ required: 'Choose a cylinder type.' }"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="cylinder-category"
-                formControlName="category"
-                [options]="availableCategories()"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Choose a type"
-                [emptyMessage]="noOptionsMessage()"
-                appendTo="body"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-
-            <lpg-form-field
-              label="Cylinder size"
-              for="cylinder-size"
-              [control]="form.controls.sizeCode"
-              [messages]="{ required: 'Choose a cylinder size.' }"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="cylinder-size"
-                formControlName="sizeCode"
-                [options]="sizesOfChosenType()"
-                optionLabel="name"
-                optionValue="code"
-                placeholder="Choose a size"
-                [emptyMessage]="noOptionsMessage()"
-                appendTo="body"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-
-            <lpg-form-field
-              label="Price (₹)"
-              for="cylinder-price"
-              [control]="form.controls.price"
-              [hint]="newPriceHint()"
-              [messages]="{ required: 'Enter the price.', min: 'The price must be above 0.' }"
-            >
-              <input
-                pInputText
-                id="cylinder-price"
-                type="number"
-                step="0.01"
-                inputmode="decimal"
-                formControlName="price"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-
-            <lpg-form-field
-              label="GST rate (%)"
-              for="cylinder-gst"
-              [control]="form.controls.gstRatePercent"
-              [hint]="newGstHint()"
-              [messages]="gstMessages"
-            >
-              <input
-                pInputText
-                id="cylinder-gst"
-                type="number"
-                step="0.01"
-                formControlName="gstRatePercent"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-
-            <details class="more-options">
-              <summary>More options</summary>
               <lpg-form-field
-                label="HSN code"
-                for="cylinder-hsn"
-                [control]="form.controls.hsnCode"
-                hint="The GST code for LPG. Change it only if your accountant says so."
-                [messages]="hsnMessages"
+                label="Cylinder type"
+                for="cylinder-category"
+                [control]="form.controls.category"
+                [messages]="{ required: 'Choose a cylinder type.' }"
               >
-                <input
-                  pInputText
-                  id="cylinder-hsn"
-                  inputmode="numeric"
-                  formControlName="hsnCode"
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="cylinder-category"
+                  formControlName="category"
+                  [options]="availableCategories()"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Choose a type"
+                  [emptyMessage]="noOptionsMessage()"
+                  appendTo="body"
                   [fluid]="true"
                 />
               </lpg-form-field>
-            </details>
-          </div>
 
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="createDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Save cylinder
-            </button>
-          </div>
-        </form>
+              <lpg-form-field
+                label="Cylinder size"
+                for="cylinder-size"
+                [control]="form.controls.sizeCode"
+                [messages]="{ required: 'Choose a cylinder size.' }"
+              >
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="cylinder-size"
+                  formControlName="sizeCode"
+                  [options]="sizesOfChosenType()"
+                  optionLabel="name"
+                  optionValue="code"
+                  placeholder="Choose a size"
+                  [emptyMessage]="noOptionsMessage()"
+                  appendTo="body"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+
+              <lpg-form-field
+                label="Price (₹)"
+                for="cylinder-price"
+                [control]="form.controls.price"
+                [hint]="newPriceHint()"
+                [messages]="{ required: 'Enter the price.', min: 'The price must be above 0.' }"
+              >
+                <input
+                  pInputText
+                  id="cylinder-price"
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  formControlName="price"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+
+              <lpg-form-field
+                label="GST rate (%)"
+                for="cylinder-gst"
+                [control]="form.controls.gstRatePercent"
+                [hint]="newGstHint()"
+                [messages]="gstMessages"
+              >
+                <input
+                  pInputText
+                  id="cylinder-gst"
+                  type="number"
+                  step="0.01"
+                  formControlName="gstRatePercent"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+
+              <details class="more-options">
+                <summary>More options</summary>
+                <lpg-form-field
+                  label="HSN code"
+                  for="cylinder-hsn"
+                  [control]="form.controls.hsnCode"
+                  hint="The GST code for LPG. Change it only if your accountant says so."
+                  [messages]="hsnMessages"
+                >
+                  <input
+                    pInputText
+                    id="cylinder-hsn"
+                    inputmode="numeric"
+                    formControlName="hsnCode"
+                    [fluid]="true"
+                  />
+                </lpg-form-field>
+              </details>
+            </div>
+
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="createDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Save cylinder
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
 
       <!-- Set GST (DA-06) -->
@@ -358,55 +360,57 @@ type CylinderRow = CylinderTypeResponse & {
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form [formGroup]="gstForm" (ngSubmit)="saveGst()" novalidate class="dialog-form">
-          <div class="dialog-form__fields">
-            <p class="page-lede">
-              Invoices for <strong>{{ gstTarget()?.name }}</strong> use this HSN code and rate from
-              now on. Invoices already issued are not changed.
-            </p>
-            <lpg-form-field
-              label="HSN code"
-              for="gst-hsn"
-              [control]="gstForm.controls.hsnCode"
-              [messages]="hsnMessages"
-            >
-              <input
-                pInputText
-                id="gst-hsn"
-                inputmode="numeric"
-                formControlName="hsnCode"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <lpg-form-field
-              label="GST rate (%)"
-              for="gst-rate"
-              [control]="gstForm.controls.gstRatePercent"
-              [hint]="gstHint"
-              [messages]="gstMessages"
-            >
-              <input
-                pInputText
-                id="gst-rate"
-                type="number"
-                step="0.01"
-                formControlName="gstRatePercent"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-          </div>
-          <div class="modal-actions">
-            <button pButton type="button" severity="secondary" (click)="gstTarget.set(null)">
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting() || gstForm.invalid">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Save GST
-            </button>
-          </div>
-        </form>
+        <ng-template #content>
+          <form [formGroup]="gstForm" (ngSubmit)="saveGst()" novalidate class="dialog-form">
+            <div class="dialog-form__fields">
+              <p class="page-lede">
+                Invoices for <strong>{{ gstTarget()?.name }}</strong> use this HSN code and rate
+                from now on. Invoices already issued are not changed.
+              </p>
+              <lpg-form-field
+                label="HSN code"
+                for="gst-hsn"
+                [control]="gstForm.controls.hsnCode"
+                [messages]="hsnMessages"
+              >
+                <input
+                  pInputText
+                  id="gst-hsn"
+                  inputmode="numeric"
+                  formControlName="hsnCode"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <lpg-form-field
+                label="GST rate (%)"
+                for="gst-rate"
+                [control]="gstForm.controls.gstRatePercent"
+                [hint]="gstHint"
+                [messages]="gstMessages"
+              >
+                <input
+                  pInputText
+                  id="gst-rate"
+                  type="number"
+                  step="0.01"
+                  formControlName="gstRatePercent"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+            </div>
+            <div class="modal-actions">
+              <button pButton type="button" severity="secondary" (click)="gstTarget.set(null)">
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting() || gstForm.invalid">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Save GST
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
 
       <lpg-cylinder-type-drawer

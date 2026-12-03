@@ -218,140 +218,144 @@ interface Option<T> {
       [closeOnEscape]="true"
       ariaCloseLabel="Close details"
     >
-      @if (selectedEntry(); as entry) {
-        <div class="dialog-form">
-          <div class="dialog-form__fields">
-            <div class="audit-detail-header">
-              <div class="audit-detail-header__title">
-                @if (orderIdFor(entry); as orderId) {
-                  <a
-                    [routerLink]="['/orders', orderId]"
-                    (click)="drawerVisible = false"
-                    class="entity-name entity-link"
-                    pTooltip="View order details"
-                  >
-                    <span>{{ recordLabel(entry) }}</span>
-                  </a>
-                } @else {
-                  <span class="entity-name">{{ recordLabel(entry) }}</span>
-                }
-                <p-tag
-                  [value]="actionLabel(entry.action)"
-                  [severity]="actionSeverity(entry.action)"
-                />
+      <ng-template #content>
+        @if (selectedEntry(); as entry) {
+          <div class="dialog-form">
+            <div class="dialog-form__fields">
+              <div class="audit-detail-header">
+                <div class="audit-detail-header__title">
+                  @if (orderIdFor(entry); as orderId) {
+                    <a
+                      [routerLink]="['/orders', orderId]"
+                      (click)="drawerVisible = false"
+                      class="entity-name entity-link"
+                      pTooltip="View order details"
+                    >
+                      <span>{{ recordLabel(entry) }}</span>
+                    </a>
+                  } @else {
+                    <span class="entity-name">{{ recordLabel(entry) }}</span>
+                  }
+                  <p-tag
+                    [value]="actionLabel(entry.action)"
+                    [severity]="actionSeverity(entry.action)"
+                  />
+                </div>
+                <p class="audit-detail-header__meta">
+                  {{ entityTypeLabel(entry.entity_name) }} · {{ formatTime(entry.performed_at) }} ·
+                  {{ actorLabel(entry) }}
+                </p>
               </div>
-              <p class="audit-detail-header__meta">
-                {{ entityTypeLabel(entry.entity_name) }} · {{ formatTime(entry.performed_at) }} ·
-                {{ actorLabel(entry) }}
-              </p>
-            </div>
 
-            <lpg-section-card [heading]="entry.action === 'update' ? 'What changed' : 'Details'">
-              @if (changesOf(entry); as changes) {
-                @if (changes.length === 0) {
-                  <p class="dim">No field-level details were recorded.</p>
-                } @else {
-                  @let showBefore = hasEarlierValues(changes);
-                  <table class="changes">
-                    <thead>
-                      <tr>
-                        <th scope="col">Field</th>
-                        @if (showBefore) {
-                          <th scope="col">Before</th>
-                        }
-                        @if (entry.action !== 'delete') {
-                          <th scope="col">{{ entry.action === 'update' ? 'After' : 'Value' }}</th>
-                        }
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (change of changes; track change.field) {
+              <lpg-section-card [heading]="entry.action === 'update' ? 'What changed' : 'Details'">
+                @if (changesOf(entry); as changes) {
+                  @if (changes.length === 0) {
+                    <p class="dim">No field-level details were recorded.</p>
+                  } @else {
+                    @let showBefore = hasEarlierValues(changes);
+                    <table class="changes">
+                      <thead>
                         <tr>
-                          <th scope="row">{{ change.field }}</th>
+                          <th scope="col">Field</th>
                           @if (showBefore) {
-                            <td>{{ change.before }}</td>
+                            <th scope="col">Before</th>
                           }
                           @if (entry.action !== 'delete') {
-                            <td>{{ change.after }}</td>
+                            <th scope="col">{{ entry.action === 'update' ? 'After' : 'Value' }}</th>
                           }
                         </tr>
-                      }
-                    </tbody>
-                  </table>
-                }
-              }
-            </lpg-section-card>
-
-            <lpg-section-card>
-              <details class="detail-section ids" open>
-                <summary class="section-label-row">
-                  <span class="section-label">Technical identifiers</span>
-                  <button
-                    pButton
-                    type="button"
-                    severity="secondary"
-                    size="small"
-                    class="copy-json-btn"
-                    (click)="copyTechnicalIdentifiersAsJson(entry); $event.stopPropagation()"
-                    pTooltip="Copy all technical identifiers as JSON"
-                  >
-                    <i
-                      class="pi"
-                      [class.pi-copy]="!copiedJson()"
-                      [class.pi-check]="copiedJson()"
-                      aria-hidden="true"
-                    ></i>
-                    <span>{{ copiedJson() ? 'Copied JSON!' : 'Copy as JSON' }}</span>
-                  </button>
-                </summary>
-                <dl class="info-grid">
-                  @for (item of technicalIdentifiers(entry); track item.key) {
-                    <div class="info-item">
-                      <dt class="info-label">{{ item.label }}</dt>
-                      <dd class="info-value">
-                        <span class="mono">{{ item.value }}</span>
-                        <div class="info-actions">
-                          <button
-                            type="button"
-                            class="copy-icon-btn"
-                            (click)="copyValue(item.value, item.key)"
-                            [pTooltip]="copiedKey() === item.key ? 'Copied!' : 'Copy ' + item.label"
-                            [attr.aria-label]="'Copy ' + item.label"
-                          >
-                            <i
-                              class="pi"
-                              [class.pi-copy]="copiedKey() !== item.key"
-                              [class.pi-check]="copiedKey() === item.key"
-                              aria-hidden="true"
-                            ></i>
-                          </button>
-                          @if (item.isOrderId) {
-                            <a
-                              [routerLink]="['/orders', item.value]"
-                              (click)="drawerVisible = false"
-                              class="copy-icon-btn"
-                              pTooltip="View order details"
-                              aria-label="View order details"
-                            >
-                              <i class="pi pi-arrow-right" aria-hidden="true"></i>
-                            </a>
-                          }
-                        </div>
-                      </dd>
-                    </div>
+                      </thead>
+                      <tbody>
+                        @for (change of changes; track change.field) {
+                          <tr>
+                            <th scope="row">{{ change.field }}</th>
+                            @if (showBefore) {
+                              <td>{{ change.before }}</td>
+                            }
+                            @if (entry.action !== 'delete') {
+                              <td>{{ change.after }}</td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
                   }
-                </dl>
-              </details>
-            </lpg-section-card>
-          </div>
+                }
+              </lpg-section-card>
 
-          <div class="modal-actions">
-            <button pButton type="button" severity="secondary" (click)="drawerVisible = false">
-              Close
-            </button>
+              <lpg-section-card>
+                <details class="detail-section ids" open>
+                  <summary class="section-label-row">
+                    <span class="section-label">Technical identifiers</span>
+                    <button
+                      pButton
+                      type="button"
+                      severity="secondary"
+                      size="small"
+                      class="copy-json-btn"
+                      (click)="copyTechnicalIdentifiersAsJson(entry); $event.stopPropagation()"
+                      pTooltip="Copy all technical identifiers as JSON"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-copy]="!copiedJson()"
+                        [class.pi-check]="copiedJson()"
+                        aria-hidden="true"
+                      ></i>
+                      <span>{{ copiedJson() ? 'Copied JSON!' : 'Copy as JSON' }}</span>
+                    </button>
+                  </summary>
+                  <dl class="info-grid">
+                    @for (item of technicalIdentifiers(entry); track item.key) {
+                      <div class="info-item">
+                        <dt class="info-label">{{ item.label }}</dt>
+                        <dd class="info-value">
+                          <span class="mono">{{ item.value }}</span>
+                          <div class="info-actions">
+                            <button
+                              type="button"
+                              class="copy-icon-btn"
+                              (click)="copyValue(item.value, item.key)"
+                              [pTooltip]="
+                                copiedKey() === item.key ? 'Copied!' : 'Copy ' + item.label
+                              "
+                              [attr.aria-label]="'Copy ' + item.label"
+                            >
+                              <i
+                                class="pi"
+                                [class.pi-copy]="copiedKey() !== item.key"
+                                [class.pi-check]="copiedKey() === item.key"
+                                aria-hidden="true"
+                              ></i>
+                            </button>
+                            @if (item.isOrderId) {
+                              <a
+                                [routerLink]="['/orders', item.value]"
+                                (click)="drawerVisible = false"
+                                class="copy-icon-btn"
+                                pTooltip="View order details"
+                                aria-label="View order details"
+                              >
+                                <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                              </a>
+                            }
+                          </div>
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+                </details>
+              </lpg-section-card>
+            </div>
+
+            <div class="modal-actions">
+              <button pButton type="button" severity="secondary" (click)="drawerVisible = false">
+                Close
+              </button>
+            </div>
           </div>
-        </div>
-      }
+        }
+      </ng-template>
     </p-drawer>
   `,
   styles: [
