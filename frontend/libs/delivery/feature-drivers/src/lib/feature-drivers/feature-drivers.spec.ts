@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, type WritableSignal } from '@angular/core';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MessageService } from 'primeng/api';
@@ -225,5 +225,109 @@ describe('FeatureDrivers — enable app login', () => {
     expect(success).not.toHaveBeenCalled();
     expect(internals().enablingLogin()).toBe(false);
     expect(internals().selectedDriver()?.identity_user_id).toBeNull();
+  });
+});
+
+describe('FeatureDrivers — who can be added as a driver', () => {
+  const person = (id: string, first: string) =>
+    ({ id, first_name: first, last_name: 'Naidu', employee_code: `EMP-${id}` }) as EmployeeResponse;
+  // Vijay was added with the Driver role, so already has a profile.
+  const people = [person('e1', 'Vijay'), person('e2', 'Meena'), person('e3', 'Ravi')];
+  const profile = { id: 'd1', employee_id: 'e1', status: 'active' } as DriverResponse;
+
+  type Internals = {
+    employeesWithoutProfile: () => EmployeeResponse[];
+    reassignableEmployees: () => EmployeeResponse[];
+    loadingProfiles: () => boolean;
+    searchQuery: WritableSignal<string>;
+    selectedDriver: WritableSignal<DriverResponse | null>;
+    openRegisterModal: () => void;
+    startEdit: () => void;
+  };
+
+  let fixture: ComponentFixture<FeatureDrivers>;
+  let listDrivers: jest.Mock;
+
+  function create(): Internals {
+    listDrivers = jest.fn().mockReturnValue(of({ items: [profile], total: 1, page: 1 }));
+    TestBed.configureTestingModule({
+      imports: [FeatureDrivers],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
+        MessageService,
+        { provide: PERMISSION_CHECKER, useValue: signal(null) },
+        {
+          provide: AdminEmployeeService,
+          useValue: { listEmployees: () => of({ items: people, total: 3, page: 1 }) },
+        },
+        { provide: DeliveryService, useValue: { listDrivers } },
+      ],
+    });
+    fixture = TestBed.createComponent(FeatureDrivers);
+    fixture.detectChanges();
+    return fixture.componentInstance as unknown as Internals;
+  }
+
+  const ids = (list: EmployeeResponse[]) => list.map((e) => e.id);
+
+  it('offers only employees who are not drivers yet', () => {
+    const component = create();
+
+    component.openRegisterModal();
+
+    expect(ids(component.employeesWithoutProfile())).toEqual(['e2', 'e3']);
+  });
+
+  it('looks at every driver, even while the table is showing a search', () => {
+    const component = create();
+    component.searchQuery.set('DL-999');
+    listDrivers.mockClear();
+
+    component.openRegisterModal();
+
+    expect(listDrivers).toHaveBeenCalledWith(0, 1000);
+  });
+
+  it('offers nobody until the profiles are known', () => {
+    const component = create();
+    listDrivers.mockReturnValue(NEVER);
+
+    component.openRegisterModal();
+
+    expect(component.loadingProfiles()).toBe(true);
+    expect(component.employeesWithoutProfile()).toEqual([]);
+  });
+
+  it('offers everyone when the lookup fails, leaving the server to refuse', () => {
+    const component = create();
+    listDrivers.mockReturnValue(throwError(() => new Error('offline')));
+
+    component.openRegisterModal();
+
+    expect(ids(component.employeesWithoutProfile())).toEqual(['e1', 'e2', 'e3']);
+  });
+
+  it('lets an edit keep the driver’s own employee, but not take another driver’s', () => {
+    const component = create();
+    const other = { id: 'd2', employee_id: 'e2', status: 'active' } as DriverResponse;
+    listDrivers.mockReturnValue(of({ items: [profile, other], total: 2, page: 1 }));
+    component.selectedDriver.set(profile);
+
+    component.startEdit();
+
+    expect(ids(component.reassignableEmployees())).toEqual(['e1', 'e3']);
+  });
+
+  it('says in the form where a new Driver employee already is', () => {
+    const component = create();
+
+    component.openRegisterModal();
+    fixture.detectChanges();
+
+    expect(document.body.textContent).toContain(
+      'Anyone added with the Driver role is already in the drivers list.',
+    );
   });
 });

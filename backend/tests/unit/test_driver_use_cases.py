@@ -149,8 +149,12 @@ async def test_register_driver_duplicate_employee_id(
         license_expiry_date=_EXPIRY,
         licence_document_ref=_DL_REF,
     )
-    with pytest.raises(DuplicateEmployeeCodeError):
+    with pytest.raises(DuplicateEmployeeCodeError) as refused:
         await use_case.execute(command)
+
+    # Says what is wrong: the employee, not their employee code.
+    assert refused.value.title == "This employee already has a driver profile."
+    mock_driver_repo.save.assert_not_called()
 
 
 async def test_update_driver_status_success(
