@@ -79,7 +79,7 @@ Complexity: **S** = single form/simple view, **M** = list/detail with moderate l
 | DR-11 | Profile/Settings | Personal settings | Edit, logout | Identity API | profile fields | S |
 
 ## Best Practices
-- Every screen ID is stable and referenced by `07-wireframe-specifications.md` and `25-lovable-prompts.md` — never renumbered.
+- Every screen ID is stable and referenced by `07-wireframe-specifications.md` — never renumbered.
 - Complexity ratings drive sprint planning honesty — XL screens (Route Planning Board) get dedicated design/dev time, not squeezed into a generic "CRUD screen" estimate.
 
 ## Risks

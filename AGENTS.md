@@ -83,7 +83,7 @@ Confirmed 2026-08-09. Full rationale in `docs/architecture/15-architecture-decis
 
 - Azure. Hosting topology (Container Apps vs App Service) and IaC tool (Bicep vs Terraform) are **deliberately deferred** to a decision before production — ADR-022.
 
-> **Superseded:** an earlier ASP.NET Core / C# / EF Core / MediatR / Azure SQL / SignalR architecture. Those documents are preserved at `docs/architecture/superseded/` for traceability and **must never be implemented from**.
+> **Superseded:** an earlier ASP.NET Core / C# / EF Core / MediatR / Azure SQL / SignalR architecture. Those documents were removed on 2026-12-03 and live only in git history (commit `9a46a307`); the ADRs record why. **Never implement from them.**
 
 ---
 

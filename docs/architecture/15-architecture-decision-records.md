@@ -205,6 +205,8 @@ The following ADRs were recorded during Phase 0 — Documentation Reconciliation
 
 **Decision:** The backend platform is **Python 3.13+ / FastAPI / SQLAlchemy 2.x / Alembic / Pydantic v2 / PostgreSQL / Redis**. The ASP.NET Core architecture is superseded. The superseded documents are preserved under `docs/architecture/superseded/` rather than deleted.
 
+> **Amended 2026-12-03.** The folder `docs/architecture/superseded/` was removed in the documentation cleanup. Its files remain in git history (commit `9a46a307`), and this ADR together with ADR-013 … ADR-026 records what replaced them.
+
 **Consequences:**
 - Six architecture documents (`01`, `03`, `06`, `09`, `13`, `14`) required full rewrites; the remainder needed only mechanism rebinding.
 - ADR-004, ADR-005, and ADR-007 are superseded (their reasoning largely survives; their mechanisms do not).
@@ -1844,7 +1846,7 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 **Decision:**
 - The catalog of 14 switchable modules lives in code (`domain/license/modules.py`) with a group, the modules each one needs (`requires`) and the API paths it owns. No migration is needed to add a module.
-- **A module is off unless an `enabled = true` row exists.** A new agency starts with nothing on. Home, Notifications, Settings and the Administration screens (branches, godowns, cylinder types, pricing, users, employees, audit log) are always available so the agency admin can sign in and be set up.
+- **A module is off unless an `enabled = true` row exists.** A new agency starts with nothing on (amended 2026-12-03: it starts with every module except the extras; see the addendum below). Home, Notifications, Settings and the Administration screens (branches, godowns, cylinder types, pricing, users, employees, audit log) are always available so the agency admin can sign in and be set up.
 - One dependency, `require_module_access`, is attached when each module-owned router is included in `app.py`. It maps the request path to a module (`module_for_path`) and answers 403 `MODULE_DISABLED` when that module is off. Route-level decorators are gone, so a new route is covered by its path.
 - Dependencies are enforced on write: a module cannot be switched on before the modules it needs, nor off while a module that needs it is on. The Platform Console greys out a locked switch and says why; Turn all on / Turn all off apply the switches in dependency order.
 - Migration `d9e1a3b5c7f2` writes `enabled = true` for every existing agency and module that has no row, so nothing changes for agencies that already exist. Dev and demo seed scripts switch every module on.
@@ -1853,6 +1855,8 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 **Alternatives Considered:** Keeping modules on by default (rejected: contradicts the requirement that a new agency sees nothing until configured); a decorator per route (rejected: easy to forget); tying modules to licence plan tiers (rejected: modules are an operator decision per agency, independent of licensing).
 
 **Addendum (2026-11-26, owner decision):** Orders requires Inventory as well as Customers. Only cylinders with filled stock can be booked (`application/order/orderable.py`), and stock is recorded through Inventory, so Orders without it could leave an agency unable to book anything. Dispatch and Invoices need Inventory through Orders. Migration `e4b7c9a2d513` switches Inventory on for any agency that has Orders on. Rejected: skipping the stock check when Inventory is off, which would accept bookings for cylinders the agency may not have.
+
+**Addendum (2026-12-03, owner decision):** A new agency starts with every module on except three extras: AI Command Center, Scales and Cylinder Units (`ToggleableModule.on_for_new_agency = False`). `ProvisionTenantUseCase` switches the others on (`SwitchOnNewAgencyModulesUseCase`) right after committing the tenant, in the tenant's own scope; if that fails, the half-created tenant is closed like a failed invite. The module list in the API carries `on_for_new_agency`, and the Platform Console's "All modules" switch turns on only those modules (it still turns every module off), so the extras are always switched on one by one. Before this, a new agency started with nothing on and "All modules" switched on all 14, which is how the extras ended up visible. Existing agencies keep their switches; nothing is migrated. Rejected: keeping new agencies empty and only changing "All modules" (the owner wants a new agency ready to use).
 
 **Not covered yet:** online-payment and payment-profile endpoints (they share a router with unauthenticated gateway webhooks) and the WhatsApp assistant are not switchable.
 
@@ -1954,4 +1958,4 @@ Decisions deliberately left open, each with a defined trigger point:
 | Entra ID SSO — schema seam exists (`identity_user.sso_subject`/`sso_provider`), no working OAuth flow | When an Azure AD app registration and hosting decision exist | ADR-022 |
 
 ## Review Cadence
-ADRs are reviewed at each major phase gate and annually thereafter in production. Superseded decisions are marked **Superseded**, with a link to the new ADR, never deleted — preserving the historical reasoning trail this document exists to provide. The Phase 0 supersessions above are the first application of that policy; the superseded architecture documents themselves are preserved under [`superseded/`](./superseded/README.md).
+ADRs are reviewed at each major phase gate and annually thereafter in production. Superseded decisions are marked **Superseded**, with a link to the new ADR, never deleted — preserving the historical reasoning trail this document exists to provide. The Phase 0 supersessions above are the first application of that policy; the superseded architecture documents themselves were removed on 2026-12-03 and remain in git history (commit `9a46a307`); see the amendment to ADR-012.

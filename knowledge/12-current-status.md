@@ -210,7 +210,7 @@ All resolved. ADR-001 … ADR-026 in [`docs/architecture/15-architecture-decisio
 - **Shell-bypass routing for unauthenticated routes** (ADR-036) — a component-less parent route (`ShellLayout`), not a route-aware shell.
 - **Hand-written Flutter `api_client` for Phase 6** (ADR-037) — spec-generation deferred, with an explicit revisit trigger once a comparably wide business-domain endpoint surface exists.
 
-The superseded .NET architecture documents are preserved at [`docs/architecture/superseded/`](../docs/architecture/superseded/README.md) — historical only.
+The superseded .NET architecture documents were removed on 2026-12-03 and are in git history (commit `9a46a307`) — historical only.
 
 ---
 
@@ -267,7 +267,7 @@ Never:
 - Re-implement completed features.
 - Skip planned dependencies.
 - Change architecture without an ADR.
-- Implement from anything in `docs/architecture/superseded/`.
+- Implement from the superseded .NET architecture (it is only in git history).
 
 ---
 
@@ -280,6 +280,7 @@ Never:
 | 2026-11-27 | 1.24 | **Section cards, old empties, driver map, icon row actions** (`planning/features/70-cards-empties-map-row-actions/`): dashboard pages and drawers use one section card; table row actions are icon buttons with tooltips; the driver can collect empties from earlier orders up to what the customer held before the delivery (BR-35, D-44); address lookup tries wider forms of the address so the map can show. Built and checked; not yet committed, merged or deployed. The new Driver APK has to ship with the backend. |
 | 2026-11-27 | 1.25 | **Simpler screens** (`planning/features/71-simplify-ui-pricing-devices/`): pinned invoice actions and Download PDF, one label-and-value format, tables that fit their width, linked phones recorded without any setup and one "Approve new phones first" switch (ADR-071 amended), and one Cylinders & Prices screen with the price set while adding (ADR-079 amended). Built and checked; not yet committed, merged or deployed. |
 | 2026-12-03 | 1.26 | **Glass and grain look** (`planning/features/73-glass-grain-look/`, ADR-081): a calm background with faint brand glows and fine grain (quieter in dark mode), nearly solid cards, frosted glass on drawers and the phone sidebar only, a lighter scrim in light mode, and one brand blue in both themes. Built and checked on branch `feat/glass-grain-look`; not yet committed, merged or deployed. |
+| 2026-12-03 | 1.27 | **New agencies start with modules on** (`planning/features/74-new-agency-default-modules/`, ADR-077 addendum): creating an agency switches on every module except AI Command Center, Scales and Cylinder Units; "All modules" in the Platform Console leaves those three alone. Built and checked; not yet committed, merged or deployed. |
 | 2026-11-01 | 1.21 | **Dashboard Settings area** (built and deployed 2026-10-16; recorded now) (ADR-070, `planning/features/60-dashboard-settings-area/`): Tenant Config, Feature Flags, License and Linked Devices moved under one `/settings` area with My Profile (Account and Agency groups, per-section permission guards, old URLs redirect); new read-only Agency section shows the agency code drivers and customers sign in with; "My Profile" removed from the user menu. Frontend only; merged as PRs #5 and #6 and deployed to the droplet. This log is otherwise **not** kept current after 1.15 — see the staleness notice at the top and `planning/MODULE_STATUS.md`. |
 | 2026-10-21 | 1.20 | **QA fixes** (`planning/features/47-qa-fixes/`, ADR-057 to ADR-063): fixes from the 2026-10-20 QA pass across inventory, users and licences, realtime notifications, dashboard UI, GST and invoices (per cylinder type, exclusive by default, held instead of 0%), both apps, and orders and complaints. |
 | 2026-10-19 | 1.19 | **Post-delivery customer actions** (`planning/features/43-post-delivery-customer-actions/`): invoice generation records the driver's doorstep collection (`payment-flow.md` Path B step 4; migration `c8d4e2f6a1b3` backfills), payment links refused on settled invoices, Customer App detail screens refetch and only offer Cancel in cancellable states. |

@@ -6,7 +6,7 @@ Designs a single, reusable printing engine serving every print/receipt requireme
 ## Scope
 A shared backend capability consumed by the Dashboard (primary), and indirectly by the mobile apps, which request server-rendered receipts/PDFs rather than rendering print layouts on-device.
 
-> **Stack note.** The *architectural* decision here — one server-side, tenant-configurable, block-based template engine — is unchanged and remains Accepted as **ADR-010**. Only the rendering libraries were rebound from .NET to Python in Phase 0 (2026-08-09), per **ADR-016**. The original is preserved at [`superseded/09-printing-architecture-dotnet.md`](./superseded/09-printing-architecture-dotnet.md).
+> **Stack note.** The *architectural* decision here — one server-side, tenant-configurable, block-based template engine — is unchanged and remains Accepted as **ADR-010**. Only the rendering libraries were rebound from .NET to Python in Phase 0 (2026-08-09), per **ADR-016**. The original is in git history (commit `9a46a307`).
 >
 > **The specific PDF library is deliberately not selected.** See §6.
 

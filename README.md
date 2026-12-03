@@ -120,8 +120,8 @@ The reasoning behind each is in [`docs/architecture/15-architecture-decision-rec
 
 ---
 
-## A note on `docs/architecture/superseded/`
+## A note on the superseded .NET architecture
 
-That folder preserves an earlier ASP.NET Core / EF Core / Azure SQL architecture that was **superseded and never implemented**, retained so the decision history stays traceable.
+An earlier ASP.NET Core / EF Core / Azure SQL architecture was **superseded and never implemented**. Its documents were removed on 2026-12-03 and are only in git history (commit `9a46a307`); ADR-012 … ADR-026 record what replaced them.
 
-**Do not implement from anything in it.** See [`docs/architecture/superseded/README.md`](./docs/architecture/superseded/README.md).
+**Do not implement from it.**

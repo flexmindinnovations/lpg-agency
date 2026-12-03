@@ -92,7 +92,7 @@ export function errorMessageFor(
     case 'DUPLICATE_REGISTRATION_NUMBER':
       return 'A vehicle with this registration number already exists.';
     case 'DUPLICATE_EMPLOYEE_CODE':
-      return 'A driver with this employee code already exists.';
+      return 'This employee already has a driver profile.';
     case 'DUPLICATE_PHONE':
       return 'A customer with this phone number already exists.';
     case 'DUPLICATE_CONSUMER_NUMBER':

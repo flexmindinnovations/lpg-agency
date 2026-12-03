@@ -2,11 +2,15 @@
 
 A fixed catalog in code (the same choice `PLAN_TIER_FEATURE_CATALOG` makes):
 adding a module is a code change and never needs a migration for the catalog
-itself. **Every module is off by default**: an agency can use a module only
-while it has an `enabled` row for it, so a newly created agency starts with
-nothing but the always-on basics (Home, Notifications, Settings and the
-Administration screens: branches, godowns, cylinder types, pricing, users,
-employees, audit log) until a super admin switches modules on.
+itself. An agency can use a module only while it has an `enabled` row for it.
+Home, Notifications, Settings and the Administration screens (branches,
+godowns, cylinder types, pricing, users, employees, audit log) are always on.
+
+Creating an agency switches on every module marked `on_for_new_agency`, which
+is all of them except the extras (AI Command Center, Scales, Cylinder Units):
+a super admin switches those on one by one, and the Platform Console's "All
+modules" switch leaves them alone. An agency with no rows (one created before
+this rule, or whose setup was undone) has nothing on.
 
 A module that is off is hidden in the dashboard and its API refuses calls
 with `MODULE_DISABLED` (`require_module_access`, which maps the request path to
@@ -36,6 +40,8 @@ class ToggleableModule:
     #: Regexes over the API path below `/api/v1`; a request matching any of
     #: them belongs to this module (the first match in catalog order wins).
     path_patterns: tuple[str, ...] = ()
+    #: Switched on when an agency is created. The extras are not.
+    on_for_new_agency: bool = True
 
 
 TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
@@ -105,6 +111,7 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
         "Weighing scales and their calibration certificates.",
         "Logistics",
         path_patterns=(r"^/scales(/|$)",),
+        on_for_new_agency=False,
     ),
     ToggleableModule(
         "cylinder_units",
@@ -112,6 +119,7 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
         "Individual cylinder identity, tracking and history.",
         "Logistics",
         path_patterns=(r"^/cylinder-units(/|$)",),
+        on_for_new_agency=False,
     ),
     ToggleableModule(
         "compliance_calendar",
@@ -151,10 +159,16 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
         "Ask operational questions in plain language.",
         "Insights",
         path_patterns=(r"^/ai(/|$)",),
+        on_for_new_agency=False,
     ),
 )
 
 MODULE_KEYS: frozenset[str] = frozenset(module.key for module in TOGGLEABLE_MODULES)
+
+#: What a new agency starts with, in catalog (dependency) order.
+MODULES_ON_FOR_NEW_AGENCY: tuple[str, ...] = tuple(
+    module.key for module in TOGGLEABLE_MODULES if module.on_for_new_agency
+)
 
 _BY_KEY: dict[str, ToggleableModule] = {module.key: module for module in TOGGLEABLE_MODULES}
 

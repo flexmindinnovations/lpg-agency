@@ -8,8 +8,7 @@ It is intended for developers and AI coding agents to quickly understand the sys
 
 For detailed information refer to:
 
-- docs/architecture/
-- docs/adr/
+- docs/architecture/ (ADRs: `15-architecture-decision-records.md`)
 - docs/data/
 - docs/engineering/
 
@@ -106,7 +105,7 @@ The backend acts as the single source of truth for all business operations.
 
 **Code location:** backend in `backend/`, Angular in `frontend/` (Nx workspace), Flutter apps in `mobile/`. See `docs/architecture/14-folder-structure.md`.
 
-> **Phase 0 note (2026-08-09).** An earlier ASP.NET Core / EF Core / MediatR / Azure SQL / SignalR architecture was superseded; the documents are preserved under `docs/architecture/superseded/`. See ADR-012 … ADR-026.
+> **Phase 0 note (2026-08-09).** An earlier ASP.NET Core / EF Core / MediatR / Azure SQL / SignalR architecture was superseded; its documents are in git history (commit `9a46a307`). See ADR-012 … ADR-026.
 
 ---
 
@@ -518,7 +517,6 @@ For implementation details refer to:
 - docs/data/
 - docs/ui/
 - docs/engineering/
-- docs/adr/
 
 ---
 

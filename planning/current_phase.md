@@ -22,6 +22,8 @@ LPG Agency Management Platform
 
 **2026-12-03 update:** the dashboard gets a calm glass and grain look (the owner chose the Subtle strength, quieter still in dark mode): new background images, nearly solid cards, frosted drawers, one brand blue in both themes: [`planning/features/73-glass-grain-look/`](./features/73-glass-grain-look/STATUS.md), ADR-081. Built and checked; not yet committed, merged or deployed. Dashboard only; no backend change.
 
+**2026-12-03 update:** a new agency now starts with every module on except AI Command Center, Scales and Cylinder Units, and the Platform Console's "All modules" switch leaves those three alone: [`planning/features/74-new-agency-default-modules/`](./features/74-new-agency-default-modules/STATUS.md), ADR-077 addendum. Built and checked; not yet committed, merged or deployed. No migration.
+
 **2026-11-27 sign-in keys:** the repository holds no sign-in keys. Each
 environment generates its own with `backend/scripts/generate_jwt_keys.py`.
 
@@ -186,7 +188,7 @@ Confirmed by the product owner on 2026-08-09. Recorded as ADR-012 … ADR-026.
 
 | # | Was | Resolved |
 |---|---|---|
-| D1 | .NET vs Python backend | Python/FastAPI — ADR-012; .NET preserved under `superseded/` |
+| D1 | .NET vs Python backend | Python/FastAPI — ADR-012; .NET documents removed 2026-12-03 (git history, commit `9a46a307`) |
 | D2 | Angular 20 vs 22; Nx unconfirmed | Angular 22 + Nx at `frontend/` — ADR-018 |
 | D3 | Three conflicting state-management positions | Ordered Signals-first rule set — ADR-019 |
 | D4 | AG Grid vs Material/PrimeNG | AG Grid Community default (Enterprise optional) behind an abstraction; PrimeNG adopted as primary component library — ADR-020, amended by ADR-028 (2026-08-09) |

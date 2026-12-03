@@ -24,7 +24,11 @@ from lpg.api.v1.dependencies.platform import PLATFORM_AUDIT_TENANT_ID
 from lpg.application.common.errors import ConflictError, ValidationError
 from lpg.application.common.tenant import RequestTenantContext
 from lpg.application.identity.staff_user import InviteStaffUserUseCase
-from lpg.application.license.module_access import SetModulesCommand, SetModulesUseCase
+from lpg.application.license.module_access import (
+    SetModulesCommand,
+    SetModulesUseCase,
+    SwitchOnNewAgencyModulesUseCase,
+)
 from lpg.application.tenant.manage_lifecycle import (
     CloseTenantCommand,
     CloseTenantUseCase,
@@ -40,6 +44,7 @@ from lpg.application.tenant.update_agency import (
     UpdateAgencyDetailsCommand,
     UpdateAgencyDetailsUseCase,
 )
+from lpg.domain.license.modules import MODULE_KEYS, MODULES_ON_FOR_NEW_AGENCY
 from lpg.infrastructure.identity.token_hasher import Sha256TokenHasher
 from lpg.infrastructure.persistence.database import Database
 from lpg.infrastructure.persistence.repositories.identity import (
@@ -166,6 +171,7 @@ async def _provision(
             SqlAlchemyIdentityUserRepository(database),
             _invite_for,
             _abort_for(database),
+            lambda tenant_id: _switch_on_new_agency_modules(database, tenant_id),
         ).execute(command)
 
 
@@ -396,6 +402,26 @@ class TestAgencyModules:
             await _set_modules(database, agency, {"scales": False, "customers": False})
 
         assert await _enabled_modules(database, agency) == before
+
+    async def test_a_new_agency_gets_every_module_but_the_extras(self, database: Database) -> None:
+        agency = (await _provision(database, _command())).tenant.id
+        # The test database switches every module on for a new tenant, so start
+        # this one from nothing to see what the setup itself writes.
+        await _set_modules(database, agency, dict.fromkeys(MODULE_KEYS, False))
+
+        await _switch_on_new_agency_modules(database, agency)
+
+        enabled = await _enabled_modules(database, agency)
+        assert enabled == frozenset(MODULES_ON_FOR_NEW_AGENCY)
+        assert {"ai_command_center", "scales", "cylinder_units"}.isdisjoint(enabled)
+
+
+async def _switch_on_new_agency_modules(database: Database, tenant_id: uuid.UUID) -> None:
+    async with _platform_uow(database, tenant_id) as uow:
+        await SwitchOnNewAgencyModulesUseCase(
+            SqlAlchemyTenantModuleSettingRepository(uow),  # type: ignore[arg-type]
+            uow,
+        ).execute(tenant_id)
 
 
 async def _set_modules(database: Database, tenant_id: uuid.UUID, changes: dict[str, bool]) -> None:
