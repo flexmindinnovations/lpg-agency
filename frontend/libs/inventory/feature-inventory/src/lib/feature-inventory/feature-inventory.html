@@ -286,176 +286,178 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="grnTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    } @if (!lastGrn()) {
-    <form [formGroup]="grnForm" (ngSubmit)="onSubmitGrn()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Cylinder type"
-          for="grn_cylinder_type"
-          [control]="grnForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="grn_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Quantity received"
-          for="grn_quantity"
-          [control]="grnForm.controls.quantity_received"
-          [messages]="fieldMessages.quantity_received"
-        >
-          <p-inputnumber
-            inputId="grn_quantity"
-            formControlName="quantity_received"
-            [min]="1"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Source OMC"
-          for="grn_source_omc"
-          [control]="grnForm.controls.source_omc"
-          [optional]="true"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="grn_source_omc"
-            formControlName="source_omc"
-            [options]="omcOptions"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select the OMC"
-            ariaLabel="Source OMC"
-            [showClear]="true"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Challan number"
-          for="grn_challan"
-          [control]="grnForm.controls.challan_number"
-          [optional]="true"
-        >
-          <input pInputText id="grn_challan" formControlName="challan_number" [fluid]="true" />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Invoice number"
-          for="grn_invoice"
-          [control]="grnForm.controls.invoice_number"
-          [optional]="true"
-        >
-          <input pInputText id="grn_invoice" formControlName="invoice_number" [fluid]="true" />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Truck number"
-          for="grn_truck"
-          [control]="grnForm.controls.truck_number"
-          [optional]="true"
-        >
-          <input
-            pInputText
-            id="grn_truck"
-            formControlName="truck_number"
-            placeholder="e.g. TS09AB1234"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showGrnModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="grnForm.invalid || loading()">Receive</button>
-      </div>
-    </form>
-    } @else {
-    <p-message severity="info" styleClass="grn-weighment-hint">
-      Goods receipt saved — {{ lastGrn()!.quantity_received }} cylinders. MDG 2022 cl. 1.2(iv) calls
-      for weighing a 10% random sample now; this step is optional and won't block the receipt either
-      way.
-    </p-message>
-    <form [formGroup]="weighmentForm" (ngSubmit)="onSubmitWeighmentSample()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Scale used"
-          for="wt_scale"
-          [control]="weighmentForm.controls.scale_id"
-          [messages]="fieldMessages.scale_id"
-          [hint]="
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      } @if (!lastGrn()) {
+      <form [formGroup]="grnForm" (ngSubmit)="onSubmitGrn()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Cylinder type"
+            for="grn_cylinder_type"
+            [control]="grnForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="grn_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Quantity received"
+            for="grn_quantity"
+            [control]="grnForm.controls.quantity_received"
+            [messages]="fieldMessages.quantity_received"
+          >
+            <p-inputnumber
+              inputId="grn_quantity"
+              formControlName="quantity_received"
+              [min]="1"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Source OMC"
+            for="grn_source_omc"
+            [control]="grnForm.controls.source_omc"
+            [optional]="true"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="grn_source_omc"
+              formControlName="source_omc"
+              [options]="omcOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select the OMC"
+              ariaLabel="Source OMC"
+              [showClear]="true"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Challan number"
+            for="grn_challan"
+            [control]="grnForm.controls.challan_number"
+            [optional]="true"
+          >
+            <input pInputText id="grn_challan" formControlName="challan_number" [fluid]="true" />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Invoice number"
+            for="grn_invoice"
+            [control]="grnForm.controls.invoice_number"
+            [optional]="true"
+          >
+            <input pInputText id="grn_invoice" formControlName="invoice_number" [fluid]="true" />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Truck number"
+            for="grn_truck"
+            [control]="grnForm.controls.truck_number"
+            [optional]="true"
+          >
+            <input
+              pInputText
+              id="grn_truck"
+              formControlName="truck_number"
+              placeholder="e.g. TS09AB1234"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showGrnModal.set(false)">
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="grnForm.invalid || loading()">Receive</button>
+        </div>
+      </form>
+      } @else {
+      <p-message severity="info" styleClass="grn-weighment-hint">
+        Goods receipt saved — {{ lastGrn()!.quantity_received }} cylinders. MDG 2022 cl. 1.2(iv)
+        calls for weighing a 10% random sample now; this step is optional and won't block the
+        receipt either way.
+      </p-message>
+      <form [formGroup]="weighmentForm" (ngSubmit)="onSubmitWeighmentSample()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Scale used"
+            for="wt_scale"
+            [control]="weighmentForm.controls.scale_id"
+            [messages]="fieldMessages.scale_id"
+            [hint]="
           activeScalesForWarehouse().length === 0
             ? 'No active certified scale registered at this godown yet.'
             : ''
         "
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="wt_scale"
-            formControlName="scale_id"
-            [options]="activeScalesForWarehouse()"
-            optionLabel="asset_tag"
-            optionValue="id"
-            placeholder="Select a scale"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Cylinders checked"
-          for="wt_checked"
-          [control]="weighmentForm.controls.cylinders_checked"
-          [messages]="fieldMessages.cylinders_checked"
-          hint="Suggested: 10% of the batch, random."
-        >
-          <p-inputnumber
-            inputId="wt_checked"
-            formControlName="cylinders_checked"
-            [min]="1"
-            [max]="lastGrn()!.quantity_received"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Underweight cylinders found"
-          for="wt_underweight"
-          [control]="weighmentForm.controls.underweight_cylinder_count"
-          [messages]="fieldMessages.underweight_cylinder_count"
-          hint="Any underweight cylinder in the sample is segregated and returned in the same truck."
-        >
-          <p-inputnumber
-            inputId="wt_underweight"
-            formControlName="underweight_cylinder_count"
-            [min]="0"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="skipWeighmentSample()">
-          Skip
-        </button>
-        <button
-          pButton
-          type="submit"
-          [disabled]="
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="wt_scale"
+              formControlName="scale_id"
+              [options]="activeScalesForWarehouse()"
+              optionLabel="asset_tag"
+              optionValue="id"
+              placeholder="Select a scale"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Cylinders checked"
+            for="wt_checked"
+            [control]="weighmentForm.controls.cylinders_checked"
+            [messages]="fieldMessages.cylinders_checked"
+            hint="Suggested: 10% of the batch, random."
+          >
+            <p-inputnumber
+              inputId="wt_checked"
+              formControlName="cylinders_checked"
+              [min]="1"
+              [max]="lastGrn()!.quantity_received"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Underweight cylinders found"
+            for="wt_underweight"
+            [control]="weighmentForm.controls.underweight_cylinder_count"
+            [messages]="fieldMessages.underweight_cylinder_count"
+            hint="Any underweight cylinder in the sample is segregated and returned in the same truck."
+          >
+            <p-inputnumber
+              inputId="wt_underweight"
+              formControlName="underweight_cylinder_count"
+              [min]="0"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="skipWeighmentSample()">
+            Skip
+          </button>
+          <button
+            pButton
+            type="submit"
+            [disabled]="
             weighmentForm.invalid || loading() || activeScalesForWarehouse().length === 0
           "
-        >
-          Record Sample
-        </button>
-      </div>
-    </form>
-    }
+          >
+            Record Sample
+          </button>
+        </div>
+      </form>
+      }
+    </ng-template>
   </p-drawer>
 
   <!-- Load Transfer Modal -->
@@ -468,102 +470,104 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="transferTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="transferForm" (ngSubmit)="onSubmitTransfer()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Godown"
-          for="transfer_warehouse"
-          [control]="transferForm.controls.warehouse_id"
-          [messages]="fieldMessages.warehouse_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="transfer_warehouse"
-            formControlName="warehouse_id"
-            [options]="warehouses()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Vehicle"
-          for="transfer_vehicle"
-          [control]="transferForm.controls.vehicle_id"
-          [messages]="fieldMessages.vehicle_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="transfer_vehicle"
-            formControlName="vehicle_id"
-            [options]="vehicles()"
-            optionLabel="registration_number"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Cylinder type"
-          for="transfer_cylinder_type"
-          [control]="transferForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="transfer_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Status"
-          for="transfer_status"
-          [control]="transferForm.controls.status"
-          [messages]="fieldMessages.status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="transfer_status"
-            formControlName="status"
-            [options]="statusOptions"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Quantity"
-          for="transfer_quantity"
-          [control]="transferForm.controls.quantity"
-          [messages]="fieldMessages.quantity"
-        >
-          <p-inputnumber
-            inputId="transfer_quantity"
-            formControlName="quantity"
-            [min]="1"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showTransferModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="transferForm.invalid || loading()">
-          Transfer
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form [formGroup]="transferForm" (ngSubmit)="onSubmitTransfer()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Godown"
+            for="transfer_warehouse"
+            [control]="transferForm.controls.warehouse_id"
+            [messages]="fieldMessages.warehouse_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="transfer_warehouse"
+              formControlName="warehouse_id"
+              [options]="warehouses()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Vehicle"
+            for="transfer_vehicle"
+            [control]="transferForm.controls.vehicle_id"
+            [messages]="fieldMessages.vehicle_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="transfer_vehicle"
+              formControlName="vehicle_id"
+              [options]="vehicles()"
+              optionLabel="registration_number"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Cylinder type"
+            for="transfer_cylinder_type"
+            [control]="transferForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="transfer_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Status"
+            for="transfer_status"
+            [control]="transferForm.controls.status"
+            [messages]="fieldMessages.status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="transfer_status"
+              formControlName="status"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Quantity"
+            for="transfer_quantity"
+            [control]="transferForm.controls.quantity"
+            [messages]="fieldMessages.quantity"
+          >
+            <p-inputnumber
+              inputId="transfer_quantity"
+              formControlName="quantity"
+              [min]="1"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showTransferModal.set(false)">
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="transferForm.invalid || loading()">
+            Transfer
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Delivery / Collection Modal -->
@@ -576,80 +580,82 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="deliveryCollectionTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form
-      [formGroup]="deliveryCollectionForm"
-      (ngSubmit)="onSubmitDeliveryCollection()"
-      class="dialog-form"
-    >
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Action"
-          for="dc_mode"
-          [control]="deliveryCollectionForm.controls.mode"
-          [messages]="fieldMessages.mode"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="dc_mode"
-            formControlName="mode"
-            [options]="[
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form
+        [formGroup]="deliveryCollectionForm"
+        (ngSubmit)="onSubmitDeliveryCollection()"
+        class="dialog-form"
+      >
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Action"
+            for="dc_mode"
+            [control]="deliveryCollectionForm.controls.mode"
+            [messages]="fieldMessages.mode"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="dc_mode"
+              formControlName="mode"
+              [options]="[
             { label: 'Delivery (Filled leaves the vehicle)', value: 'delivery' },
             { label: 'Collection (Empty collected onto the vehicle)', value: 'collection' }
           ]"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Cylinder type"
-          for="dc_cylinder_type"
-          [control]="deliveryCollectionForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="dc_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Quantity"
-          for="dc_quantity"
-          [control]="deliveryCollectionForm.controls.quantity"
-          [messages]="fieldMessages.quantity"
-        >
-          <p-inputnumber
-            inputId="dc_quantity"
-            formControlName="quantity"
-            [min]="1"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="showDeliveryCollectionModal.set(false)"
-        >
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="deliveryCollectionForm.invalid || loading()">
-          Save
-        </button>
-      </div>
-    </form>
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Cylinder type"
+            for="dc_cylinder_type"
+            [control]="deliveryCollectionForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="dc_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Quantity"
+            for="dc_quantity"
+            [control]="deliveryCollectionForm.controls.quantity"
+            [messages]="fieldMessages.quantity"
+          >
+            <p-inputnumber
+              inputId="dc_quantity"
+              formControlName="quantity"
+              [min]="1"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showDeliveryCollectionModal.set(false)"
+          >
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="deliveryCollectionForm.invalid || loading()">
+            Save
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Status Change Modal -->
@@ -662,91 +668,93 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="statusChangeTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="statusChangeForm" (ngSubmit)="onSubmitStatusChange()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Cylinder type"
-          for="sc_cylinder_type"
-          [control]="statusChangeForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="sc_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="From status"
-          for="sc_from_status"
-          [control]="statusChangeForm.controls.from_status"
-          [messages]="fieldMessages.from_status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="sc_from_status"
-            formControlName="from_status"
-            [options]="fromStatusOptions('status_change')"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="To status"
-          for="sc_to_status"
-          [control]="statusChangeForm.controls.to_status"
-          [messages]="fieldMessages.to_status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="sc_to_status"
-            formControlName="to_status"
-            [options]="toStatusOptions('status_change', statusChangeForm.controls.from_status.value)"
-            placeholder="No move allowed from this status"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Quantity"
-          for="sc_quantity"
-          [control]="statusChangeForm.controls.quantity"
-          [messages]="fieldMessages.quantity"
-        >
-          <p-inputnumber
-            inputId="sc_quantity"
-            formControlName="quantity"
-            [min]="1"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="showStatusChangeModal.set(false)"
-        >
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="statusChangeForm.invalid || loading()">
-          Save
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form [formGroup]="statusChangeForm" (ngSubmit)="onSubmitStatusChange()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Cylinder type"
+            for="sc_cylinder_type"
+            [control]="statusChangeForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="sc_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="From status"
+            for="sc_from_status"
+            [control]="statusChangeForm.controls.from_status"
+            [messages]="fieldMessages.from_status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="sc_from_status"
+              formControlName="from_status"
+              [options]="fromStatusOptions('status_change')"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="To status"
+            for="sc_to_status"
+            [control]="statusChangeForm.controls.to_status"
+            [messages]="fieldMessages.to_status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="sc_to_status"
+              formControlName="to_status"
+              [options]="toStatusOptions('status_change', statusChangeForm.controls.from_status.value)"
+              placeholder="No move allowed from this status"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Quantity"
+            for="sc_quantity"
+            [control]="statusChangeForm.controls.quantity"
+            [messages]="fieldMessages.quantity"
+          >
+            <p-inputnumber
+              inputId="sc_quantity"
+              formControlName="quantity"
+              [min]="1"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showStatusChangeModal.set(false)"
+          >
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="statusChangeForm.invalid || loading()">
+            Save
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Adjust Modal -->
@@ -759,98 +767,100 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="adjustTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="adjustForm" (ngSubmit)="onSubmitAdjust()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Cylinder type"
-          for="adj_cylinder_type"
-          [control]="adjustForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="adj_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="From status"
-          for="adj_from_status"
-          [control]="adjustForm.controls.from_status"
-          [messages]="fieldMessages.from_status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="adj_from_status"
-            formControlName="from_status"
-            [options]="fromStatusOptions('adjustment')"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="To status"
-          for="adj_to_status"
-          [control]="adjustForm.controls.to_status"
-          [messages]="fieldMessages.to_status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="adj_to_status"
-            formControlName="to_status"
-            [options]="toStatusOptions('adjustment', adjustForm.controls.from_status.value)"
-            placeholder="No move allowed from this status"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Quantity"
-          for="adj_quantity"
-          [control]="adjustForm.controls.quantity"
-          [messages]="fieldMessages.quantity"
-        >
-          <p-inputnumber
-            inputId="adj_quantity"
-            formControlName="quantity"
-            [min]="1"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Reason"
-          for="adj_reason"
-          [control]="adjustForm.controls.reason"
-          [messages]="fieldMessages.reason"
-        >
-          <textarea
-            pTextarea
-            id="adj_reason"
-            formControlName="reason"
-            rows="3"
-            [fluid]="true"
-          ></textarea>
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showAdjustModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="adjustForm.invalid || loading()">Save</button>
-      </div>
-    </form>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form [formGroup]="adjustForm" (ngSubmit)="onSubmitAdjust()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Cylinder type"
+            for="adj_cylinder_type"
+            [control]="adjustForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="adj_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="From status"
+            for="adj_from_status"
+            [control]="adjustForm.controls.from_status"
+            [messages]="fieldMessages.from_status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="adj_from_status"
+              formControlName="from_status"
+              [options]="fromStatusOptions('adjustment')"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="To status"
+            for="adj_to_status"
+            [control]="adjustForm.controls.to_status"
+            [messages]="fieldMessages.to_status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="adj_to_status"
+              formControlName="to_status"
+              [options]="toStatusOptions('adjustment', adjustForm.controls.from_status.value)"
+              placeholder="No move allowed from this status"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Quantity"
+            for="adj_quantity"
+            [control]="adjustForm.controls.quantity"
+            [messages]="fieldMessages.quantity"
+          >
+            <p-inputnumber
+              inputId="adj_quantity"
+              formControlName="quantity"
+              [min]="1"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Reason"
+            for="adj_reason"
+            [control]="adjustForm.controls.reason"
+            [messages]="fieldMessages.reason"
+          >
+            <textarea
+              pTextarea
+              id="adj_reason"
+              formControlName="reason"
+              rows="3"
+              [fluid]="true"
+            ></textarea>
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showAdjustModal.set(false)">
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="adjustForm.invalid || loading()">Save</button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Reconcile Modal -->
@@ -863,83 +873,95 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="reconcileTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="reconcileForm" (ngSubmit)="onSubmitReconcile()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Cylinder type"
-          for="rec_cylinder_type"
-          [control]="reconcileForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="rec_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Status"
-          for="rec_status"
-          [control]="reconcileForm.controls.status"
-          [messages]="fieldMessages.status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="rec_status"
-            formControlName="status"
-            [options]="statusOptions"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Actual (physically counted) quantity"
-          for="rec_actual_quantity"
-          [control]="reconcileForm.controls.actual_quantity"
-          [messages]="fieldMessages.actual_quantity"
-          [hint]="recordedQuantityHint()"
-        >
-          <p-inputnumber
-            inputId="rec_actual_quantity"
-            formControlName="actual_quantity"
-            [min]="0"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      @if (!lastReconciliationRecordId()) {
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showReconcileModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="reconcileForm.invalid || loading()">
-          Record Count
-        </button>
-      </div>
-      } @else {
-      <div class="reconcile-approve-hint">
-        <p-message severity="info">
-          Count recorded. Stock changes once it is approved under "Counts awaiting approval". An
-          agency admin can approve their own count; anyone else needs a second person.
-        </p-message>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showReconcileModal.set(false)">
-          Close
-        </button>
-      </div>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
       }
-    </form>
+      <form [formGroup]="reconcileForm" (ngSubmit)="onSubmitReconcile()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Cylinder type"
+            for="rec_cylinder_type"
+            [control]="reconcileForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="rec_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Status"
+            for="rec_status"
+            [control]="reconcileForm.controls.status"
+            [messages]="fieldMessages.status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="rec_status"
+              formControlName="status"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Actual (physically counted) quantity"
+            for="rec_actual_quantity"
+            [control]="reconcileForm.controls.actual_quantity"
+            [messages]="fieldMessages.actual_quantity"
+            [hint]="recordedQuantityHint()"
+          >
+            <p-inputnumber
+              inputId="rec_actual_quantity"
+              formControlName="actual_quantity"
+              [min]="0"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        @if (!lastReconciliationRecordId()) {
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showReconcileModal.set(false)"
+          >
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="reconcileForm.invalid || loading()">
+            Record Count
+          </button>
+        </div>
+        } @else {
+        <div class="reconcile-approve-hint">
+          <p-message severity="info">
+            Count recorded. Stock changes once it is approved under "Counts awaiting approval". An
+            agency admin can approve their own count; anyone else needs a second person.
+          </p-message>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showReconcileModal.set(false)"
+          >
+            Close
+          </button>
+        </div>
+        }
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Return empties to the OMC (DA-34) -->
@@ -952,107 +974,114 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="omcReturnTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="omcReturnForm" (ngSubmit)="onSubmitOmcReturn()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="OMC"
-          for="ret_omc"
-          [control]="omcReturnForm.controls.destination_omc"
-          [messages]="fieldMessages.destination_omc"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="ret_omc"
-            formControlName="destination_omc"
-            [options]="omcOptions"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select the OMC"
-            ariaLabel="OMC"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Cylinder type"
-          for="ret_cylinder_type"
-          [control]="omcReturnForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="ret_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="Select a cylinder type"
-            ariaLabel="Cylinder type"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Condition"
-          for="ret_status"
-          [control]="omcReturnForm.controls.status"
-          [messages]="fieldMessages.status"
-          hint="Defective cylinders go back to the bottling plant too."
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="ret_status"
-            formControlName="status"
-            [options]="omcReturnStatusOptions"
-            optionLabel="label"
-            optionValue="value"
-            ariaLabel="Condition"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Quantity"
-          for="ret_quantity"
-          [control]="omcReturnForm.controls.quantity"
-          [messages]="fieldMessages.quantity"
-        >
-          <p-inputnumber
-            inputId="ret_quantity"
-            formControlName="quantity"
-            [min]="1"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Challan number"
-          for="ret_challan"
-          [control]="omcReturnForm.controls.challan_number"
-          [optional]="true"
-        >
-          <input pInputText id="ret_challan" formControlName="challan_number" [fluid]="true" />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Truck number"
-          for="ret_truck"
-          [control]="omcReturnForm.controls.truck_number"
-          [optional]="true"
-        >
-          <input pInputText id="ret_truck" formControlName="truck_number" [fluid]="true" />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showOmcReturnModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="omcReturnForm.invalid || loading()">
-          Record return
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form [formGroup]="omcReturnForm" (ngSubmit)="onSubmitOmcReturn()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="OMC"
+            for="ret_omc"
+            [control]="omcReturnForm.controls.destination_omc"
+            [messages]="fieldMessages.destination_omc"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="ret_omc"
+              formControlName="destination_omc"
+              [options]="omcOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select the OMC"
+              ariaLabel="OMC"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Cylinder type"
+            for="ret_cylinder_type"
+            [control]="omcReturnForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="ret_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select a cylinder type"
+              ariaLabel="Cylinder type"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Condition"
+            for="ret_status"
+            [control]="omcReturnForm.controls.status"
+            [messages]="fieldMessages.status"
+            hint="Defective cylinders go back to the bottling plant too."
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="ret_status"
+              formControlName="status"
+              [options]="omcReturnStatusOptions"
+              optionLabel="label"
+              optionValue="value"
+              ariaLabel="Condition"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Quantity"
+            for="ret_quantity"
+            [control]="omcReturnForm.controls.quantity"
+            [messages]="fieldMessages.quantity"
+          >
+            <p-inputnumber
+              inputId="ret_quantity"
+              formControlName="quantity"
+              [min]="1"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Challan number"
+            for="ret_challan"
+            [control]="omcReturnForm.controls.challan_number"
+            [optional]="true"
+          >
+            <input pInputText id="ret_challan" formControlName="challan_number" [fluid]="true" />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Truck number"
+            for="ret_truck"
+            [control]="omcReturnForm.controls.truck_number"
+            [optional]="true"
+          >
+            <input pInputText id="ret_truck" formControlName="truck_number" [fluid]="true" />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showOmcReturnModal.set(false)"
+          >
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="omcReturnForm.invalid || loading()">
+            Record return
+          </button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Reject a recorded count (DA-04) -->
@@ -1064,34 +1093,36 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="rejectForm" (ngSubmit)="onSubmitReject()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <p class="empty-hint">The count is closed and stock stays as it is.</p>
-        <lpg-form-field
-          label="Reason"
-          for="reject_reason"
-          [control]="rejectForm.controls.reason"
-          [messages]="fieldMessages.reason"
-        >
-          <textarea
-            pTextarea
-            id="reject_reason"
-            formControlName="reason"
-            rows="3"
-            [fluid]="true"
-          ></textarea>
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showRejectModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="rejectForm.invalid || loading()">Reject</button>
-      </div>
-    </form>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form [formGroup]="rejectForm" (ngSubmit)="onSubmitReject()" class="dialog-form">
+        <div class="dialog-form__fields">
+          <p class="empty-hint">The count is closed and stock stays as it is.</p>
+          <lpg-form-field
+            label="Reason"
+            for="reject_reason"
+            [control]="rejectForm.controls.reason"
+            [messages]="fieldMessages.reason"
+          >
+            <textarea
+              pTextarea
+              id="reject_reason"
+              formControlName="reason"
+              rows="3"
+              [fluid]="true"
+            ></textarea>
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showRejectModal.set(false)">
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="rejectForm.invalid || loading()">Reject</button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Reorder Policy Drawer -- AI Operational Intelligence, Horizon 1
@@ -1106,102 +1137,108 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="reorderPolicyTrigger()?.nativeElement?.focus()"
   >
-    @if (drawerError(); as msg) {
-    <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
-    }
-    <form [formGroup]="reorderPolicyForm" (ngSubmit)="onSubmitReorderPolicy()" class="dialog-form">
-      <div class="dialog-form__fields">
-        <p class="page-lede">
-          Set the filled-stock level a godown x cylinder type combination should trigger a low-stock
-          alert at. Selecting an existing pair edits it in place.
-        </p>
-        <lpg-form-field
-          label="Godown"
-          for="rp_warehouse"
-          [control]="reorderPolicyForm.controls.warehouse_id"
-          [messages]="fieldMessages.warehouse_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="rp_warehouse"
-            formControlName="warehouse_id"
-            [options]="warehouses()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Cylinder type"
-          for="rp_cylinder_type"
-          [control]="reorderPolicyForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="rp_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        <lpg-form-field
-          label="Reorder point"
-          for="rp_reorder_point"
-          [control]="reorderPolicyForm.controls.reorder_point"
-          [messages]="{ required: 'Enter a reorder point.', min: 'Cannot be negative.' }"
-          hint="Alert when filled stock falls to this level or below."
-        >
-          <p-inputnumber
-            inputId="rp_reorder_point"
-            formControlName="reorder_point"
-            [min]="0"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-        <lpg-form-field
-          label="Safety stock"
-          for="rp_safety_stock"
-          [control]="reorderPolicyForm.controls.safety_stock"
-          [messages]="{ required: 'Enter a safety stock level.', min: 'Cannot be negative.' }"
-          [optional]="true"
-        >
-          <p-inputnumber
-            inputId="rp_safety_stock"
-            formControlName="safety_stock"
-            [min]="0"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
-      <div class="modal-actions">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="showReorderPolicyModal.set(false)"
-        >
-          Close
-        </button>
-        <button pButton type="submit" [disabled]="reorderPolicyForm.invalid || loading()">
-          Save
-        </button>
-      </div>
-    </form>
+    <ng-template #content>
+      @if (drawerError(); as msg) {
+      <p-message severity="error" role="alert" styleClass="drawer-error">{{ msg }}</p-message>
+      }
+      <form
+        [formGroup]="reorderPolicyForm"
+        (ngSubmit)="onSubmitReorderPolicy()"
+        class="dialog-form"
+      >
+        <div class="dialog-form__fields">
+          <p class="page-lede">
+            Set the filled-stock level a godown x cylinder type combination should trigger a
+            low-stock alert at. Selecting an existing pair edits it in place.
+          </p>
+          <lpg-form-field
+            label="Godown"
+            for="rp_warehouse"
+            [control]="reorderPolicyForm.controls.warehouse_id"
+            [messages]="fieldMessages.warehouse_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="rp_warehouse"
+              formControlName="warehouse_id"
+              [options]="warehouses()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Cylinder type"
+            for="rp_cylinder_type"
+            [control]="reorderPolicyForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="rp_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          <lpg-form-field
+            label="Reorder point"
+            for="rp_reorder_point"
+            [control]="reorderPolicyForm.controls.reorder_point"
+            [messages]="{ required: 'Enter a reorder point.', min: 'Cannot be negative.' }"
+            hint="Alert when filled stock falls to this level or below."
+          >
+            <p-inputnumber
+              inputId="rp_reorder_point"
+              formControlName="reorder_point"
+              [min]="0"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+          <lpg-form-field
+            label="Safety stock"
+            for="rp_safety_stock"
+            [control]="reorderPolicyForm.controls.safety_stock"
+            [messages]="{ required: 'Enter a safety stock level.', min: 'Cannot be negative.' }"
+            [optional]="true"
+          >
+            <p-inputnumber
+              inputId="rp_safety_stock"
+              formControlName="safety_stock"
+              [min]="0"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
+        <div class="modal-actions">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="showReorderPolicyModal.set(false)"
+          >
+            Close
+          </button>
+          <button pButton type="submit" [disabled]="reorderPolicyForm.invalid || loading()">
+            Save
+          </button>
+        </div>
+      </form>
 
-    @if (reorderPolicies().length > 0) {
-    <lpg-section-card heading="Current Policies">
-      <lpg-data-grid
-        style="min-block-size: 220px"
-        [rows]="reorderPolicies()"
-        [columns]="reorderPolicyColumns"
-        ariaLabel="Reorder policies"
-      />
-    </lpg-section-card>
-    }
+      @if (reorderPolicies().length > 0) {
+      <lpg-section-card heading="Current Policies">
+        <lpg-data-grid
+          style="min-block-size: 220px"
+          [rows]="reorderPolicies()"
+          [columns]="reorderPolicyColumns"
+          ariaLabel="Reorder policies"
+        />
+      </lpg-section-card>
+      }
+    </ng-template>
   </p-drawer>
 </div>

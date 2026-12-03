@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injectable,
   afterNextRender,
   effect,
   inject,
@@ -34,6 +35,33 @@ echarts.use([
   MarkLineComponent,
   SVGRenderer,
 ]);
+
+/**
+ * Draws one chart per task. Creating a chart measures its text and lays it
+ * out; the dashboard home drew all of its charts in one task, which blocked
+ * the page for several hundred milliseconds on a slow device. One per task
+ * lets the browser paint and answer input between them.
+ */
+@Injectable({ providedIn: 'root' })
+export class ChartDrawQueue {
+  private readonly pending: (() => unknown)[] = [];
+  private scheduled = false;
+
+  add(draw: () => unknown): void {
+    this.pending.push(draw);
+    this.schedule();
+  }
+
+  private schedule(): void {
+    if (this.scheduled) return;
+    this.scheduled = true;
+    setTimeout(() => {
+      this.scheduled = false;
+      this.pending.shift()?.();
+      if (this.pending.length > 0) this.schedule();
+    });
+  }
+}
 
 /**
  * Thin wrapper around one ECharts instance. The caller builds the option
@@ -77,33 +105,14 @@ export class ChartComponent {
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly destroyRef = inject(DestroyRef);
   private readonly entrances = inject(ChartEntranceRegistry);
+  private readonly drawQueue = inject(ChartDrawQueue);
   private chart: echarts.ECharts | null = null;
   private signature = '';
 
   constructor() {
-    afterNextRender(() => {
-      const element = this.host().nativeElement;
-      const chart = echarts.init(element, undefined, { renderer: 'svg' });
-      this.chart = chart;
-      const option = this.option();
-      const key = this.key();
-      const entrance = key === null || this.entrances.claim(key);
-      this.signature = signatureOf(option);
-      // A chart that has been shown before appears already drawn; whatever
-      // changes after that still animates.
-      chart.setOption(entrance ? option : { ...option, animation: false });
-      chart.on('click', (event) => {
-        if (typeof event.dataIndex === 'number') this.markClick.emit(event.dataIndex);
-      });
-
-      const resize = new ResizeObserver(() => chart.resize());
-      resize.observe(element);
-      this.destroyRef.onDestroy(() => {
-        resize.disconnect();
-        chart.dispose();
-        this.chart = null;
-      });
-    });
+    let destroyed = false;
+    this.destroyRef.onDestroy(() => (destroyed = true));
+    afterNextRender(() => this.drawQueue.add(() => destroyed || this.draw()));
 
     effect(() => {
       const option = this.option();
@@ -112,6 +121,36 @@ export class ChartComponent {
       if (!this.chart || signature === this.signature) return;
       this.signature = signature;
       this.chart.setOption(option);
+    });
+  }
+
+  private draw(): void {
+    const element = this.host().nativeElement;
+    const chart = echarts.init(element, undefined, { renderer: 'svg' });
+    this.chart = chart;
+    const option = this.option();
+    const key = this.key();
+    const entrance = key === null || this.entrances.claim(key);
+    this.signature = signatureOf(option);
+    // A chart that has been shown before appears already drawn; whatever
+    // changes after that still animates.
+    chart.setOption(entrance ? option : { ...option, animation: false });
+    chart.on('click', (event) => {
+      if (typeof event.dataIndex === 'number') this.markClick.emit(event.dataIndex);
+    });
+
+    // A resize redraws the whole chart. The observer also reports the size
+    // the chart was just drawn at, which needs no redraw.
+    const resize = new ResizeObserver(() => {
+      if (element.clientWidth !== chart.getWidth() || element.clientHeight !== chart.getHeight()) {
+        chart.resize();
+      }
+    });
+    resize.observe(element);
+    this.destroyRef.onDestroy(() => {
+      resize.disconnect();
+      chart.dispose();
+      this.chart = null;
     });
   }
 }

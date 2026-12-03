@@ -59,182 +59,184 @@
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     (onHide)="registerTrigger()?.nativeElement?.focus()"
   >
-    <form
-      id="registerCylinderUnitForm"
-      [formGroup]="registerForm"
-      (ngSubmit)="onSubmitRegister()"
-      class="dialog-form"
-    >
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Cylinder type"
-          for="cylinder_type_id"
-          [control]="registerForm.controls.cylinder_type_id"
-          [messages]="fieldMessages.cylinder_type_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="cylinder_type_id"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            appendTo="body"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
+    <ng-template #content>
+      <form
+        id="registerCylinderUnitForm"
+        [formGroup]="registerForm"
+        (ngSubmit)="onSubmitRegister()"
+        class="dialog-form"
+      >
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Cylinder type"
+            for="cylinder_type_id"
+            [control]="registerForm.controls.cylinder_type_id"
+            [messages]="fieldMessages.cylinder_type_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="cylinder_type_id"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              appendTo="body"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
 
-        <lpg-form-field
-          label="Serial number"
-          for="serial_number"
-          [control]="registerForm.controls.serial_number"
-          [messages]="fieldMessages.serial_number"
-        >
-          <input
-            pInputText
-            id="serial_number"
-            formControlName="serial_number"
-            placeholder="e.g. CYL-000123"
-            [fluid]="true"
-          />
-        </lpg-form-field>
+          <lpg-form-field
+            label="Serial number"
+            for="serial_number"
+            [control]="registerForm.controls.serial_number"
+            [messages]="fieldMessages.serial_number"
+          >
+            <input
+              pInputText
+              id="serial_number"
+              formControlName="serial_number"
+              placeholder="e.g. CYL-000123"
+              [fluid]="true"
+            />
+          </lpg-form-field>
 
-        <lpg-form-field
-          label="QR / Barcode (optional)"
-          for="qr_code"
-          hint="Leave blank to auto-generate standard format CYL-{serial}"
-        >
-          <input
-            pInputText
-            id="qr_code"
-            formControlName="qr_code"
-            placeholder="e.g. CYL-000123"
-            [fluid]="true"
-          />
-        </lpg-form-field>
+          <lpg-form-field
+            label="QR / Barcode (optional)"
+            for="qr_code"
+            hint="Leave blank to auto-generate standard format CYL-{serial}"
+          >
+            <input
+              pInputText
+              id="qr_code"
+              formControlName="qr_code"
+              placeholder="e.g. CYL-000123"
+              [fluid]="true"
+            />
+          </lpg-form-field>
 
-        <lpg-form-field
-          label="Initial condition"
-          for="condition_status"
-          [control]="registerForm.controls.condition_status"
-          [messages]="fieldMessages.condition_status"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="condition_status"
-            formControlName="condition_status"
-            [options]="conditionStatusOptions"
-            optionLabel="label"
-            optionValue="value"
-            appendTo="body"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
+          <lpg-form-field
+            label="Initial condition"
+            for="condition_status"
+            [control]="registerForm.controls.condition_status"
+            [messages]="fieldMessages.condition_status"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="condition_status"
+              formControlName="condition_status"
+              [options]="conditionStatusOptions"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
 
-        <lpg-form-field
-          label="Custody type"
-          for="custody_type"
-          [control]="registerForm.controls.custody_type"
-          [messages]="fieldMessages.custody_type"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="custody_type"
-            formControlName="custody_type"
-            [options]="custodyTypeOptions()"
-            optionLabel="label"
-            optionValue="value"
-            appendTo="body"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
+          <lpg-form-field
+            label="Custody type"
+            for="custody_type"
+            [control]="registerForm.controls.custody_type"
+            [messages]="fieldMessages.custody_type"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="custody_type"
+              formControlName="custody_type"
+              [options]="custodyTypeOptions()"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
 
-        @if (registerForm.controls.custody_type.value === 'warehouse') {
-        <lpg-form-field label="Godown" for="custody_ref_id">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="custody_ref_id"
-            formControlName="custody_ref_id"
-            [options]="warehouseOptions()"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select Godown"
-            appendTo="body"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        } @else if (registerForm.controls.custody_type.value === 'vehicle') {
-        <lpg-form-field label="Vehicle" for="custody_ref_id">
-          <p-select
-            [resetFilterOnHide]="true"
-            inputId="custody_ref_id"
-            formControlName="custody_ref_id"
-            [options]="vehicleOptions()"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select Vehicle"
-            [filter]="true"
-            filterBy="label"
-            appendTo="body"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        } @else if (registerForm.controls.custody_type.value === 'customer') {
-        <lpg-form-field label="Customer" for="custody_ref_id">
-          <p-select
-            [resetFilterOnHide]="true"
-            inputId="custody_ref_id"
-            formControlName="custody_ref_id"
-            [options]="customerOptions()"
-            optionLabel="label"
-            optionValue="value"
-            placeholder="Select Customer"
-            [filter]="true"
-            filterBy="label"
-            appendTo="body"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-        } @else if (registerForm.controls.custody_type.value === 'bottling_plant') {
-        <p-message severity="info" [closable]="false" styleClass="w-full">
-          Cylinders dispatched to the bottling plant leave agency possession. No reference ID is
-          needed.
-        </p-message>
-        }
+          @if (registerForm.controls.custody_type.value === 'warehouse') {
+          <lpg-form-field label="Godown" for="custody_ref_id">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="custody_ref_id"
+              formControlName="custody_ref_id"
+              [options]="warehouseOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Godown"
+              appendTo="body"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          } @else if (registerForm.controls.custody_type.value === 'vehicle') {
+          <lpg-form-field label="Vehicle" for="custody_ref_id">
+            <p-select
+              [resetFilterOnHide]="true"
+              inputId="custody_ref_id"
+              formControlName="custody_ref_id"
+              [options]="vehicleOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Vehicle"
+              [filter]="true"
+              filterBy="label"
+              appendTo="body"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          } @else if (registerForm.controls.custody_type.value === 'customer') {
+          <lpg-form-field label="Customer" for="custody_ref_id">
+            <p-select
+              [resetFilterOnHide]="true"
+              inputId="custody_ref_id"
+              formControlName="custody_ref_id"
+              [options]="customerOptions()"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Customer"
+              [filter]="true"
+              filterBy="label"
+              appendTo="body"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+          } @else if (registerForm.controls.custody_type.value === 'bottling_plant') {
+          <p-message severity="info" [closable]="false" styleClass="w-full">
+            Cylinders dispatched to the bottling plant leave agency possession. No reference ID is
+            needed.
+          </p-message>
+          }
 
-        <lpg-form-field label="Manufacture date (optional)" for="manufacture_date">
-          <p-datepicker
-            inputId="manufacture_date"
-            formControlName="manufacture_date"
-            [showIcon]="true"
-            iconDisplay="input"
-            appendTo="body"
-            [fluid]="true"
-          ></p-datepicker>
-        </lpg-form-field>
+          <lpg-form-field label="Manufacture date (optional)" for="manufacture_date">
+            <p-datepicker
+              inputId="manufacture_date"
+              formControlName="manufacture_date"
+              [showIcon]="true"
+              iconDisplay="input"
+              appendTo="body"
+              [fluid]="true"
+            ></p-datepicker>
+          </lpg-form-field>
 
-        <lpg-form-field label="Owner OMC (optional)" for="owner_omc">
-          <input
-            pInputText
-            id="owner_omc"
-            formControlName="owner_omc"
-            placeholder="e.g. HPCL"
-            [fluid]="true"
-          />
-        </lpg-form-field>
-      </div>
+          <lpg-form-field label="Owner OMC (optional)" for="owner_omc">
+            <input
+              pInputText
+              id="owner_omc"
+              formControlName="owner_omc"
+              placeholder="e.g. HPCL"
+              [fluid]="true"
+            />
+          </lpg-form-field>
+        </div>
 
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="showRegisterModal.set(false)">
-          Cancel
-        </button>
-        <button pButton type="submit" [disabled]="loading()">Register</button>
-      </div>
-    </form>
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="showRegisterModal.set(false)">
+            Cancel
+          </button>
+          <button pButton type="submit" [disabled]="loading()">Register</button>
+        </div>
+      </form>
+    </ng-template>
   </p-drawer>
 
   <!-- Cylinder Unit Details Drawer -->
@@ -249,166 +251,168 @@
     styleClass="w-full"
     [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
   >
-    @if (selectedUnit(); as unit) {
-    <div class="detail-view">
-      <div class="detail-view__fields">
-        <lpg-section-card heading="Details">
-          <lpg-detail-list>
-            <div class="detail-item">
-              <span class="detail-label">Serial</span>
-              <span class="detail-value">{{ unit.serial_number }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">QR / Barcode</span>
-              <span class="detail-value font-mono">{{ unit.qr_code }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Type</span>
-              <span class="detail-value"
-                >{{ cylinderTypeNameById().get(unit.cylinder_type_id) ?? unit.cylinder_type_id
-                }}</span
-              >
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Condition</span>
-              <p-tag
-                [value]="toSentenceCase(unit.condition_status)"
-                [severity]="conditionSeverity(unit.condition_status)"
-              />
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Custody</span>
-              <span class="detail-value"
-                >{{ formatCustodyDisplay(unit.custody_type, unit.custody_ref_id) }}</span
-              >
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">Statutory Test</span>
-              <span class="detail-value">
-                @if (unit.test_due_date) { Due {{ formatReportDate(unit.test_due_date) }} @if
-                (unit.is_due_for_test) {
-                <p-tag value="OVERDUE" severity="danger" />
-                } } @else { Never tested }
-              </span>
-            </div>
-            @if (unit.owner_omc) {
-            <div class="detail-item">
-              <span class="detail-label">Owner OMC</span>
-              <span class="detail-value">{{ unit.owner_omc }}</span>
-            </div>
-            } @if (unit.is_retired) {
-            <div class="detail-item">
-              <span class="detail-label">Status</span>
-              <p-tag value="RETIRED" severity="secondary" />
-            </div>
-            }
-          </lpg-detail-list>
-        </lpg-section-card>
-      </div>
+    <ng-template #content>
+      @if (selectedUnit(); as unit) {
+      <div class="detail-view">
+        <div class="detail-view__fields">
+          <lpg-section-card heading="Details">
+            <lpg-detail-list>
+              <div class="detail-item">
+                <span class="detail-label">Serial</span>
+                <span class="detail-value">{{ unit.serial_number }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">QR / Barcode</span>
+                <span class="detail-value font-mono">{{ unit.qr_code }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Type</span>
+                <span class="detail-value"
+                  >{{ cylinderTypeNameById().get(unit.cylinder_type_id) ?? unit.cylinder_type_id
+                  }}</span
+                >
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Condition</span>
+                <p-tag
+                  [value]="toSentenceCase(unit.condition_status)"
+                  [severity]="conditionSeverity(unit.condition_status)"
+                />
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Custody</span>
+                <span class="detail-value"
+                  >{{ formatCustodyDisplay(unit.custody_type, unit.custody_ref_id) }}</span
+                >
+              </div>
+              <div class="detail-item">
+                <span class="detail-label">Statutory Test</span>
+                <span class="detail-value">
+                  @if (unit.test_due_date) { Due {{ formatReportDate(unit.test_due_date) }} @if
+                  (unit.is_due_for_test) {
+                  <p-tag value="OVERDUE" severity="danger" />
+                  } } @else { Never tested }
+                </span>
+              </div>
+              @if (unit.owner_omc) {
+              <div class="detail-item">
+                <span class="detail-label">Owner OMC</span>
+                <span class="detail-value">{{ unit.owner_omc }}</span>
+              </div>
+              } @if (unit.is_retired) {
+              <div class="detail-item">
+                <span class="detail-label">Status</span>
+                <p-tag value="RETIRED" severity="secondary" />
+              </div>
+              }
+            </lpg-detail-list>
+          </lpg-section-card>
+        </div>
 
-      @if (!unit.is_retired) { @if (activeAction() === 'receive') {
-      <form [formGroup]="receiveForm" (ngSubmit)="saveReceive()" class="dialog-form">
-        <div class="dialog-form__fields">
-          <p class="page-lede">
-            Charges this cylinder into fillable stock. Blocked with a 409 if the statutory retest is
-            due (Rule 26, Gas Cylinders Rules 2016).
-          </p>
-          <lpg-form-field
-            label="Receiving warehouse"
-            for="receive_warehouse_id"
-            [control]="receiveForm.controls.warehouse_id"
+        @if (!unit.is_retired) { @if (activeAction() === 'receive') {
+        <form [formGroup]="receiveForm" (ngSubmit)="saveReceive()" class="dialog-form">
+          <div class="dialog-form__fields">
+            <p class="page-lede">
+              Charges this cylinder into fillable stock. Blocked with a 409 if the statutory retest
+              is due (Rule 26, Gas Cylinders Rules 2016).
+            </p>
+            <lpg-form-field
+              label="Receiving warehouse"
+              for="receive_warehouse_id"
+              [control]="receiveForm.controls.warehouse_id"
+            >
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="receive_warehouse_id"
+                formControlName="warehouse_id"
+                [options]="warehouses()"
+                optionLabel="name"
+                optionValue="id"
+                appendTo="body"
+                [fluid]="true"
+              ></p-select>
+            </lpg-form-field>
+          </div>
+          <div class="modal-actions">
+            <button pButton type="button" severity="secondary" (click)="cancelAction()">
+              Cancel
+            </button>
+            <button pButton type="submit" [disabled]="saving()">Receive</button>
+          </div>
+        </form>
+        } @else {
+        <div class="modal-actions modal-actions--wrap">
+          <button pButton type="button" severity="secondary" (click)="closeDetails()">Close</button>
+          <button
+            *lpgHasPermission="'cylinder_units:manage'"
+            pButton
+            type="button"
+            severity="secondary"
+            [disabled]="printingLabel()"
+            (click)="printLabel(unit.id)"
           >
-            <p-select
-              [filter]="true"
-              [resetFilterOnHide]="true"
-              inputId="receive_warehouse_id"
-              formControlName="warehouse_id"
-              [options]="warehouses()"
-              optionLabel="name"
-              optionValue="id"
-              appendTo="body"
-              [fluid]="true"
-            ></p-select>
-          </lpg-form-field>
-        </div>
-        <div class="modal-actions">
-          <button pButton type="button" severity="secondary" (click)="cancelAction()">
-            Cancel
+            <i [class]="printingLabel() ? 'pi pi-spin pi-spinner' : 'pi pi-print'"></i>
+            <span>Print Label</span>
           </button>
-          <button pButton type="submit" [disabled]="saving()">Receive</button>
+          <button
+            *lpgHasPermission="'cylinder_units:manage'"
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="openRecordTest()"
+          >
+            Record Test
+          </button>
+          <button
+            *lpgHasPermission="'cylinder_units:manage'"
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="openMoveCustody()"
+          >
+            Move Custody
+          </button>
+          @if (allowedNextConditions().length > 0) {
+          <button
+            *lpgHasPermission="'cylinder_units:manage'"
+            pButton
+            type="button"
+            severity="secondary"
+            (click)="openChangeCondition()"
+          >
+            Change Condition
+          </button>
+          } @if (unit.condition_status === 'empty') {
+          <button
+            *lpgHasPermission="'cylinder_units:manage'"
+            pButton
+            type="button"
+            (click)="startAction('receive')"
+          >
+            <i class="pi pi-check"></i>
+            <span>Receive</span>
+          </button>
+          }
+          <button
+            *lpgHasPermission="'cylinder_units:manage'"
+            pButton
+            type="button"
+            severity="danger"
+            [disabled]="saving()"
+            (click)="retire()"
+          >
+            Retire
+          </button>
         </div>
-      </form>
-      } @else {
-      <div class="modal-actions modal-actions--wrap">
-        <button pButton type="button" severity="secondary" (click)="closeDetails()">Close</button>
-        <button
-          *lpgHasPermission="'cylinder_units:manage'"
-          pButton
-          type="button"
-          severity="secondary"
-          [disabled]="printingLabel()"
-          (click)="printLabel(unit.id)"
-        >
-          <i [class]="printingLabel() ? 'pi pi-spin pi-spinner' : 'pi pi-print'"></i>
-          <span>Print Label</span>
-        </button>
-        <button
-          *lpgHasPermission="'cylinder_units:manage'"
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="openRecordTest()"
-        >
-          Record Test
-        </button>
-        <button
-          *lpgHasPermission="'cylinder_units:manage'"
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="openMoveCustody()"
-        >
-          Move Custody
-        </button>
-        @if (allowedNextConditions().length > 0) {
-        <button
-          *lpgHasPermission="'cylinder_units:manage'"
-          pButton
-          type="button"
-          severity="secondary"
-          (click)="openChangeCondition()"
-        >
-          Change Condition
-        </button>
-        } @if (unit.condition_status === 'empty') {
-        <button
-          *lpgHasPermission="'cylinder_units:manage'"
-          pButton
-          type="button"
-          (click)="startAction('receive')"
-        >
-          <i class="pi pi-check"></i>
-          <span>Receive</span>
-        </button>
+        } } @else {
+        <div class="modal-actions">
+          <button pButton type="button" severity="secondary" (click)="closeDetails()">Close</button>
+        </div>
         }
-        <button
-          *lpgHasPermission="'cylinder_units:manage'"
-          pButton
-          type="button"
-          severity="danger"
-          [disabled]="saving()"
-          (click)="retire()"
-        >
-          Retire
-        </button>
-      </div>
-      } } @else {
-      <div class="modal-actions">
-        <button pButton type="button" severity="secondary" (click)="closeDetails()">Close</button>
       </div>
       }
-    </div>
-    }
+    </ng-template>
   </p-drawer>
 
   <!-- Quick Scan / Lookup Dialog -->

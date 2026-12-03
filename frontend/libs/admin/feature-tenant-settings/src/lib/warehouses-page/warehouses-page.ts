@@ -125,87 +125,89 @@ import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/s
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="addWarehouseForm"
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <p class="page-lede">
-              Create a new godown location and assign it to an operating branch.
-            </p>
+        <ng-template #content>
+          <form
+            id="addWarehouseForm"
+            [formGroup]="form"
+            (ngSubmit)="submit()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <p class="page-lede">
+                Create a new godown location and assign it to an operating branch.
+              </p>
 
-            <lpg-form-field
-              label="Branch"
-              for="warehouse-branch"
-              [control]="form.controls.branchId"
-              [messages]="{ required: 'Branch is required.' }"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="warehouse-branch"
-                formControlName="branchId"
-                [options]="selectableBranches()"
-                optionLabel="name"
-                optionValue="id"
-                appendTo="body"
-                [fluid]="true"
+              <lpg-form-field
+                label="Branch"
+                for="warehouse-branch"
+                [control]="form.controls.branchId"
+                [messages]="{ required: 'Branch is required.' }"
               >
-              </p-select>
-            </lpg-form-field>
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="warehouse-branch"
+                  formControlName="branchId"
+                  [options]="selectableBranches()"
+                  optionLabel="name"
+                  optionValue="id"
+                  appendTo="body"
+                  [fluid]="true"
+                >
+                </p-select>
+              </lpg-form-field>
 
-            <lpg-form-field
-              label="Name"
-              for="warehouse-name"
-              [control]="form.controls.name"
-              [messages]="{ required: 'Godown name is required.' }"
-            >
-              <input
-                pInputText
-                id="warehouse-name"
-                type="text"
-                formControlName="name"
-                placeholder="e.g. Northside Depot"
-                [fluid]="true"
-              />
-            </lpg-form-field>
+              <lpg-form-field
+                label="Name"
+                for="warehouse-name"
+                [control]="form.controls.name"
+                [messages]="{ required: 'Godown name is required.' }"
+              >
+                <input
+                  pInputText
+                  id="warehouse-name"
+                  type="text"
+                  formControlName="name"
+                  placeholder="e.g. Northside Depot"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
 
-            <lpg-form-field
-              label="Address"
-              for="warehouse-address"
-              [control]="form.controls.addressLine"
-              [messages]="{ required: 'Address is required.' }"
-            >
-              <input
-                pInputText
-                id="warehouse-address"
-                type="text"
-                formControlName="addressLine"
-                placeholder="Full street address"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-          </div>
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="createDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Save godown
-            </button>
-          </div>
-        </form>
+              <lpg-form-field
+                label="Address"
+                for="warehouse-address"
+                [control]="form.controls.addressLine"
+                [messages]="{ required: 'Address is required.' }"
+              >
+                <input
+                  pInputText
+                  id="warehouse-address"
+                  type="text"
+                  formControlName="addressLine"
+                  placeholder="Full street address"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+            </div>
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="createDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Save godown
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
     </div>
   `,

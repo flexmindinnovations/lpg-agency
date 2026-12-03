@@ -156,129 +156,132 @@ const DEVICE_CONTROL_KEY = 'device_control';
       <ng-template #header>
         <div class="font-bold text-lg">{{ selected()?.display_name ?? 'Phone' }}</div>
       </ng-template>
+      <ng-template #content>
+        @if (selected(); as device) {
+          <div class="detail-view">
+            <div class="detail-view__fields">
+              <div class="drawer__status">
+                <p-tag [value]="label(device.status)" [severity]="severity(device.status)" />
+                <span class="drawer__app">{{ appName(device.app_type) }}</span>
+              </div>
 
-      @if (selected(); as device) {
-        <div class="detail-view">
-          <div class="detail-view__fields">
-            <div class="drawer__status">
-              <p-tag [value]="label(device.status)" [severity]="severity(device.status)" />
-              <span class="drawer__app">{{ appName(device.app_type) }}</span>
-            </div>
-
-            @if (device.status === 'pending') {
-              <p class="drawer__note">
-                {{ device.last_user_name ?? 'Someone' }} signed in on this phone and is waiting for
-                you. If you do not know this phone, block it.
-              </p>
-            }
-
-            <lpg-section-card heading="Phone details">
-              <lpg-detail-list>
-                <lpg-detail-item label="Model">{{ model(device) }}</lpg-detail-item>
-                <lpg-detail-item label="Software">{{ os(device) }}</lpg-detail-item>
-                <lpg-detail-item label="App">{{ appVersion(device) }}</lpg-detail-item>
-                <lpg-detail-item label="Last signed in">{{
-                  device.last_user_name ?? '—'
-                }}</lpg-detail-item>
-                <lpg-detail-item label="First seen">{{
-                  time(device.registered_at)
-                }}</lpg-detail-item>
-                <lpg-detail-item label="Last seen">{{ time(device.last_seen_at) }}</lpg-detail-item>
-                <lpg-detail-item label="Phone reference"
-                  ><code>{{ device.device_ref }}</code></lpg-detail-item
-                >
-                @if (device.phone_ref) {
-                  <lpg-detail-item label="Hardware reference"
-                    ><code>{{ device.phone_ref }}</code></lpg-detail-item
-                  >
-                }
-              </lpg-detail-list>
-              <p class="drawer__hint">
-                References let you tell phones apart. The same hardware reference on two entries
-                means the app was reinstalled on the same phone.
-              </p>
-            </lpg-section-card>
-
-            @if (device.status !== 'removed') {
-              <lpg-section-card heading="Name and note">
-                <form class="drawer__form" (ngSubmit)="saveDetails(device)">
-                  <label for="device-name">Name</label>
-                  <input
-                    pInputText
-                    id="device-name"
-                    name="name"
-                    maxlength="60"
-                    [(ngModel)]="nameDraft"
-                    [fluid]="true"
-                    required
-                  />
-                  <label for="device-note">IMEI or serial number (optional)</label>
-                  <input
-                    pInputText
-                    id="device-note"
-                    name="note"
-                    maxlength="64"
-                    [(ngModel)]="noteDraft"
-                    [fluid]="true"
-                    autocomplete="off"
-                  />
-                  <p class="drawer__hint">
-                    Type it from the phone's box or settings. The apps cannot read it themselves, so
-                    this is a note for your records, not a check.
-                  </p>
-                  <div class="drawer__actions drawer__actions--end">
-                    <button pButton type="submit" [disabled]="busy() || !nameDraft.trim()">
-                      Save details
-                    </button>
-                  </div>
-                </form>
-              </lpg-section-card>
-            }
-
-            <!-- Collapsible, like "Technical identifiers" in the audit log. -->
-            <lpg-section-card>
-              <details class="drawer__section" open>
-                <summary class="drawer__summary">
-                  <span class="drawer__heading">History</span>
-                </summary>
-                @if (history().length === 0) {
-                  <p class="drawer__hint">Nothing recorded yet.</p>
-                } @else {
-                  <ol class="history">
-                    @for (entry of history(); track entry.id) {
-                      <li>
-                        <strong>{{ verb(entry.action) }}</strong>
-                        @if (entry.actor_name) {
-                          <span> by {{ entry.actor_name }}</span>
-                        }
-                        <span class="history__time">{{ time(entry.performed_at) }}</span>
-                      </li>
-                    }
-                  </ol>
-                }
-              </details>
-            </lpg-section-card>
-          </div>
-
-          @if (actionsFor(device).length > 0) {
-            <!-- The main action is last, like every drawer footer. -->
-            <div class="modal-actions">
-              @for (action of footerActions(device); track action) {
-                <button
-                  pButton
-                  type="button"
-                  [severity]="action === 'approve' || action === 'unblock' ? 'primary' : 'danger'"
-                  [outlined]="action === 'remove'"
-                  [disabled]="busy()"
-                  (click)="run(action, device)"
-                >
-                  {{ actionLabel(action) }}
-                </button>
+              @if (device.status === 'pending') {
+                <p class="drawer__note">
+                  {{ device.last_user_name ?? 'Someone' }} signed in on this phone and is waiting
+                  for you. If you do not know this phone, block it.
+                </p>
               }
+
+              <lpg-section-card heading="Phone details">
+                <lpg-detail-list>
+                  <lpg-detail-item label="Model">{{ model(device) }}</lpg-detail-item>
+                  <lpg-detail-item label="Software">{{ os(device) }}</lpg-detail-item>
+                  <lpg-detail-item label="App">{{ appVersion(device) }}</lpg-detail-item>
+                  <lpg-detail-item label="Last signed in">{{
+                    device.last_user_name ?? '—'
+                  }}</lpg-detail-item>
+                  <lpg-detail-item label="First seen">{{
+                    time(device.registered_at)
+                  }}</lpg-detail-item>
+                  <lpg-detail-item label="Last seen">{{
+                    time(device.last_seen_at)
+                  }}</lpg-detail-item>
+                  <lpg-detail-item label="Phone reference"
+                    ><code>{{ device.device_ref }}</code></lpg-detail-item
+                  >
+                  @if (device.phone_ref) {
+                    <lpg-detail-item label="Hardware reference"
+                      ><code>{{ device.phone_ref }}</code></lpg-detail-item
+                    >
+                  }
+                </lpg-detail-list>
+                <p class="drawer__hint">
+                  References let you tell phones apart. The same hardware reference on two entries
+                  means the app was reinstalled on the same phone.
+                </p>
+              </lpg-section-card>
+
+              @if (device.status !== 'removed') {
+                <lpg-section-card heading="Name and note">
+                  <form class="drawer__form" (ngSubmit)="saveDetails(device)">
+                    <label for="device-name">Name</label>
+                    <input
+                      pInputText
+                      id="device-name"
+                      name="name"
+                      maxlength="60"
+                      [(ngModel)]="nameDraft"
+                      [fluid]="true"
+                      required
+                    />
+                    <label for="device-note">IMEI or serial number (optional)</label>
+                    <input
+                      pInputText
+                      id="device-note"
+                      name="note"
+                      maxlength="64"
+                      [(ngModel)]="noteDraft"
+                      [fluid]="true"
+                      autocomplete="off"
+                    />
+                    <p class="drawer__hint">
+                      Type it from the phone's box or settings. The apps cannot read it themselves,
+                      so this is a note for your records, not a check.
+                    </p>
+                    <div class="drawer__actions drawer__actions--end">
+                      <button pButton type="submit" [disabled]="busy() || !nameDraft.trim()">
+                        Save details
+                      </button>
+                    </div>
+                  </form>
+                </lpg-section-card>
+              }
+
+              <!-- Collapsible, like "Technical identifiers" in the audit log. -->
+              <lpg-section-card>
+                <details class="drawer__section" open>
+                  <summary class="drawer__summary">
+                    <span class="drawer__heading">History</span>
+                  </summary>
+                  @if (history().length === 0) {
+                    <p class="drawer__hint">Nothing recorded yet.</p>
+                  } @else {
+                    <ol class="history">
+                      @for (entry of history(); track entry.id) {
+                        <li>
+                          <strong>{{ verb(entry.action) }}</strong>
+                          @if (entry.actor_name) {
+                            <span> by {{ entry.actor_name }}</span>
+                          }
+                          <span class="history__time">{{ time(entry.performed_at) }}</span>
+                        </li>
+                      }
+                    </ol>
+                  }
+                </details>
+              </lpg-section-card>
             </div>
-          }
-        </div>
-      }
+
+            @if (actionsFor(device).length > 0) {
+              <!-- The main action is last, like every drawer footer. -->
+              <div class="modal-actions">
+                @for (action of footerActions(device); track action) {
+                  <button
+                    pButton
+                    type="button"
+                    [severity]="action === 'approve' || action === 'unblock' ? 'primary' : 'danger'"
+                    [outlined]="action === 'remove'"
+                    [disabled]="busy()"
+                    (click)="run(action, device)"
+                  >
+                    {{ actionLabel(action) }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </ng-template>
     </p-drawer>
   `,
   styles: [

@@ -772,7 +772,6 @@ export class OrderDetail implements OnInit {
   protected readonly gpsCaptured = signal(false);
 
   protected readonly signatureCanvas = viewChild<ElementRef<HTMLCanvasElement>>('signatureCanvas');
-  private readonly photoInput = viewChild<ElementRef<HTMLInputElement>>('photoInput');
   private drawing = false;
   private hasSignatureStrokes = false;
 
@@ -1233,14 +1232,11 @@ export class OrderDetail implements OnInit {
     }
     this.signatureBlobRef.set(null);
     this.photoBlobRef.set(null);
-    // The drawer keeps its content, so the picker would still name the last file.
-    const photoInput = this.photoInput()?.nativeElement;
-    if (photoInput) photoInput.value = '';
     this.gpsCaptured.set(false);
     this.hasSignatureStrokes = false;
+    // The drawer builds its content each time it opens, so the photo picker
+    // and the signature pad start empty.
     this.showDeliverDrawer.set(true);
-    // The canvas isn't in the DOM until the drawer's content projects it.
-    queueMicrotask(() => this.clearSignature());
   }
 
   protected captureLocation(): void {

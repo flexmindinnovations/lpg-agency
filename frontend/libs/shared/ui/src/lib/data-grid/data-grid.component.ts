@@ -1,8 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -252,6 +256,10 @@ function escapeHtml(text: string): string {
           <span>Retry</span>
         </button>
       </lpg-empty-state>
+    } @else if (!inView()) {
+      <div class="lpg-data-grid__skeleton">
+        <lpg-skeleton variant="table" [rows]="8" [columns]="columns().length || 4" />
+      </div>
     } @else {
       <ag-grid-angular
         class="lpg-data-grid"
@@ -654,8 +662,22 @@ export class DataGridComponent<TRow = unknown> {
    */
   private gridApi: GridApi<TRow> | undefined;
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+  /**
+   * Whether the table is near the screen, so AG Grid is built. Building a
+   * grid takes a few hundred milliseconds on a slow phone, and a page with
+   * three tables built all three at once, below the fold too. A table is
+   * built when it comes within a screen's height of view, for printing, or
+   * for a CSV download. Without IntersectionObserver it is built at once.
+   */
+  protected readonly inView = signal(typeof IntersectionObserver === 'undefined');
+  /** A CSV download asked for before the grid was built. */
+  private pendingExport: string | null = null;
+
   constructor() {
     registerGridModules();
+    afterNextRender(() => this.buildWhenNearView());
     effect(() => {
       const data = this.rowData();
       this.scheduleCellRendererRefresh();
@@ -699,9 +721,35 @@ export class DataGridComponent<TRow = unknown> {
     });
   }
 
+  private buildWhenNearView(): void {
+    if (this.inView()) return;
+    const build = () => this.inView.set(true);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          build();
+        }
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(this.host.nativeElement);
+    const view = this.host.nativeElement.ownerDocument.defaultView;
+    view?.addEventListener('beforeprint', build);
+    this.destroyRef.onDestroy(() => {
+      observer.disconnect();
+      view?.removeEventListener('beforeprint', build);
+    });
+  }
+
   protected onGridReady(event: GridReadyEvent<TRow>): void {
     this.gridApi = event.api;
     this.ready.emit();
+    if (this.pendingExport !== null) {
+      const fileName = this.pendingExport;
+      this.pendingExport = null;
+      this.exportCsv(fileName);
+    }
     this.scheduleCellRendererRefresh();
     if (this.rowData().length === 0) {
       this.gridApi.showNoRowsOverlay();
@@ -737,6 +785,12 @@ export class DataGridComponent<TRow = unknown> {
    * strings). AG Grid Community's own exporter — no extra dependency.
    */
   exportCsv(fileName: string): void {
+    if (!this.gridApi && !this.inView()) {
+      // Not built yet because it is off screen: build it, then download.
+      this.pendingExport = fileName;
+      this.inView.set(true);
+      return;
+    }
     const buttonColumns = new Set(
       this.columns()
         .filter((column) => column.cellRenderer === RowActionCell)

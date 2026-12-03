@@ -59,6 +59,37 @@ const rowActionObjects = (source: Source) =>
     source.text.match(/\{(?:\s|\/\/[^\n]*\n)*icon: (?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g) ?? []
   ).filter((object) => object.includes('onAction:'));
 
+/** What sits between each `<p-drawer …>` and its `</p-drawer>`. */
+function drawerBodies(text: string): string[] {
+  const tags = /<p-drawer(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+  return [...text.matchAll(tags)]
+    .filter((tag) => !tag[0].endsWith('/>'))
+    .map((tag) => {
+      const start = tag.index + tag[0].length;
+      return text.slice(start, text.indexOf('</p-drawer>', start));
+    });
+}
+
+/** `body` without its top-level `<ng-template>` blocks whose opening tag matches `which`. */
+function withoutTemplates(body: string, which: RegExp): string {
+  let rest = body;
+  for (let open = rest.search(which); open >= 0; open = rest.search(which)) {
+    const tags = /<ng-template\b|<\/ng-template>/g;
+    tags.lastIndex = open;
+    let depth = 0;
+    let end = rest.length;
+    for (let tag = tags.exec(rest); tag; tag = tags.exec(rest)) {
+      depth += tag[0] === '</ng-template>' ? -1 : 1;
+      if (depth === 0) {
+        end = tag.index + tag[0].length;
+        break;
+      }
+    }
+    rest = rest.slice(0, open) + rest.slice(end);
+  }
+  return rest;
+}
+
 const oneLine = (code: string) => code.replace(/\s+/g, ' ').slice(0, 90);
 
 const outsideSharedUi = (found: string) => !found.startsWith('libs/shared/ui/');
@@ -189,6 +220,24 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     ).filter(outsideSharedUi);
 
     expect(ownWidth).toEqual([]);
+  });
+
+  it('builds a side drawer only when it opens', () => {
+    // Content written straight inside <p-drawer> is built with the page, even
+    // while the drawer is closed: Inventory's nine drawers cost ~3 s of
+    // blocked main thread on a slow phone. In <ng-template #content> PrimeNG
+    // builds it when the drawer opens. Headers and footers keep their own
+    // templates.
+    const OWN_TEMPLATE = /<ng-template #(header|footer|closeicon|content|headless)\b/;
+    const eager = offenders((source) =>
+      drawerBodies(source.text)
+        .map((body) => withoutTemplates(body, OWN_TEMPLATE).replace(/<!--[\s\S]*?-->/g, ''))
+        .filter((rest) => rest.trim() !== '')
+        .map(oneLine),
+    ).filter(outsideSharedUi);
+
+    expect(SOURCES.flatMap((source) => drawerBodies(source.text)).length).toBeGreaterThan(40);
+    expect(eager).toEqual([]);
   });
 
   it('does not use link text as a row button', () => {

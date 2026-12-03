@@ -55,133 +55,6 @@
       }
     </div>
   </ng-template>
-
-  @if (selectedComplaint(); as complaint) {
-  <div class="drawer-content">
-    <lpg-section-card heading="Details">
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="info-label">Complaint #</span>
-          <span class="info-value font-mono">{{ complaint.complaint_number ?? complaint.id }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Customer</span>
-          @if (hasCustomers()) {
-          <button
-            type="button"
-            class="info-value info-link"
-            (click)="openCustomerPreview(complaint.customer_id)"
-          >
-            {{ complaint.customer_name ?? customerById().get(complaint.customer_id)?.full_name ??
-            shortId(complaint.customer_id) }}
-          </button>
-          } @else {
-          <span class="info-value"
-            >{{ complaint.customer_name ?? shortId(complaint.customer_id) }}</span
-          >
-          } @if (complaint.customer_phone || complaint.consumer_number) {
-          <span class="info-sub"
-            >{{ complaint.customer_phone }}@if (complaint.consumer_number) { · {{
-            complaint.consumer_number }} }</span
-          >
-          }
-        </div>
-        <div class="info-item">
-          <span class="info-label">Category</span>
-          <span class="info-value">{{ categoryLabel(complaint.category) }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Priority</span>
-          <span class="info-value">{{ complaint.priority }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Raised On</span>
-          <span class="info-value">{{ complaint.created_at | date: 'dd/MM/yyyy, h:mm a' }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">SLA Due By</span>
-          <span class="info-value"
-            >{{ complaint.sla_due_at ? (complaint.sla_due_at | date: 'dd/MM/yyyy, h:mm a') : 'Not
-            set' }}</span
-          >
-        </div>
-        @if (complaint.order_id) {
-        <div class="info-item info-item--wide">
-          <span class="info-label">Order</span>
-          <span class="info-value font-mono"
-            >{{ complaint.order_number ?? selectedOrderNumber() ?? shortId(complaint.order_id)
-            }}</span
-          >
-        </div>
-        }
-        <div class="info-item info-item--wide">
-          <span class="info-label">Description</span>
-          <span class="info-value whitespace-pre-wrap">{{ complaint.description }}</span>
-        </div>
-      </div>
-    </lpg-section-card>
-
-    <lpg-section-card heading="Assignment History">
-      @if (complaint.assignments && complaint.assignments.length > 0) {
-      <div class="history-list">
-        @for (assignment of complaint.assignments; track assignment.id) {
-        <div class="history-item">
-          <i class="pi pi-user text-primary"></i>
-          <div class="history-content">
-            <span class="history-main">
-              Assigned to @if (canViewStaffDirectory()) {
-              <button
-                type="button"
-                class="info-link"
-                (click)="openStaffPreview(assignment.assigned_to)"
-              >
-                {{ assignment.assigned_to_name ?? staffNameById().get(assignment.assigned_to) ??
-                shortId(assignment.assigned_to) }}
-              </button>
-              } @else { {{ assignment.assigned_to_name ?? shortId(assignment.assigned_to) }} }
-            </span>
-            <span class="history-sub"
-              >{{ assignment.assigned_at | date: 'dd/MM/yyyy, h:mm a' }}</span
-            >
-          </div>
-        </div>
-        }
-      </div>
-      } @else {
-      <p class="empty-hint">Not assigned yet.</p>
-      }
-    </lpg-section-card>
-
-    <lpg-section-card heading="Resolution">
-      @if (complaint.resolution) {
-      <div class="resolution-card">
-        <div class="resolution-header">
-          <span class="font-medium">{{ complaint.resolution.outcome }}</span>
-          <span class="text-sm text-surface-500"
-            >{{ complaint.resolution.resolved_at | date: 'dd/MM/yyyy, h:mm a' }}</span
-          >
-        </div>
-        <p class="mt-2 text-sm">{{ complaint.resolution.resolution_notes }}</p>
-        <p class="mt-2 text-xs text-surface-500">
-          Resolved by: @if (canViewStaffDirectory()) {
-          <button
-            type="button"
-            class="info-link"
-            (click)="openStaffPreview(complaint.resolution.resolved_by)"
-          >
-            {{ staffNameById().get(complaint.resolution.resolved_by) ??
-            shortId(complaint.resolution.resolved_by) }}
-          </button>
-          } @else { {{ shortId(complaint.resolution.resolved_by) }} }
-        </p>
-      </div>
-      } @else {
-      <p class="empty-hint">Not resolved yet.</p>
-      }
-    </lpg-section-card>
-  </div>
-  }
-
   <ng-template #footer>
     @if (selectedComplaint(); as complaint) { @if (!isFinished(complaint)) {
     <div class="drawer-actions">
@@ -201,6 +74,135 @@
     </div>
     } }
   </ng-template>
+  <ng-template #content>
+    @if (selectedComplaint(); as complaint) {
+    <div class="drawer-content">
+      <lpg-section-card heading="Details">
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">Complaint #</span>
+            <span class="info-value font-mono"
+              >{{ complaint.complaint_number ?? complaint.id }}</span
+            >
+          </div>
+          <div class="info-item">
+            <span class="info-label">Customer</span>
+            @if (hasCustomers()) {
+            <button
+              type="button"
+              class="info-value info-link"
+              (click)="openCustomerPreview(complaint.customer_id)"
+            >
+              {{ complaint.customer_name ?? customerById().get(complaint.customer_id)?.full_name ??
+              shortId(complaint.customer_id) }}
+            </button>
+            } @else {
+            <span class="info-value"
+              >{{ complaint.customer_name ?? shortId(complaint.customer_id) }}</span
+            >
+            } @if (complaint.customer_phone || complaint.consumer_number) {
+            <span class="info-sub"
+              >{{ complaint.customer_phone }}@if (complaint.consumer_number) { · {{
+              complaint.consumer_number }} }</span
+            >
+            }
+          </div>
+          <div class="info-item">
+            <span class="info-label">Category</span>
+            <span class="info-value">{{ categoryLabel(complaint.category) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Priority</span>
+            <span class="info-value">{{ complaint.priority }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Raised On</span>
+            <span class="info-value">{{ complaint.created_at | date: 'dd/MM/yyyy, h:mm a' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">SLA Due By</span>
+            <span class="info-value"
+              >{{ complaint.sla_due_at ? (complaint.sla_due_at | date: 'dd/MM/yyyy, h:mm a') : 'Not
+              set' }}</span
+            >
+          </div>
+          @if (complaint.order_id) {
+          <div class="info-item info-item--wide">
+            <span class="info-label">Order</span>
+            <span class="info-value font-mono"
+              >{{ complaint.order_number ?? selectedOrderNumber() ?? shortId(complaint.order_id)
+              }}</span
+            >
+          </div>
+          }
+          <div class="info-item info-item--wide">
+            <span class="info-label">Description</span>
+            <span class="info-value whitespace-pre-wrap">{{ complaint.description }}</span>
+          </div>
+        </div>
+      </lpg-section-card>
+
+      <lpg-section-card heading="Assignment History">
+        @if (complaint.assignments && complaint.assignments.length > 0) {
+        <div class="history-list">
+          @for (assignment of complaint.assignments; track assignment.id) {
+          <div class="history-item">
+            <i class="pi pi-user text-primary"></i>
+            <div class="history-content">
+              <span class="history-main">
+                Assigned to @if (canViewStaffDirectory()) {
+                <button
+                  type="button"
+                  class="info-link"
+                  (click)="openStaffPreview(assignment.assigned_to)"
+                >
+                  {{ assignment.assigned_to_name ?? staffNameById().get(assignment.assigned_to) ??
+                  shortId(assignment.assigned_to) }}
+                </button>
+                } @else { {{ assignment.assigned_to_name ?? shortId(assignment.assigned_to) }} }
+              </span>
+              <span class="history-sub"
+                >{{ assignment.assigned_at | date: 'dd/MM/yyyy, h:mm a' }}</span
+              >
+            </div>
+          </div>
+          }
+        </div>
+        } @else {
+        <p class="empty-hint">Not assigned yet.</p>
+        }
+      </lpg-section-card>
+
+      <lpg-section-card heading="Resolution">
+        @if (complaint.resolution) {
+        <div class="resolution-card">
+          <div class="resolution-header">
+            <span class="font-medium">{{ complaint.resolution.outcome }}</span>
+            <span class="text-sm text-surface-500"
+              >{{ complaint.resolution.resolved_at | date: 'dd/MM/yyyy, h:mm a' }}</span
+            >
+          </div>
+          <p class="mt-2 text-sm">{{ complaint.resolution.resolution_notes }}</p>
+          <p class="mt-2 text-xs text-surface-500">
+            Resolved by: @if (canViewStaffDirectory()) {
+            <button
+              type="button"
+              class="info-link"
+              (click)="openStaffPreview(complaint.resolution.resolved_by)"
+            >
+              {{ staffNameById().get(complaint.resolution.resolved_by) ??
+              shortId(complaint.resolution.resolved_by) }}
+            </button>
+            } @else { {{ shortId(complaint.resolution.resolved_by) }} }
+          </p>
+        </div>
+        } @else {
+        <p class="empty-hint">Not resolved yet.</p>
+        }
+      </lpg-section-card>
+    </div>
+    }
+  </ng-template>
 </p-drawer>
 
 <!-- Raise Complaint Modal -->
@@ -215,112 +217,6 @@
       <h2 class="drawer-title">Raise Complaint</h2>
     </div>
   </ng-template>
-
-  <form [formGroup]="raiseForm" (ngSubmit)="submitRaise()" class="dialog-form">
-    <div class="dialog-form__fields">
-      <lpg-form-field
-        label="Customer"
-        for="complaint_customer"
-        [control]="raiseForm.controls.customer"
-        [messages]="fieldMessages.customer"
-      >
-        <lpg-search-select
-          inputId="complaint_customer"
-          formControlName="customer"
-          [search]="searchCustomers"
-          [itemLabel]="customerName"
-          [itemDetail]="customerFacts"
-          placeholder="Select a customer"
-          searchHint="Name, phone or consumer no."
-          noMatchMessage="No customers match"
-        />
-      </lpg-form-field>
-
-      @if (hasOrders()) {
-      <lpg-form-field
-        label="Order"
-        for="order_id"
-        [control]="raiseForm.controls.order_id"
-        [optional]="true"
-      >
-        <p-select
-          [filter]="true"
-          [resetFilterOnHide]="true"
-          inputId="order_id"
-          formControlName="order_id"
-          [options]="customerOrders()"
-          optionLabel="label"
-          optionValue="value"
-          [placeholder]="customerOrders().length ? 'Pick the order this is about' : 'No recent orders'"
-          [showClear]="true"
-          appendTo="body"
-          [fluid]="true"
-        />
-      </lpg-form-field>
-      }
-
-      <lpg-form-field
-        label="Category"
-        for="category"
-        [control]="raiseForm.controls.category"
-        [messages]="fieldMessages.category"
-      >
-        <p-select
-          [filter]="true"
-          [resetFilterOnHide]="true"
-          inputId="category"
-          formControlName="category"
-          [options]="categoryOptions"
-          optionLabel="label"
-          optionValue="value"
-          appendTo="body"
-          [fluid]="true"
-        />
-      </lpg-form-field>
-
-      <lpg-form-field
-        label="Priority"
-        for="priority"
-        [control]="raiseForm.controls.priority"
-        [messages]="fieldMessages.priority"
-      >
-        <p-select
-          [filter]="true"
-          [resetFilterOnHide]="true"
-          inputId="priority"
-          formControlName="priority"
-          [options]="priorityOptions"
-          optionLabel="label"
-          optionValue="value"
-          appendTo="body"
-          [fluid]="true"
-        />
-      </lpg-form-field>
-      @if (isSafetyCategory()) {
-      <p class="info-sub">
-        Gas leaks are always Critical. Tell the customer to shut the regulator, open windows and
-        avoid switches until someone arrives.
-      </p>
-      }
-
-      <lpg-form-field
-        label="Description"
-        for="description"
-        [control]="raiseForm.controls.description"
-        [messages]="fieldMessages.description"
-      >
-        <textarea
-          pTextarea
-          id="description"
-          formControlName="description"
-          rows="4"
-          placeholder="Enter complaint details..."
-          [fluid]="true"
-        ></textarea>
-      </lpg-form-field>
-    </div>
-  </form>
-
   <ng-template #footer>
     <div class="modal-actions">
       <button
@@ -342,6 +238,112 @@
       </button>
     </div>
   </ng-template>
+  <ng-template #content>
+    <form [formGroup]="raiseForm" (ngSubmit)="submitRaise()" class="dialog-form">
+      <div class="dialog-form__fields">
+        <lpg-form-field
+          label="Customer"
+          for="complaint_customer"
+          [control]="raiseForm.controls.customer"
+          [messages]="fieldMessages.customer"
+        >
+          <lpg-search-select
+            inputId="complaint_customer"
+            formControlName="customer"
+            [search]="searchCustomers"
+            [itemLabel]="customerName"
+            [itemDetail]="customerFacts"
+            placeholder="Select a customer"
+            searchHint="Name, phone or consumer no."
+            noMatchMessage="No customers match"
+          />
+        </lpg-form-field>
+
+        @if (hasOrders()) {
+        <lpg-form-field
+          label="Order"
+          for="order_id"
+          [control]="raiseForm.controls.order_id"
+          [optional]="true"
+        >
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            inputId="order_id"
+            formControlName="order_id"
+            [options]="customerOrders()"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="customerOrders().length ? 'Pick the order this is about' : 'No recent orders'"
+            [showClear]="true"
+            appendTo="body"
+            [fluid]="true"
+          />
+        </lpg-form-field>
+        }
+
+        <lpg-form-field
+          label="Category"
+          for="category"
+          [control]="raiseForm.controls.category"
+          [messages]="fieldMessages.category"
+        >
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            inputId="category"
+            formControlName="category"
+            [options]="categoryOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            [fluid]="true"
+          />
+        </lpg-form-field>
+
+        <lpg-form-field
+          label="Priority"
+          for="priority"
+          [control]="raiseForm.controls.priority"
+          [messages]="fieldMessages.priority"
+        >
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            inputId="priority"
+            formControlName="priority"
+            [options]="priorityOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            [fluid]="true"
+          />
+        </lpg-form-field>
+        @if (isSafetyCategory()) {
+        <p class="info-sub">
+          Gas leaks are always Critical. Tell the customer to shut the regulator, open windows and
+          avoid switches until someone arrives.
+        </p>
+        }
+
+        <lpg-form-field
+          label="Description"
+          for="description"
+          [control]="raiseForm.controls.description"
+          [messages]="fieldMessages.description"
+        >
+          <textarea
+            pTextarea
+            id="description"
+            formControlName="description"
+            rows="4"
+            placeholder="Enter complaint details..."
+            [fluid]="true"
+          ></textarea>
+        </lpg-form-field>
+      </div>
+    </form>
+  </ng-template>
 </p-drawer>
 
 <!-- Assign Modal -->
@@ -356,39 +358,6 @@
       <h2 class="drawer-title">Assign Complaint</h2>
     </div>
   </ng-template>
-
-  <form [formGroup]="assignForm" (ngSubmit)="submitAssign()" class="dialog-form">
-    <div class="dialog-form__fields">
-      <lpg-form-field
-        label="Assign to"
-        for="assigned_to"
-        [control]="assignForm.controls.assigned_to"
-        [messages]="fieldMessages.assigned_to"
-      >
-        <p-select
-          [resetFilterOnHide]="true"
-          inputId="assigned_to"
-          formControlName="assigned_to"
-          [options]="assignees()"
-          optionLabel="name"
-          optionValue="user_id"
-          [filter]="true"
-          filterBy="name,email,role"
-          placeholder="Pick a staff member"
-          appendTo="body"
-          [fluid]="true"
-        >
-          <ng-template let-staff #item>
-            <div>
-              <strong>{{ staff.name }}</strong>
-              <span class="info-sub"> · {{ toSentenceCase(staff.role) }}</span>
-            </div>
-          </ng-template>
-        </p-select>
-      </lpg-form-field>
-    </div>
-  </form>
-
   <ng-template #footer>
     <div class="modal-actions">
       <button
@@ -409,6 +378,39 @@
       </button>
     </div>
   </ng-template>
+  <ng-template #content>
+    <form [formGroup]="assignForm" (ngSubmit)="submitAssign()" class="dialog-form">
+      <div class="dialog-form__fields">
+        <lpg-form-field
+          label="Assign to"
+          for="assigned_to"
+          [control]="assignForm.controls.assigned_to"
+          [messages]="fieldMessages.assigned_to"
+        >
+          <p-select
+            [resetFilterOnHide]="true"
+            inputId="assigned_to"
+            formControlName="assigned_to"
+            [options]="assignees()"
+            optionLabel="name"
+            optionValue="user_id"
+            [filter]="true"
+            filterBy="name,email,role"
+            placeholder="Pick a staff member"
+            appendTo="body"
+            [fluid]="true"
+          >
+            <ng-template let-staff #item>
+              <div>
+                <strong>{{ staff.name }}</strong>
+                <span class="info-sub"> · {{ toSentenceCase(staff.role) }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+        </lpg-form-field>
+      </div>
+    </form>
+  </ng-template>
 </p-drawer>
 
 <!-- Resolve Modal -->
@@ -423,46 +425,6 @@
       <h2 class="drawer-title">Resolve Complaint</h2>
     </div>
   </ng-template>
-
-  <form [formGroup]="resolveForm" (ngSubmit)="submitResolve()" class="dialog-form">
-    <div class="dialog-form__fields">
-      <lpg-form-field
-        label="Outcome"
-        for="outcome"
-        [control]="resolveForm.controls.outcome"
-        [messages]="fieldMessages.outcome"
-      >
-        <p-select
-          [filter]="true"
-          [resetFilterOnHide]="true"
-          inputId="outcome"
-          formControlName="outcome"
-          [options]="outcomeOptions"
-          optionLabel="label"
-          optionValue="value"
-          appendTo="body"
-          [fluid]="true"
-        />
-      </lpg-form-field>
-
-      <lpg-form-field
-        label="Resolution notes"
-        for="resolution_notes"
-        [control]="resolveForm.controls.resolution_notes"
-        [messages]="fieldMessages.resolution_notes"
-      >
-        <textarea
-          pTextarea
-          id="resolution_notes"
-          formControlName="resolution_notes"
-          rows="4"
-          placeholder="Enter resolution details..."
-          [fluid]="true"
-        ></textarea>
-      </lpg-form-field>
-    </div>
-  </form>
-
   <ng-template #footer>
     <div class="modal-actions">
       <button
@@ -482,6 +444,46 @@
         @if (resolveLoading()) {<i class="pi pi-spin pi-spinner"></i> }Resolve
       </button>
     </div>
+  </ng-template>
+  <ng-template #content>
+    <form [formGroup]="resolveForm" (ngSubmit)="submitResolve()" class="dialog-form">
+      <div class="dialog-form__fields">
+        <lpg-form-field
+          label="Outcome"
+          for="outcome"
+          [control]="resolveForm.controls.outcome"
+          [messages]="fieldMessages.outcome"
+        >
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            inputId="outcome"
+            formControlName="outcome"
+            [options]="outcomeOptions"
+            optionLabel="label"
+            optionValue="value"
+            appendTo="body"
+            [fluid]="true"
+          />
+        </lpg-form-field>
+
+        <lpg-form-field
+          label="Resolution notes"
+          for="resolution_notes"
+          [control]="resolveForm.controls.resolution_notes"
+          [messages]="fieldMessages.resolution_notes"
+        >
+          <textarea
+            pTextarea
+            id="resolution_notes"
+            formControlName="resolution_notes"
+            rows="4"
+            placeholder="Enter resolution details..."
+            [fluid]="true"
+          ></textarea>
+        </lpg-form-field>
+      </div>
+    </form>
   </ng-template>
 </p-drawer>
 

@@ -265,232 +265,236 @@
   [header]="tripRoute() ? 'Load & dispatch trip' : 'New trip'"
   (onHide)="newTripTrigger()?.nativeElement?.focus()"
 >
-  <form (ngSubmit)="onSubmitTrip()" class="dialog-form">
-    <div class="dialog-form__fields">
-      @if (tripError(); as msg) {
-      <p-message severity="error">{{ msg }}</p-message>
-      }
-
-      <lpg-section-card heading="1. Driver and van">
-        @if (tripRoute(); as route) {
-        <div class="detail-grid">
-          <div class="detail-field">
-            <span class="detail-field__label">Driver</span>
-            <span>{{ driverNameById().get(route.driver_id) ?? route.driver_id }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-field__label">Vehicle</span>
-            <span>{{ vehicleNameById().get(route.vehicle_id) ?? route.vehicle_id }}</span>
-          </div>
-          <div class="detail-field">
-            <span class="detail-field__label">Date</span>
-            <span>{{ route.date | date: 'mediumDate' }}</span>
-          </div>
-        </div>
-        } @else {
-        <div class="trip-grid">
-          <p-select
-            [resetFilterOnHide]="true"
-            ariaLabel="Driver"
-            inputId="trip_driver"
-            name="trip_driver"
-            optionDisabled="disabled"
-            [options]="driverOptions()"
-            optionLabel="label"
-            optionValue="id"
-            placeholder="Select a driver"
-            [filter]="true"
-            [ngModel]="tripDriverId()"
-            (ngModelChange)="onTripDriverChange($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-          <p-select
-            [resetFilterOnHide]="true"
-            ariaLabel="Vehicle"
-            inputId="trip_vehicle"
-            name="trip_vehicle"
-            optionDisabled="disabled"
-            [options]="vehicleOptions()"
-            optionLabel="label"
-            optionValue="id"
-            placeholder="Select a vehicle"
-            [filter]="true"
-            [ngModel]="tripVehicleId()"
-            (ngModelChange)="onTripVehicleChange($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-          <p-datepicker
-            ariaLabel="Date"
-            inputId="trip_date"
-            name="trip_date"
-            iconDisplay="input"
-            [showIcon]="true"
-            [showOnFocus]="false"
-            appendTo="body"
-            [ngModel]="tripDate()"
-            (ngModelChange)="tripDate.set($event ?? tripDate())"
-            [fluid]="true"
-          />
-          @if (branches().length > 1) {
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            ariaLabel="Branch"
-            inputId="trip_branch"
-            name="trip_branch"
-            ariaLabel="Branch"
-            [options]="branches()"
-            optionLabel="name"
-            optionValue="id"
-            placeholder="Select a branch"
-            ariaLabel="Branch"
-            [ngModel]="tripBranchId()"
-            (ngModelChange)="onTripBranchChange($event)"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-          }
-        </div>
+  <ng-template #content>
+    <form (ngSubmit)="onSubmitTrip()" class="dialog-form">
+      <div class="dialog-form__fields">
+        @if (tripError(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
         }
-      </lpg-section-card>
 
-      <lpg-section-card heading="2. Orders on this trip">
-        @if (tripWaitingOrders().length > 0) {
-        <p class="empty-hint">
-          Already on this trip and going out with it: @for (order of tripWaitingOrders(); track
-          order.id) {<strong>{{ order.order_number ?? shortId(order.id) }}</strong>@if (!$last) {, }
+        <lpg-section-card heading="1. Driver and van">
+          @if (tripRoute(); as route) {
+          <div class="detail-grid">
+            <div class="detail-field">
+              <span class="detail-field__label">Driver</span>
+              <span>{{ driverNameById().get(route.driver_id) ?? route.driver_id }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Vehicle</span>
+              <span>{{ vehicleNameById().get(route.vehicle_id) ?? route.vehicle_id }}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-field__label">Date</span>
+              <span>{{ route.date | date: 'mediumDate' }}</span>
+            </div>
+          </div>
+          } @else {
+          <div class="trip-grid">
+            <p-select
+              [resetFilterOnHide]="true"
+              ariaLabel="Driver"
+              inputId="trip_driver"
+              name="trip_driver"
+              optionDisabled="disabled"
+              [options]="driverOptions()"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Select a driver"
+              [filter]="true"
+              [ngModel]="tripDriverId()"
+              (ngModelChange)="onTripDriverChange($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+            <p-select
+              [resetFilterOnHide]="true"
+              ariaLabel="Vehicle"
+              inputId="trip_vehicle"
+              name="trip_vehicle"
+              optionDisabled="disabled"
+              [options]="vehicleOptions()"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Select a vehicle"
+              [filter]="true"
+              [ngModel]="tripVehicleId()"
+              (ngModelChange)="onTripVehicleChange($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+            <p-datepicker
+              ariaLabel="Date"
+              inputId="trip_date"
+              name="trip_date"
+              iconDisplay="input"
+              [showIcon]="true"
+              [showOnFocus]="false"
+              appendTo="body"
+              [ngModel]="tripDate()"
+              (ngModelChange)="tripDate.set($event ?? tripDate())"
+              [fluid]="true"
+            />
+            @if (branches().length > 1) {
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              ariaLabel="Branch"
+              inputId="trip_branch"
+              name="trip_branch"
+              ariaLabel="Branch"
+              [options]="branches()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select a branch"
+              ariaLabel="Branch"
+              [ngModel]="tripBranchId()"
+              (ngModelChange)="onTripBranchChange($event)"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+            }
+          </div>
           }
-        </p>
-        }
-        <div class="trip-orders">
-          @if (tripCandidateOrders().length > 0) {
-          <div class="trip-order trip-order--all">
-            <p-checkbox
-              [binary]="true"
-              inputId="trip_all"
-              name="trip_all"
-              [ngModel]="tripOrderIds().size === tripCandidateOrders().length"
-              (ngModelChange)="toggleAllTripOrders($event)"
-            />
-            <label for="trip_all">Select all ({{ tripCandidateOrders().length }})</label>
-          </div>
-          } @for (order of tripCandidateOrders(); track order.id) {
-          <div class="trip-order">
-            <p-checkbox
-              [binary]="true"
-              [inputId]="'trip_order_' + order.id"
-              [name]="'trip_order_' + order.id"
-              [ngModel]="isTripOrderPicked(order.id)"
-              (ngModelChange)="toggleTripOrder(order.id, $event)"
-            />
-            <label class="trip-order__info" [for]="'trip_order_' + order.id">
-              <span class="trip-order__number">{{ order.order_number ?? shortId(order.id) }}</span>
-              <span class="trip-order__addr">{{ order.delivery_address.address_line }}</span>
-            </label>
-            <span class="trip-order__qty">{{ orderCylinders(order) }}</span>
-          </div>
-          } @empty {
-          <p class="empty-hint trip-orders__empty">
-            @if (tripBranchId()) { No confirmed orders for this branch are waiting for a trip. }
-            @else { Choose a branch to see its orders. }
+        </lpg-section-card>
+
+        <lpg-section-card heading="2. Orders on this trip">
+          @if (tripWaitingOrders().length > 0) {
+          <p class="empty-hint">
+            Already on this trip and going out with it: @for (order of tripWaitingOrders(); track
+            order.id) {<strong>{{ order.order_number ?? shortId(order.id) }}</strong>@if (!$last) {,
+            } }
           </p>
           }
-        </div>
-      </lpg-section-card>
+          <div class="trip-orders">
+            @if (tripCandidateOrders().length > 0) {
+            <div class="trip-order trip-order--all">
+              <p-checkbox
+                [binary]="true"
+                inputId="trip_all"
+                name="trip_all"
+                [ngModel]="tripOrderIds().size === tripCandidateOrders().length"
+                (ngModelChange)="toggleAllTripOrders($event)"
+              />
+              <label for="trip_all">Select all ({{ tripCandidateOrders().length }})</label>
+            </div>
+            } @for (order of tripCandidateOrders(); track order.id) {
+            <div class="trip-order">
+              <p-checkbox
+                [binary]="true"
+                [inputId]="'trip_order_' + order.id"
+                [name]="'trip_order_' + order.id"
+                [ngModel]="isTripOrderPicked(order.id)"
+                (ngModelChange)="toggleTripOrder(order.id, $event)"
+              />
+              <label class="trip-order__info" [for]="'trip_order_' + order.id">
+                <span class="trip-order__number"
+                  >{{ order.order_number ?? shortId(order.id) }}</span
+                >
+                <span class="trip-order__addr">{{ order.delivery_address.address_line }}</span>
+              </label>
+              <span class="trip-order__qty">{{ orderCylinders(order) }}</span>
+            </div>
+            } @empty {
+            <p class="empty-hint trip-orders__empty">
+              @if (tripBranchId()) { No confirmed orders for this branch are waiting for a trip. }
+              @else { Choose a branch to see its orders. }
+            </p>
+            }
+          </div>
+        </lpg-section-card>
 
-      <lpg-section-card heading="3. Load the van">
-        <p-select
-          [filter]="true"
-          [resetFilterOnHide]="true"
-          ariaLabel="Load from godown"
-          inputId="trip_warehouse"
-          name="trip_warehouse"
-          [options]="tripWarehouseOptions()"
-          optionLabel="name"
-          optionValue="id"
-          placeholder="Select a godown"
-          ariaLabel="Load from godown"
-          [ngModel]="tripWarehouseId()"
-          (ngModelChange)="onTripWarehouseChange($event)"
-          [fluid]="true"
-          [appendTo]="'body'"
-        />
-        <div class="load-sheet-wrap">
-          <table class="load-sheet">
-            <thead>
-              <tr>
-                <th scope="col">Cylinder</th>
-                <th scope="col">For orders</th>
-                @if (hasInventory()) {
-                <th scope="col">Already on van</th>
-                }
-                <th scope="col">Spare</th>
-                <th scope="col">To load</th>
-                @if (hasInventory()) {
-                <th scope="col">In godown</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of loadSheet(); track row.id) {
-              <tr [class.load-sheet__row--short]="row.short">
-                <th scope="row">{{ row.name }}</th>
-                <td>{{ row.forOrders }}</td>
-                @if (hasInventory()) {
-                <td>{{ row.onVan }}</td>
-                }
-                <td>
-                  <p-inputnumber
-                    [inputId]="'trip_spare_' + row.id"
-                    [name]="'trip_spare_' + row.id"
-                    [ariaLabel]="'Spare ' + row.name"
-                    [min]="0"
-                    inputStyleClass="load-sheet__spare"
-                    [ngModel]="row.spare"
-                    (ngModelChange)="setTripSpare(row.id, $event)"
-                  />
-                </td>
-                <td><strong>{{ row.toLoad }}</strong></td>
-                @if (hasInventory()) {
-                <td>
-                  {{ row.inGodown ?? '—' }} @if (row.short) {
-                  <span class="load-sheet__short"
-                    >Short by {{ row.toLoad - (row.inGodown ?? 0) }}</span
-                  >
+        <lpg-section-card heading="3. Load the van">
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            ariaLabel="Load from godown"
+            inputId="trip_warehouse"
+            name="trip_warehouse"
+            [options]="tripWarehouseOptions()"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Select a godown"
+            ariaLabel="Load from godown"
+            [ngModel]="tripWarehouseId()"
+            (ngModelChange)="onTripWarehouseChange($event)"
+            [fluid]="true"
+            [appendTo]="'body'"
+          />
+          <div class="load-sheet-wrap">
+            <table class="load-sheet">
+              <thead>
+                <tr>
+                  <th scope="col">Cylinder</th>
+                  <th scope="col">For orders</th>
+                  @if (hasInventory()) {
+                  <th scope="col">Already on van</th>
                   }
-                </td>
+                  <th scope="col">Spare</th>
+                  <th scope="col">To load</th>
+                  @if (hasInventory()) {
+                  <th scope="col">In godown</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of loadSheet(); track row.id) {
+                <tr [class.load-sheet__row--short]="row.short">
+                  <th scope="row">{{ row.name }}</th>
+                  <td>{{ row.forOrders }}</td>
+                  @if (hasInventory()) {
+                  <td>{{ row.onVan }}</td>
+                  }
+                  <td>
+                    <p-inputnumber
+                      [inputId]="'trip_spare_' + row.id"
+                      [name]="'trip_spare_' + row.id"
+                      [ariaLabel]="'Spare ' + row.name"
+                      [min]="0"
+                      inputStyleClass="load-sheet__spare"
+                      [ngModel]="row.spare"
+                      (ngModelChange)="setTripSpare(row.id, $event)"
+                    />
+                  </td>
+                  <td><strong>{{ row.toLoad }}</strong></td>
+                  @if (hasInventory()) {
+                  <td>
+                    {{ row.inGodown ?? '—' }} @if (row.short) {
+                    <span class="load-sheet__short"
+                      >Short by {{ row.toLoad - (row.inGodown ?? 0) }}</span
+                    >
+                    }
+                  </td>
+                  }
+                </tr>
                 }
-              </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        @if (tripShort()) {
-        <p-message severity="error">
-          The godown doesn't have enough filled cylinders. Remove some orders or spares, or receive
-          stock first.
-        </p-message>
-        } @if (tripOverCapacity()) {
-        <p-message severity="warn">
-          {{ tripTotals().onVanAfter }} cylinders is more than this van carries ({{
-          tripVehicle()?.capacity_units }}).
-        </p-message>
-        }
-      </lpg-section-card>
-    </div>
+              </tbody>
+            </table>
+          </div>
+          @if (tripShort()) {
+          <p-message severity="error">
+            The godown doesn't have enough filled cylinders. Remove some orders or spares, or
+            receive stock first.
+          </p-message>
+          } @if (tripOverCapacity()) {
+          <p-message severity="warn">
+            {{ tripTotals().onVanAfter }} cylinders is more than this van carries ({{
+            tripVehicle()?.capacity_units }}).
+          </p-message>
+          }
+        </lpg-section-card>
+      </div>
 
-    <div class="modal-actions">
-      <button pButton type="button" severity="secondary" (click)="showTripSheet.set(false)">
-        Cancel
-      </button>
-      <button pButton type="submit" [disabled]="!canSubmitTrip()">
-        @if (loading()) {<i class="pi pi-spin pi-spinner"></i> } Load {{ tripTotals().toLoad }}
-        &amp; dispatch {{ tripOrderCount() }} order(s)
-      </button>
-    </div>
-  </form>
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="showTripSheet.set(false)">
+          Cancel
+        </button>
+        <button pButton type="submit" [disabled]="!canSubmitTrip()">
+          @if (loading()) {<i class="pi pi-spin pi-spinner"></i> } Load {{ tripTotals().toLoad }}
+          &amp; dispatch {{ tripOrderCount() }} order(s)
+        </button>
+      </div>
+    </form>
+  </ng-template>
 </p-drawer>
 
 <!-- Trip Detail Drawer -->
@@ -501,333 +505,337 @@
   styleClass="!w-full md:!w-[var(--drawer-width)]"
   header="Trip"
 >
-  @if (selectedRoute(); as route) {
-  <div class="route-detail">
-    <lpg-section-card heading="Trip details">
-      <div class="detail-grid">
-        <div class="detail-field">
-          <span class="detail-field__label">Status</span>
-          <p-tag [severity]="statusSeverity(route.status)" [value]="statusLabel(route.status)" />
+  <ng-template #content>
+    @if (selectedRoute(); as route) {
+    <div class="route-detail">
+      <lpg-section-card heading="Trip details">
+        <div class="detail-grid">
+          <div class="detail-field">
+            <span class="detail-field__label">Status</span>
+            <p-tag [severity]="statusSeverity(route.status)" [value]="statusLabel(route.status)" />
+          </div>
+          <div class="detail-field">
+            <span class="detail-field__label">Date</span>
+            <span>{{ route.date | date: 'mediumDate' }}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-field__label">Driver</span>
+            <span>{{ driverNameById().get(route.driver_id) ?? route.driver_id }}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-field__label">Vehicle</span>
+            <span>{{ vehicleNameById().get(route.vehicle_id) ?? route.vehicle_id }}</span>
+          </div>
         </div>
-        <div class="detail-field">
-          <span class="detail-field__label">Date</span>
-          <span>{{ route.date | date: 'mediumDate' }}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-field__label">Driver</span>
-          <span>{{ driverNameById().get(route.driver_id) ?? route.driver_id }}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-field__label">Vehicle</span>
-          <span>{{ vehicleNameById().get(route.vehicle_id) ?? route.vehicle_id }}</span>
-        </div>
-      </div>
-    </lpg-section-card>
+      </lpg-section-card>
 
-    @if (route.status === 'planned') {
-    <p-message severity="info">
-      This trip's van isn't loaded yet, so the driver can't start. Use Load &amp; dispatch.
-    </p-message>
-    }
-
-    <div class="detail-actions">
-      @if (canLoadAndDispatch()) {
-      <button pButton type="button" (click)="openTripSheetFor(route)">
-        <i class="pi pi-send"></i>
-        <span>Load &amp; dispatch</span>
-      </button>
-      @if (hasScales()) {
-      <button
-        *lpgHasPermission="'weighment:record'"
-        pButton
-        type="button"
-        severity="secondary"
-        [text]="true"
-        pTooltip="MDG 2022 cl. 1.4(c)(d) — 100% of cylinders on the manifest, weight-checked before dispatch."
-        (click)="openLoadOutWeighmentForm()"
-      >
-        <i class="pi pi-verified"></i>
-        <span>Log Load-Out Weighment</span>
-      </button>
-      } } @if (canAddOrders()) {
-      <button pButton type="button" severity="secondary" (click)="openTripSheetFor(route)">
-        <i class="pi pi-plus"></i>
-        <span>Add orders</span>
-      </button>
-      } @if (canCancelRoute()) {
-      <button
-        pButton
-        type="button"
-        severity="danger"
-        [text]="true"
-        [disabled]="loading()"
-        (click)="onCancelRoute()"
-      >
-        <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-times'"></i>
-        <span>Cancel trip</span>
-      </button>
-      } @if (canReconcileRoute()) {
-      <button pButton type="button" [disabled]="loading()" (click)="onReconcileRoute()">
-        <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-check-square'"></i>
-        <span>Settle trip</span>
-      </button>
-      } @if (canDeclareCashHandover()) {
-      <button
-        *lpgHasPermission="'cash_handovers:declare'"
-        pButton
-        type="button"
-        severity="secondary"
-        [disabled]="loading()"
-        (click)="openCashHandoverForm()"
-      >
-        <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-wallet'"></i>
-        <span>Declare Cash Handover</span>
-      </button>
-      }
-    </div>
-
-    @if ((route.loaded_lines ?? []).length > 0) {
-    <lpg-section-card heading="Loaded from godown">
-      <ul class="weighment-record-list">
-        @for (line of route.loaded_lines; track line.cylinder_type_id) {
-        <li>
-          <span>{{ cylinderTypeName(line.cylinder_type_id) }}</span>
-          <span>{{ line.quantity }}</span>
-        </li>
-        }
-      </ul>
-      @if (route.load_confirmed_at) {
-      <p-message severity="success" icon="pi pi-check-circle">
-        Driver checked the van at {{ route.load_confirmed_at | date: 'shortTime' }}.
-      </p-message>
-      } @else {
-      <p-message severity="info" icon="pi pi-info-circle">
-        The driver hasn't checked the van yet.
+      @if (route.status === 'planned') {
+      <p-message severity="info">
+        This trip's van isn't loaded yet, so the driver can't start. Use Load &amp; dispatch.
       </p-message>
       }
-    </lpg-section-card>
-    } @if (route.status === 'completed') {
-    <p-message severity="warn" styleClass="reconciliation-banner">
-      <div class="reconciliation-banner__content">
-        @if (!hasInventory()) {
-        <span
-          >Settling needs an approved reconciliation for this vehicle. That is done in Inventory,
-          which is switched off for this agency.</span
+
+      <div class="detail-actions">
+        @if (canLoadAndDispatch()) {
+        <button pButton type="button" (click)="openTripSheetFor(route)">
+          <i class="pi pi-send"></i>
+          <span>Load &amp; dispatch</span>
+        </button>
+        @if (hasScales()) {
+        <button
+          *lpgHasPermission="'weighment:record'"
+          pButton
+          type="button"
+          severity="secondary"
+          [text]="true"
+          pTooltip="MDG 2022 cl. 1.4(c)(d) — 100% of cylinders on the manifest, weight-checked before dispatch."
+          (click)="openLoadOutWeighmentForm()"
         >
-        } @else {
-        <span>Settling needs an approved reconciliation for this vehicle.</span>
+          <i class="pi pi-verified"></i>
+          <span>Log Load-Out Weighment</span>
+        </button>
+        } } @if (canAddOrders()) {
+        <button pButton type="button" severity="secondary" (click)="openTripSheetFor(route)">
+          <i class="pi pi-plus"></i>
+          <span>Add orders</span>
+        </button>
+        } @if (canCancelRoute()) {
         <button
           pButton
           type="button"
-          text
-          class="reconcile-inventory-link"
-          (click)="goToInventoryReconciliation()"
+          severity="danger"
+          [text]="true"
+          [disabled]="loading()"
+          (click)="onCancelRoute()"
         >
-          <span>Go to Inventory</span>
-          <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-times'"></i>
+          <span>Cancel trip</span>
+        </button>
+        } @if (canReconcileRoute()) {
+        <button pButton type="button" [disabled]="loading()" (click)="onReconcileRoute()">
+          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-check-square'"></i>
+          <span>Settle trip</span>
+        </button>
+        } @if (canDeclareCashHandover()) {
+        <button
+          *lpgHasPermission="'cash_handovers:declare'"
+          pButton
+          type="button"
+          severity="secondary"
+          [disabled]="loading()"
+          (click)="openCashHandoverForm()"
+        >
+          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-wallet'"></i>
+          <span>Declare Cash Handover</span>
         </button>
         }
       </div>
-    </p-message>
-    } @if (showLoadOutWeighmentForm()) {
-    <lpg-section-card heading="Log Load-Out Weighment">
-      <p-message severity="info">
-        MDG 2022 cl. 1.4(c)(d) — 100% of cylinders on the manifest, weight-checked before dispatch.
-        Log one record per cylinder type; this only blocks loading for agencies that have opted into
-        the weighment gate.
-      </p-message>
 
-      @if (routeWeighments().length > 0) {
-      <ul class="weighment-record-list">
-        @for (record of routeWeighments(); track record.id) {
-        <li>
-          <span>{{ cylinderTypeName(record.cylinder_type_id) }}</span>
-          <span>{{ record.cylinders_checked }}/{{ record.total_cylinders_in_batch }} checked</span>
-          <p-tag
-            [severity]="record.result === 'pass' ? 'success' : 'danger'"
-            [value]="record.result === 'pass' ? 'Pass' : 'Fail'"
-          />
-        </li>
+      @if ((route.loaded_lines ?? []).length > 0) {
+      <lpg-section-card heading="Loaded from godown">
+        <ul class="weighment-record-list">
+          @for (line of route.loaded_lines; track line.cylinder_type_id) {
+          <li>
+            <span>{{ cylinderTypeName(line.cylinder_type_id) }}</span>
+            <span>{{ line.quantity }}</span>
+          </li>
+          }
+        </ul>
+        @if (route.load_confirmed_at) {
+        <p-message severity="success" icon="pi pi-check-circle">
+          Driver checked the van at {{ route.load_confirmed_at | date: 'shortTime' }}.
+        </p-message>
+        } @else {
+        <p-message severity="info" icon="pi pi-info-circle">
+          The driver hasn't checked the van yet.
+        </p-message>
         }
-      </ul>
-      }
-
-      <form
-        [formGroup]="loadOutWeighmentForm"
-        (ngSubmit)="onSubmitLoadOutWeighment()"
-        class="dialog-form dialog-form--inline"
-      >
-        <div class="dialog-form__fields">
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            ariaLabel="Cylinder type"
-            inputId="wt_cylinder_type"
-            formControlName="cylinder_type_id"
-            [options]="cylinderTypes()"
-            optionLabel="name"
-            optionValue="id"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            ariaLabel="Scale used"
-            inputId="wt_scale"
-            formControlName="scale_id"
-            [options]="activeScaleOptions()"
-            optionLabel="label"
-            optionValue="id"
-            placeholder="Select a scale"
-            [fluid]="true"
-            [appendTo]="'body'"
-          />
-          <p-inputnumber
-            inputId="wt_total"
-            formControlName="total_cylinders"
-            [min]="1"
-            [fluid]="true"
-          />
-          <p-inputnumber
-            inputId="wt_underweight"
-            formControlName="underweight_cylinder_count"
-            [min]="0"
-            [fluid]="true"
-          />
-        </div>
-        <div class="modal-actions">
+      </lpg-section-card>
+      } @if (route.status === 'completed') {
+      <p-message severity="warn" styleClass="reconciliation-banner">
+        <div class="reconciliation-banner__content">
+          @if (!hasInventory()) {
+          <span
+            >Settling needs an approved reconciliation for this vehicle. That is done in Inventory,
+            which is switched off for this agency.</span
+          >
+          } @else {
+          <span>Settling needs an approved reconciliation for this vehicle.</span>
           <button
             pButton
             type="button"
-            severity="secondary"
-            (click)="showLoadOutWeighmentForm.set(false)"
+            text
+            class="reconcile-inventory-link"
+            (click)="goToInventoryReconciliation()"
           >
-            Close
+            <span>Go to Inventory</span>
+            <i class="pi pi-arrow-right" aria-hidden="true"></i>
           </button>
-          <button
-            pButton
-            type="submit"
-            [disabled]="
-                  loadOutWeighmentForm.invalid || loading() || activeScaleOptions().length === 0
-                "
-          >
-            Record Weighment
-          </button>
-        </div>
-      </form>
-    </lpg-section-card>
-    } @if (showCashHandoverForm()) {
-    <lpg-section-card heading="Declare Cash Handover">
-      <form
-        [formGroup]="cashHandoverForm"
-        (ngSubmit)="onSubmitCashHandover()"
-        class="dialog-form dialog-form--inline"
-      >
-        <div class="dialog-form__fields">
-          <p-inputnumber
-            inputId="cash_handover_amount"
-            formControlName="actual_amount"
-            mode="currency"
-            currency="INR"
-            locale="en-IN"
-            [min]="0"
-            [fluid]="true"
-          />
-        </div>
-
-        <div class="modal-actions">
-          <button
-            pButton
-            type="button"
-            severity="secondary"
-            (click)="showCashHandoverForm.set(false)"
-          >
-            Cancel
-          </button>
-          <button pButton type="submit" [disabled]="cashHandoverForm.invalid || loading()">
-            Declare
-          </button>
-        </div>
-      </form>
-    </lpg-section-card>
-    } @if (lastCashHandover(); as handover) {
-    <p-message
-      [severity]="handover.shortfall === '0' || handover.shortfall === '0.00' ? 'success' : 'warn'"
-    >
-      <span>
-        Handover {{ handover.handover_number ?? handover.id }}: expected ₹{{
-        handover.expected_amount }}, collected ₹{{ handover.actual_amount }} @if (handover.shortfall
-        !== '0' && handover.shortfall !== '0.00') { — shortfall of ₹{{ handover.shortfall }}. }
-        @else { — matched in full. }
-      </span>
-    </p-message>
-    }
-
-    <lpg-section-card heading="Orders" [hasHeaderActions]="true">
-      @if (canOptimizeSelectedRoute()) {
-      <button
-        headerActions
-        pButton
-        type="button"
-        severity="secondary"
-        text
-        [disabled]="loading()"
-        (click)="onOptimizeRoute()"
-        pTooltip="Reorder stops for a shorter total distance (AI-estimated)"
-        tooltipPosition="top"
-      >
-        <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
-        <span>Optimise stop order</span>
-      </button>
-      }
-
-      <div class="stops-list">
-        @for (stop of route.stops ?? []; track stop.id) {
-        <div class="stop-card">
-          <div class="stop-card__row">
-            <span class="stop-card__seq">#{{ stop.sequence_number }}</span>
-            <a
-              class="stop-card__order stop-card__order--link"
-              [routerLink]="['/orders', stop.order_id]"
-              [pTooltip]="'View details for order ' + (orderById().get(stop.order_id)?.order_number ?? shortId(stop.order_id))"
-              tooltipPosition="top"
-            >
-              <span
-                >Order {{ orderById().get(stop.order_id)?.order_number ?? shortId(stop.order_id)
-                }}</span
-              >
-            </a>
-            <p-tag
-              [severity]="statusSeverity(stop.status)"
-              [value]="stopStatusLabel(stop.status)"
-            />
-          </div>
-          @if (orderById().get(stop.order_id); as order) {
-          <span class="stop-card__failure">
-            {{ order.delivery_address.address_line }} · {{ orderCylinders(order) }}
-          </span>
-          } @if (stop.failure_reason) {
-          <span class="stop-card__failure">{{ stop.failure_reason }}</span>
-          } @if (stop.proof_of_delivery; as pod) {
-          <div class="stop-card__pod">
-            <span>POD:</span>
-            <span>{{ pod.otp_verified ? 'OTP verified' : 'OTP not verified' }}</span>
-            @if (pod.signature_url) {
-            <span>Signature captured</span>
-            } @if (pod.photo_url) {
-            <span>Photo captured</span>
-            }
-          </div>
           }
         </div>
-        } @empty {
-        <p class="empty-hint">No orders on this trip yet.</p>
+      </p-message>
+      } @if (showLoadOutWeighmentForm()) {
+      <lpg-section-card heading="Log Load-Out Weighment">
+        <p-message severity="info">
+          MDG 2022 cl. 1.4(c)(d) — 100% of cylinders on the manifest, weight-checked before
+          dispatch. Log one record per cylinder type; this only blocks loading for agencies that
+          have opted into the weighment gate.
+        </p-message>
+
+        @if (routeWeighments().length > 0) {
+        <ul class="weighment-record-list">
+          @for (record of routeWeighments(); track record.id) {
+          <li>
+            <span>{{ cylinderTypeName(record.cylinder_type_id) }}</span>
+            <span
+              >{{ record.cylinders_checked }}/{{ record.total_cylinders_in_batch }} checked</span
+            >
+            <p-tag
+              [severity]="record.result === 'pass' ? 'success' : 'danger'"
+              [value]="record.result === 'pass' ? 'Pass' : 'Fail'"
+            />
+          </li>
+          }
+        </ul>
         }
-      </div>
-    </lpg-section-card>
-  </div>
-  } @else {
-  <p class="empty-hint">Loading trip…</p>
-  }
+
+        <form
+          [formGroup]="loadOutWeighmentForm"
+          (ngSubmit)="onSubmitLoadOutWeighment()"
+          class="dialog-form dialog-form--inline"
+        >
+          <div class="dialog-form__fields">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              ariaLabel="Cylinder type"
+              inputId="wt_cylinder_type"
+              formControlName="cylinder_type_id"
+              [options]="cylinderTypes()"
+              optionLabel="name"
+              optionValue="id"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              ariaLabel="Scale used"
+              inputId="wt_scale"
+              formControlName="scale_id"
+              [options]="activeScaleOptions()"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Select a scale"
+              [fluid]="true"
+              [appendTo]="'body'"
+            />
+            <p-inputnumber
+              inputId="wt_total"
+              formControlName="total_cylinders"
+              [min]="1"
+              [fluid]="true"
+            />
+            <p-inputnumber
+              inputId="wt_underweight"
+              formControlName="underweight_cylinder_count"
+              [min]="0"
+              [fluid]="true"
+            />
+          </div>
+          <div class="modal-actions">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              (click)="showLoadOutWeighmentForm.set(false)"
+            >
+              Close
+            </button>
+            <button
+              pButton
+              type="submit"
+              [disabled]="
+                  loadOutWeighmentForm.invalid || loading() || activeScaleOptions().length === 0
+                "
+            >
+              Record Weighment
+            </button>
+          </div>
+        </form>
+      </lpg-section-card>
+      } @if (showCashHandoverForm()) {
+      <lpg-section-card heading="Declare Cash Handover">
+        <form
+          [formGroup]="cashHandoverForm"
+          (ngSubmit)="onSubmitCashHandover()"
+          class="dialog-form dialog-form--inline"
+        >
+          <div class="dialog-form__fields">
+            <p-inputnumber
+              inputId="cash_handover_amount"
+              formControlName="actual_amount"
+              mode="currency"
+              currency="INR"
+              locale="en-IN"
+              [min]="0"
+              [fluid]="true"
+            />
+          </div>
+
+          <div class="modal-actions">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              (click)="showCashHandoverForm.set(false)"
+            >
+              Cancel
+            </button>
+            <button pButton type="submit" [disabled]="cashHandoverForm.invalid || loading()">
+              Declare
+            </button>
+          </div>
+        </form>
+      </lpg-section-card>
+      } @if (lastCashHandover(); as handover) {
+      <p-message
+        [severity]="handover.shortfall === '0' || handover.shortfall === '0.00' ? 'success' : 'warn'"
+      >
+        <span>
+          Handover {{ handover.handover_number ?? handover.id }}: expected ₹{{
+          handover.expected_amount }}, collected ₹{{ handover.actual_amount }} @if
+          (handover.shortfall !== '0' && handover.shortfall !== '0.00') { — shortfall of ₹{{
+          handover.shortfall }}. } @else { — matched in full. }
+        </span>
+      </p-message>
+      }
+
+      <lpg-section-card heading="Orders" [hasHeaderActions]="true">
+        @if (canOptimizeSelectedRoute()) {
+        <button
+          headerActions
+          pButton
+          type="button"
+          severity="secondary"
+          text
+          [disabled]="loading()"
+          (click)="onOptimizeRoute()"
+          pTooltip="Reorder stops for a shorter total distance (AI-estimated)"
+          tooltipPosition="top"
+        >
+          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
+          <span>Optimise stop order</span>
+        </button>
+        }
+
+        <div class="stops-list">
+          @for (stop of route.stops ?? []; track stop.id) {
+          <div class="stop-card">
+            <div class="stop-card__row">
+              <span class="stop-card__seq">#{{ stop.sequence_number }}</span>
+              <a
+                class="stop-card__order stop-card__order--link"
+                [routerLink]="['/orders', stop.order_id]"
+                [pTooltip]="'View details for order ' + (orderById().get(stop.order_id)?.order_number ?? shortId(stop.order_id))"
+                tooltipPosition="top"
+              >
+                <span
+                  >Order {{ orderById().get(stop.order_id)?.order_number ?? shortId(stop.order_id)
+                  }}</span
+                >
+              </a>
+              <p-tag
+                [severity]="statusSeverity(stop.status)"
+                [value]="stopStatusLabel(stop.status)"
+              />
+            </div>
+            @if (orderById().get(stop.order_id); as order) {
+            <span class="stop-card__failure">
+              {{ order.delivery_address.address_line }} · {{ orderCylinders(order) }}
+            </span>
+            } @if (stop.failure_reason) {
+            <span class="stop-card__failure">{{ stop.failure_reason }}</span>
+            } @if (stop.proof_of_delivery; as pod) {
+            <div class="stop-card__pod">
+              <span>POD:</span>
+              <span>{{ pod.otp_verified ? 'OTP verified' : 'OTP not verified' }}</span>
+              @if (pod.signature_url) {
+              <span>Signature captured</span>
+              } @if (pod.photo_url) {
+              <span>Photo captured</span>
+              }
+            </div>
+            }
+          </div>
+          } @empty {
+          <p class="empty-hint">No orders on this trip yet.</p>
+          }
+        </div>
+      </lpg-section-card>
+    </div>
+    } @else {
+    <p class="empty-hint">Loading trip…</p>
+    }
+  </ng-template>
 </p-drawer>

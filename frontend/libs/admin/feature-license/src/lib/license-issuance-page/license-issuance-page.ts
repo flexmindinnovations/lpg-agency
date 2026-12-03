@@ -114,104 +114,106 @@ const VALIDITY_OPTIONS = [
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="issueLicenseForm"
-          [formGroup]="issueForm"
-          (ngSubmit)="issue()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <lpg-form-field
-              label="Agency"
-              for="issue-tenant-id"
-              [control]="issueForm.controls.tenantId"
-              [messages]="{ required: 'Select an agency to issue a license for.' }"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="issue-tenant-id"
-                formControlName="tenantId"
-                [options]="unlicensedAgencyOptions()"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Select an agency without a license"
-                emptyMessage="Every agency already has a license"
-                appendTo="body"
-                [fluid]="true"
-                (onChange)="onIssueTenantChange($event.value)"
+        <ng-template #content>
+          <form
+            id="issueLicenseForm"
+            [formGroup]="issueForm"
+            (ngSubmit)="issue()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <lpg-form-field
+                label="Agency"
+                for="issue-tenant-id"
+                [control]="issueForm.controls.tenantId"
+                [messages]="{ required: 'Select an agency to issue a license for.' }"
               >
-              </p-select>
-            </lpg-form-field>
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="issue-tenant-id"
+                  formControlName="tenantId"
+                  [options]="unlicensedAgencyOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  placeholder="Select an agency without a license"
+                  emptyMessage="Every agency already has a license"
+                  appendTo="body"
+                  [fluid]="true"
+                  (onChange)="onIssueTenantChange($event.value)"
+                >
+                </p-select>
+              </lpg-form-field>
 
-            @if (selectedIssueTenant(); as tenant) {
-              <div class="tenant-preview">
-                <lpg-detail-item label="Agency code">{{ tenant.slug }}</lpg-detail-item>
-                <lpg-detail-item label="Plan">{{
-                  planLabel(tenant.subscription_plan)
-                }}</lpg-detail-item>
-                <lpg-detail-item label="Primary contact">{{
-                  tenant.primary_contact_email
-                }}</lpg-detail-item>
-                <lpg-detail-item label="Country">{{ tenant.country }}</lpg-detail-item>
-              </div>
-            }
-
-            <lpg-form-field
-              label="Plan tier"
-              for="issue-plan-tier"
-              [control]="issueForm.controls.planTier"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="issue-plan-tier"
-                formControlName="planTier"
-                [options]="planTierOptions"
-                optionLabel="label"
-                optionValue="value"
-                appendTo="body"
-                [fluid]="true"
-              >
-              </p-select>
-            </lpg-form-field>
-            <lpg-form-field
-              label="Validity"
-              for="issue-validity-days"
-              [control]="issueForm.controls.validityDays"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="issue-validity-days"
-                formControlName="validityDays"
-                [options]="validityOptions"
-                optionLabel="label"
-                optionValue="value"
-                appendTo="body"
-                [fluid]="true"
-              >
-              </p-select>
-            </lpg-form-field>
-          </div>
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="issueDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
+              @if (selectedIssueTenant(); as tenant) {
+                <div class="tenant-preview">
+                  <lpg-detail-item label="Agency code">{{ tenant.slug }}</lpg-detail-item>
+                  <lpg-detail-item label="Plan">{{
+                    planLabel(tenant.subscription_plan)
+                  }}</lpg-detail-item>
+                  <lpg-detail-item label="Primary contact">{{
+                    tenant.primary_contact_email
+                  }}</lpg-detail-item>
+                  <lpg-detail-item label="Country">{{ tenant.country }}</lpg-detail-item>
+                </div>
               }
-              Issue license
-            </button>
-          </div>
-        </form>
+
+              <lpg-form-field
+                label="Plan tier"
+                for="issue-plan-tier"
+                [control]="issueForm.controls.planTier"
+              >
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="issue-plan-tier"
+                  formControlName="planTier"
+                  [options]="planTierOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  appendTo="body"
+                  [fluid]="true"
+                >
+                </p-select>
+              </lpg-form-field>
+              <lpg-form-field
+                label="Validity"
+                for="issue-validity-days"
+                [control]="issueForm.controls.validityDays"
+              >
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="issue-validity-days"
+                  formControlName="validityDays"
+                  [options]="validityOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  appendTo="body"
+                  [fluid]="true"
+                >
+                </p-select>
+              </lpg-form-field>
+            </div>
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="issueDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Issue license
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
 
       <!-- Shown-once plaintext key dialog -->
@@ -275,112 +277,162 @@ const VALIDITY_OPTIONS = [
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        @if (selectedLicense(); as license) {
-          <div class="detail-view">
-            <div class="detail-view__fields">
-              <lpg-section-card heading="Details">
-                <lpg-detail-list>
-                  <lpg-detail-item label="Agency">{{ license.tenant_name ?? '—' }}</lpg-detail-item>
-                  <lpg-detail-item label="Agency code">{{
-                    agencyCodeFor(license.tenant_id)
-                  }}</lpg-detail-item>
-                  <lpg-detail-item label="Status">{{
-                    statusLabel(license.status)
-                  }}</lpg-detail-item>
-                  <lpg-detail-item label="Plan">{{ planLabel(license.plan_tier) }}</lpg-detail-item>
-                  <lpg-detail-item label="Key">{{ license.key_prefix }}-****</lpg-detail-item>
-                  <lpg-detail-item label="Issued">{{
-                    formatDate(license.issued_at)
-                  }}</lpg-detail-item>
-                  <lpg-detail-item label="Expires">{{
-                    formatDate(license.expires_at)
-                  }}</lpg-detail-item>
-                </lpg-detail-list>
-              </lpg-section-card>
+        <ng-template #content>
+          @if (selectedLicense(); as license) {
+            <div class="detail-view">
+              <div class="detail-view__fields">
+                <lpg-section-card heading="Details">
+                  <lpg-detail-list>
+                    <lpg-detail-item label="Agency">{{
+                      license.tenant_name ?? '—'
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="Agency code">{{
+                      agencyCodeFor(license.tenant_id)
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="Status">{{
+                      statusLabel(license.status)
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="Plan">{{
+                      planLabel(license.plan_tier)
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="Key">{{ license.key_prefix }}-****</lpg-detail-item>
+                    <lpg-detail-item label="Issued">{{
+                      formatDate(license.issued_at)
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="Expires">{{
+                      formatDate(license.expires_at)
+                    }}</lpg-detail-item>
+                  </lpg-detail-list>
+                </lpg-section-card>
 
-              <lpg-section-card heading="Plan tier">
-                <form
-                  [formGroup]="planTierForm"
-                  (ngSubmit)="savePlanTier(license.tenant_id)"
-                  class="dialog-form dialog-form--inline"
-                >
-                  <div class="dialog-form__fields">
-                    <lpg-form-field
-                      label="Change plan tier"
-                      for="detail-plan-tier"
-                      [control]="planTierForm.controls.planTier"
-                    >
-                      <p-select
-                        [filter]="true"
-                        [resetFilterOnHide]="true"
-                        inputId="detail-plan-tier"
-                        formControlName="planTier"
-                        [options]="planTierOptions"
-                        optionLabel="label"
-                        optionValue="value"
-                        appendTo="body"
-                        [fluid]="true"
+                <lpg-section-card heading="Plan tier">
+                  <form
+                    [formGroup]="planTierForm"
+                    (ngSubmit)="savePlanTier(license.tenant_id)"
+                    class="dialog-form dialog-form--inline"
+                  >
+                    <div class="dialog-form__fields">
+                      <lpg-form-field
+                        label="Change plan tier"
+                        for="detail-plan-tier"
+                        [control]="planTierForm.controls.planTier"
                       >
-                      </p-select>
-                    </lpg-form-field>
-                  </div>
-                  <div class="modal-actions">
-                    <button
-                      pButton
-                      type="submit"
-                      severity="secondary"
-                      [disabled]="savingPlanTier()"
-                    >
-                      @if (savingPlanTier()) {
-                        <i class="pi pi-spin pi-spinner"></i>
-                      }
-                      Save plan tier
-                    </button>
-                  </div>
-                </form>
-              </lpg-section-card>
+                        <p-select
+                          [filter]="true"
+                          [resetFilterOnHide]="true"
+                          inputId="detail-plan-tier"
+                          formControlName="planTier"
+                          [options]="planTierOptions"
+                          optionLabel="label"
+                          optionValue="value"
+                          appendTo="body"
+                          [fluid]="true"
+                        >
+                        </p-select>
+                      </lpg-form-field>
+                    </div>
+                    <div class="modal-actions">
+                      <button
+                        pButton
+                        type="submit"
+                        severity="secondary"
+                        [disabled]="savingPlanTier()"
+                      >
+                        @if (savingPlanTier()) {
+                          <i class="pi pi-spin pi-spinner"></i>
+                        }
+                        Save plan tier
+                      </button>
+                    </div>
+                  </form>
+                </lpg-section-card>
 
-              <lpg-section-card heading="Device limit">
-                <form
-                  [formGroup]="deviceCapForm"
-                  (ngSubmit)="saveDeviceCap(license.tenant_id)"
-                  class="dialog-form dialog-form--inline"
-                >
-                  <div class="dialog-form__fields">
-                    <!-- Checkboxes, not p-multiselect: PrimeNG 22.0.0's option list reads a
+                <lpg-section-card heading="Device limit">
+                  <form
+                    [formGroup]="deviceCapForm"
+                    (ngSubmit)="saveDeviceCap(license.tenant_id)"
+                    class="dialog-form dialog-form--inline"
+                  >
+                    <div class="dialog-form__fields">
+                      <!-- Checkboxes, not p-multiselect: PrimeNG 22.0.0's option list reads a
                        template variable inside its @for track expression, so opening it
                        threw, showed no options and stopped other dropdowns opening. -->
-                    <fieldset class="app-choices">
-                      <legend class="app-choices__legend">Apps</legend>
-                      @for (option of appTypeOptions; track option.value) {
-                        <div class="app-choices__item">
-                          <p-checkbox
-                            [inputId]="'detail-app-' + option.value"
-                            [binary]="true"
-                            [ngModel]="deviceCapForm.controls.appTypes.value.includes(option.value)"
-                            [ngModelOptions]="{ standalone: true }"
-                            (onChange)="setAppSelected(option.value, $event.checked)"
-                          />
-                          <label [for]="'detail-app-' + option.value">{{ option.label }}</label>
-                        </div>
-                      }
-                      <span class="app-choices__hint"
-                        >Choose the apps this cap applies to. Limits are currently enforced for the
-                        Driver and Admin apps, when device control is on.</span
+                      <fieldset class="app-choices">
+                        <legend class="app-choices__legend">Apps</legend>
+                        @for (option of appTypeOptions; track option.value) {
+                          <div class="app-choices__item">
+                            <p-checkbox
+                              [inputId]="'detail-app-' + option.value"
+                              [binary]="true"
+                              [ngModel]="
+                                deviceCapForm.controls.appTypes.value.includes(option.value)
+                              "
+                              [ngModelOptions]="{ standalone: true }"
+                              (onChange)="setAppSelected(option.value, $event.checked)"
+                            />
+                            <label [for]="'detail-app-' + option.value">{{ option.label }}</label>
+                          </div>
+                        }
+                        <span class="app-choices__hint"
+                          >Choose the apps this cap applies to. Limits are currently enforced for
+                          the Driver and Admin apps, when device control is on.</span
+                        >
+                      </fieldset>
+                      <lpg-form-field
+                        label="Device cap"
+                        for="detail-max-devices"
+                        [control]="deviceCapForm.controls.maxDevices"
+                        hint="Blank = unlimited."
                       >
-                    </fieldset>
+                        <input
+                          pInputText
+                          id="detail-max-devices"
+                          type="number"
+                          min="0"
+                          formControlName="maxDevices"
+                          [fluid]="true"
+                        />
+                      </lpg-form-field>
+                    </div>
+                    <div class="modal-actions">
+                      <button
+                        pButton
+                        type="submit"
+                        severity="secondary"
+                        [disabled]="
+                          savingDeviceCap() || deviceCapForm.controls.appTypes.value.length === 0
+                        "
+                      >
+                        @if (savingDeviceCap()) {
+                          <i class="pi pi-spin pi-spinner"></i>
+                        }
+                        Save device cap
+                      </button>
+                    </div>
+                  </form>
+                </lpg-section-card>
+              </div>
+
+              @if (license.status === 'pending_activation') {
+                <form
+                  [formGroup]="activateForm"
+                  (ngSubmit)="activateWithKey(license.tenant_id)"
+                  class="dialog-form dialog-form--inline"
+                  novalidate
+                >
+                  <div class="dialog-form__fields">
                     <lpg-form-field
-                      label="Device cap"
-                      for="detail-max-devices"
-                      [control]="deviceCapForm.controls.maxDevices"
-                      hint="Blank = unlimited."
+                      label="Activate with key"
+                      for="detail-activation-key"
+                      hint="Paste the key that was shown when this license was issued."
+                      [control]="activateForm.controls.key"
+                      [messages]="{ required: 'Paste the license key.' }"
                     >
                       <input
                         pInputText
-                        id="detail-max-devices"
-                        type="number"
-                        min="0"
-                        formControlName="maxDevices"
+                        id="detail-activation-key"
+                        formControlName="key"
+                        autocomplete="off"
                         [fluid]="true"
                       />
                     </lpg-form-field>
@@ -388,82 +440,40 @@ const VALIDITY_OPTIONS = [
                   <div class="modal-actions">
                     <button
                       pButton
-                      type="submit"
+                      type="button"
                       severity="secondary"
-                      [disabled]="
-                        savingDeviceCap() || deviceCapForm.controls.appTypes.value.length === 0
-                      "
+                      [disabled]="replacingKey()"
+                      (click)="confirmReplaceKey(license)"
                     >
-                      @if (savingDeviceCap()) {
+                      Generate new key
+                    </button>
+                    <button pButton type="submit" severity="success" [disabled]="activating()">
+                      @if (activating()) {
                         <i class="pi pi-spin pi-spinner"></i>
                       }
-                      Save device cap
+                      Activate license
                     </button>
                   </div>
                 </form>
-              </lpg-section-card>
-            </div>
+              }
 
-            @if (license.status === 'pending_activation') {
-              <form
-                [formGroup]="activateForm"
-                (ngSubmit)="activateWithKey(license.tenant_id)"
-                class="dialog-form dialog-form--inline"
-                novalidate
-              >
-                <div class="dialog-form__fields">
-                  <lpg-form-field
-                    label="Activate with key"
-                    for="detail-activation-key"
-                    hint="Paste the key that was shown when this license was issued."
-                    [control]="activateForm.controls.key"
-                    [messages]="{ required: 'Paste the license key.' }"
-                  >
-                    <input
-                      pInputText
-                      id="detail-activation-key"
-                      formControlName="key"
-                      autocomplete="off"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                </div>
-                <div class="modal-actions">
-                  <button
-                    pButton
-                    type="button"
-                    severity="secondary"
-                    [disabled]="replacingKey()"
-                    (click)="confirmReplaceKey(license)"
-                  >
-                    Generate new key
-                  </button>
-                  <button pButton type="submit" severity="success" [disabled]="activating()">
-                    @if (activating()) {
-                      <i class="pi pi-spin pi-spinner"></i>
-                    }
-                    Activate license
-                  </button>
-                </div>
-              </form>
-            }
-
-            <div class="modal-actions">
-              <button pButton type="button" severity="secondary" (click)="closeDetails()">
-                Close
-              </button>
-              <button
-                pButton
-                type="button"
-                severity="danger"
-                [disabled]="license.status === 'revoked'"
-                (click)="confirmRevoke(license)"
-              >
-                Revoke license
-              </button>
+              <div class="modal-actions">
+                <button pButton type="button" severity="secondary" (click)="closeDetails()">
+                  Close
+                </button>
+                <button
+                  pButton
+                  type="button"
+                  severity="danger"
+                  [disabled]="license.status === 'revoked'"
+                  (click)="confirmRevoke(license)"
+                >
+                  Revoke license
+                </button>
+              </div>
             </div>
-          </div>
-        }
+          }
+        </ng-template>
       </p-drawer>
     </div>
   `,
