@@ -35,6 +35,8 @@ LPG Agency Management Platform
 **2026-11-27 sign-in keys:** the repository holds no sign-in keys. Each
 environment generates its own with `backend/scripts/generate_jwt_keys.py`.
 
+**2026-12-13 update:** route-based dispatch for commercial agencies (the admin creates routes from point A to B each morning; customers are matched to them by pincode and map position; a trip that loses its driver or van is recovered with a relief crew or rescheduled) is planned, not started: [`planning/features/82-route-based-dispatch/`](./features/82-route-based-dispatch/PLAN.md), ADR-083 (proposed). Waiting for the owner's approval.
+
 **2026-11-19 update:** the Home dashboard revamp (animated charts and an answers-first layout, built on existing data) is under way: [`planning/features/65-dashboard-revamp/`](./features/65-dashboard-revamp/STATUS.md), ADR-075, research in `docs/research/dashboard-revamp.md`.
 
 **2026-11-05 update:** device registration and access control for the Driver and Admin apps (mobile revamp plan, Epic 11, ADR-071) is being built in stacked PRs: backend device registry first, then enforcement, dashboard, mobile and a security review. Per-agency `device_control` (`off` by default) means nothing changes for an existing agency until its admin switches it on. Progress: [`planning/features/61-mobile-ui-revamp/STATUS.md`](./features/61-mobile-ui-revamp/STATUS.md).
