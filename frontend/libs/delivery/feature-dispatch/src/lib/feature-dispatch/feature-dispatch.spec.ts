@@ -71,4 +71,18 @@ describe('FeatureDispatch with modules switched off', () => {
 
     expect(http.match((r) => r.url.includes('/inventory'))).toHaveLength(0);
   });
+
+  it('counts the addresses to fix while route management is on', () => {
+    const { http } = open([]);
+
+    expect(
+      http.match((r) => r.url === `${API}/route-management/addresses-needing-location`),
+    ).toHaveLength(1);
+  });
+
+  it('asks nothing of route management while it is off', () => {
+    const { http } = open(['route_management']);
+
+    expect(http.match((r) => r.url.includes('/route-management'))).toHaveLength(0);
+  });
 });

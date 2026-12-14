@@ -37,6 +37,8 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { DatePicker } from 'primeng/datepicker';
+import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
+import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
   AuthTokenStore,
@@ -175,6 +177,8 @@ function toDateOnlyString(date: Date): string {
     HasPermissionDirective,
     DataGridComponent,
     RouterLink,
+    NewRouteDrawer,
+    AddressesToFixDrawer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feature-dispatch.html',
@@ -188,6 +192,14 @@ export class FeatureDispatch implements OnInit {
   protected readonly hasScales = computed(() => this.modules.isEnabled('scales'));
   protected readonly hasInventory = computed(() => this.modules.isEnabled('inventory'));
   private readonly hasCashHandovers = computed(() => this.modules.isEnabled('cash_handovers'));
+  // Feature 82: with route management on, staff plan routes and orders on a
+  // route's way join it by themselves; the WAITING column becomes Unrouted.
+  protected readonly hasRouteManagement = computed(() =>
+    this.modules.isEnabled('route_management'),
+  );
+  protected readonly showNewRoute = signal(false);
+  protected readonly showAddressesToFix = signal(false);
+  protected readonly addressesToFixCount = signal(0);
   private readonly deliveryService = inject(DeliveryService);
   private readonly orderService = inject(OrderService);
   private readonly branchService = inject(AdminBranchService);
@@ -248,6 +260,33 @@ export class FeatureDispatch implements OnInit {
   private readonly recentOrders = signal<OrderResponse[]>([]);
 
   protected readonly shortId = shortId;
+
+  /** The route's start and end as one line, for its card. */
+  protected routeRoad(route: RouteResponse): string | null {
+    const plan = route.plan;
+    if (!plan) return null;
+    return `${plan.start.label || 'Start'} → ${plan.end.label || 'End'}`;
+  }
+
+  protected onRouteCreated(route: RouteResponse): void {
+    this.infoMessage.set(
+      `Route ${route.plan?.number ?? ''} is planned. Orders on its way join it by themselves.`.replace(
+        '  ',
+        ' ',
+      ),
+    );
+    this.loadRoutes();
+    this.loadUnassignedOrders();
+  }
+
+  private loadAddressesToFixCount(): void {
+    if (!this.hasRouteManagement()) return;
+    // A quiet count for the button: a failure just leaves the button without one.
+    this.deliveryService.listAddressesNeedingLocation(0, 1).subscribe({
+      next: (page) => this.addressesToFixCount.set(page.total),
+      error: () => this.addressesToFixCount.set(0),
+    });
+  }
 
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -881,6 +920,7 @@ export class FeatureDispatch implements OnInit {
     this.loadDriversAndVehicles();
     this.loadRoutes();
     this.loadUnassignedOrders();
+    this.loadAddressesToFixCount();
     // The order page links here with `?trip=<id>` to show one trip.
     const tripId = this.activatedRoute.snapshot.queryParamMap.get('trip');
     if (tripId) this.openRouteDetailById(tripId);

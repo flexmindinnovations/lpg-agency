@@ -561,6 +561,14 @@ export type { GetGstr1ReportApiV1ReportingGstGstr1Get$Params as GetGstr1ReportAp
 export { getGstr1ReportApiV1ReportingGstGstr1Get as getGstr1ReportApiV1ReportingGstGstr1Get } from './fn/reporting/get-gstr-1-report-api-v-1-reporting-gst-gstr-1-get';
 export type { GetDailySalesApiV1ReportingSalesGet$Params as GetDailySalesApiV1ReportingSalesGet$Params } from './fn/reporting/get-daily-sales-api-v-1-reporting-sales-get';
 export { getDailySalesApiV1ReportingSalesGet as getDailySalesApiV1ReportingSalesGet } from './fn/reporting/get-daily-sales-api-v-1-reporting-sales-get';
+export type { AddressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet$Params as AddressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet$Params } from './fn/route-management/addresses-needing-location-api-v-1-route-management-addresses-needing-location-get';
+export { addressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet as addressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet } from './fn/route-management/addresses-needing-location-api-v-1-route-management-addresses-needing-location-get';
+export type { SearchPlacesApiV1RouteManagementPlacesGet$Params as SearchPlacesApiV1RouteManagementPlacesGet$Params } from './fn/route-management/search-places-api-v-1-route-management-places-get';
+export { searchPlacesApiV1RouteManagementPlacesGet as searchPlacesApiV1RouteManagementPlacesGet } from './fn/route-management/search-places-api-v-1-route-management-places-get';
+export type { CreateRouteApiV1RouteManagementRoutesPost$Params as CreateRouteApiV1RouteManagementRoutesPost$Params } from './fn/route-management/create-route-api-v-1-route-management-routes-post';
+export { createRouteApiV1RouteManagementRoutesPost as createRouteApiV1RouteManagementRoutesPost } from './fn/route-management/create-route-api-v-1-route-management-routes-post';
+export type { CopyRouteApiV1RouteManagementRoutesRouteIdCopyPost$Params as CopyRouteApiV1RouteManagementRoutesRouteIdCopyPost$Params } from './fn/route-management/copy-route-api-v-1-route-management-routes-route-id-copy-post';
+export { copyRouteApiV1RouteManagementRoutesRouteIdCopyPost as copyRouteApiV1RouteManagementRoutesRouteIdCopyPost } from './fn/route-management/copy-route-api-v-1-route-management-routes-route-id-copy-post';
 export type { ListRoutesApiV1RoutesGet$Params as ListRoutesApiV1RoutesGet$Params } from './fn/routes/list-routes-api-v-1-routes-get';
 export { listRoutesApiV1RoutesGet as listRoutesApiV1RoutesGet } from './fn/routes/list-routes-api-v-1-routes-get';
 export type { PlanRouteApiV1RoutesPost$Params as PlanRouteApiV1RoutesPost$Params } from './fn/routes/plan-route-api-v-1-routes-post';

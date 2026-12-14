@@ -12,7 +12,24 @@
   }
 
   <ng-template lpgPageActions>
-    <button #newTripTriggerEl pButton type="button" (click)="openNewTrip()">
+    @if (hasRouteManagement()) {
+    <button
+      *lpgHasPermission="'routes:manage'"
+      pButton
+      type="button"
+      (click)="showNewRoute.set(true)"
+    >
+      <i class="pi pi-plus"></i>
+      <span>New route</span>
+    </button>
+    }
+    <button
+      #newTripTriggerEl
+      pButton
+      type="button"
+      [severity]="hasRouteManagement() ? 'secondary' : 'primary'"
+      (click)="openNewTrip()"
+    >
       <i class="pi pi-plus"></i>
       <span>New trip</span>
     </button>
@@ -47,6 +64,19 @@
     </div>
 
     <div class="toolbar-actions">
+      @if (hasRouteManagement() && addressesToFixCount() > 0) {
+      <button
+        pButton
+        type="button"
+        size="small"
+        severity="secondary"
+        (click)="showAddressesToFix.set(true)"
+        pTooltip="Delivery addresses with no pincode or map pin"
+      >
+        <i class="pi pi-map-marker" aria-hidden="true"></i>
+        <span>{{ addressesToFixCount() }} addresses to fix</span>
+      </button>
+      }
       <!-- View mode switcher: Kanban vs Table -->
       <div class="view-mode-toggle" role="group" aria-label="View format">
         <button
@@ -105,7 +135,9 @@
         <div class="atlassian-col atlassian-col--waiting" data-status="waiting">
           <div class="atlassian-col__header">
             <div class="atlassian-col__header-main">
-              <span class="atlassian-col__title atlassian-col__title--waiting">WAITING</span>
+              <span class="atlassian-col__title atlassian-col__title--waiting"
+                >{{ hasRouteManagement() ? 'UNROUTED' : 'WAITING' }}</span
+              >
               <span class="atlassian-col__badge atlassian-col__badge--waiting"
                 >{{ unassignedOrders().length }}</span
               >
@@ -205,6 +237,21 @@
                 />
               </div>
               <div class="jira-card__body">
+                @if (route.plan; as plan) {
+                <div class="jira-card__row">
+                  <i class="pi pi-directions jira-card__icon" aria-hidden="true"></i>
+                  <span class="jira-card__text"
+                    ><strong>{{ plan.number }}</strong> · {{ routeRoad(route) }}</span
+                  >
+                </div>
+                @if (plan.cutoff_at) {
+                <div class="jira-card__row">
+                  <i class="pi pi-clock jira-card__icon" aria-hidden="true"></i>
+                  <span class="jira-card__text"
+                    >Orders close {{ plan.cutoff_at | date: 'shortTime' }}</span
+                  >
+                </div>
+                } }
                 <div class="jira-card__row">
                   <i class="pi pi-id-card jira-card__icon" aria-hidden="true"></i>
                   <span class="jira-card__text"
@@ -839,3 +886,19 @@
     }
   </ng-template>
 </p-drawer>
+
+@if (hasRouteManagement()) {
+<lpg-new-route-drawer
+  [(visible)]="showNewRoute"
+  [branches]="branches()"
+  [drivers]="driverOptions()"
+  [vehicles]="vehicleOptions()"
+  [defaultBranchId]="filterBranchId()"
+  [defaultDate]="filterDate()"
+  (created)="onRouteCreated($event)"
+/>
+<lpg-addresses-to-fix-drawer
+  [(visible)]="showAddressesToFix"
+  (counted)="addressesToFixCount.set($event)"
+/>
+}
