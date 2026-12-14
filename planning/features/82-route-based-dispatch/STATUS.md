@@ -13,3 +13,12 @@
 **2026-12-14:** The owner declined the secure key form, so the key is still not in this session and the live Autocomplete check stays open (nothing else depends on it). Started task 2: first the `Route` fields (number, start, end, via points, path, corridor, cutoff, `repeat_of`), then the pure `RouteMatcher`. Domain only; nothing is stored yet (migration is a later task).
 
 **2026-12-14:** `Route` fields done. New `domain/delivery/route_plan.py` holds `GeoPoint` and `RoutePlan` (number, start, end, via points, path, corridor 3 km default and 25 km cap, cutoff with a time zone, `repeat_of`, covered pincodes); `Route` takes an optional `plan` and `change_plan()` works only while the route is planned. Routes planned the old way have no plan, so nothing existing changes. Checked: all 1,908 backend unit tests, `ruff`, `mypy --strict`, `lint-imports` (7 kept). Not stored yet: columns come with the migration task. Next: the pure `RouteMatcher`.
+
+**2026-12-14:** `RouteMatcher` done (`domain/delivery/route_matcher.py`, 26 unit tests). Rules in order: fixed route, on the path (within the corridor; nearest wins), same pincode, otherwise none. Distance is straight-line to the path (flat map around the address, fine over a route's length), and past either end the corridor is a circle around that end. Checked: all 1,934 backend unit tests, `ruff`, `mypy --strict`, `lint-imports` (7 kept).
+
+Three readings of the plan for the owner to confirm (none is a stored rule yet, each is one line to change):
+1. **Fixed route not open that day:** the order falls through to the path and pincode rules instead of waiting unrouted. The plan says "the order goes there" but not what happens when that day has no such route.
+2. **"Nearest, then most room":** routes within 100 m of each other count as equally near, and the van with the most room wins among them. With exact distances the room rule would almost never apply.
+3. **Full van:** a route with no room left is still matched (the plan uses room only to choose between routes); stock checks happen at load time.
+
+Also: a route past its cutoff is skipped by the matcher; moving the order to the next day and telling the customer is the cutoff task. Next: the migration (route columns, via points, covered pincodes, RLS).
