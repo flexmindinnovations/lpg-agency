@@ -17,6 +17,7 @@
 **2026-12-14:** `RouteMatcher` done (`domain/delivery/route_matcher.py`, 26 unit tests). Rules in order: fixed route, on the path (within the corridor; nearest wins), same pincode, otherwise none. Distance is straight-line to the path (flat map around the address, fine over a route's length), and past either end the corridor is a circle around that end. Checked: all 1,934 backend unit tests, `ruff`, `mypy --strict`, `lint-imports` (7 kept).
 
 Three readings of the plan for the owner to confirm (none is a stored rule yet, each is one line to change):
+
 1. **Fixed route not open that day:** the order falls through to the path and pincode rules instead of waiting unrouted. The plan says "the order goes there" but not what happens when that day has no such route.
 2. **"Nearest, then most room":** routes within 100 m of each other count as equally near, and the van with the most room wins among them. With exact distances the room rule would almost never apply.
 3. **Full van:** a route with no room left is still matched (the plan uses room only to choose between routes); stock checks happen at load time.
