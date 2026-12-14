@@ -50,5 +50,6 @@ Also: a route past its cutoff is skipped by the matcher; moving the order to the
 - **Still open:** "driver assigned" notification timing (today it goes to the driver at assignment and the customer is told at departure; the plan line is ambiguous), copy-route button, fixed-route link, the end-to-end test, docs.
 
 **2026-12-14 (copy-route button):** Trip details now show the route number, road, distance from the road and cutoff time. A "Copy to another day" button (needs `routes:manage`) opens a drawer: date (default tomorrow), optional other driver and van. It calls the copy API and the new trip appears on the board.
+
 - **Checked:** `nx test feature-dispatch` 21 passed, lint and `nx build dashboard` pass; faked-API browser check in dark and light, 6 checks pass (copy request body correct, new trip shown).
 - **Not checked:** against a real backend.
