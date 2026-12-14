@@ -13,6 +13,7 @@ the database.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 
@@ -30,6 +31,13 @@ from lpg.domain.delivery.route import (
     RouteStop,
     RouteStopsResequenced,
     VehicleLoaded,
+)
+from lpg.domain.delivery.route_plan import (
+    DEFAULT_CORRIDOR_KM,
+    MAX_CORRIDOR_KM,
+    MAX_VIA_POINTS,
+    GeoPoint,
+    RoutePlan,
 )
 
 
@@ -728,3 +736,79 @@ class TestResequenceStops:
 
         numbers = [s.sequence_number for s in route.stops]
         assert len(numbers) == len(set(numbers))
+
+
+# ---------------------------------------------------------------------------
+# Route plan (feature 82)
+# ---------------------------------------------------------------------------
+
+
+def _plan(**kwargs: object) -> RoutePlan:
+    defaults: dict[str, object] = {
+        "number": "RT-20261214-01",
+        "start": GeoPoint(18.5204, 73.8567, "Pune godown"),
+        "end": GeoPoint(18.7500, 73.4000, "Lonavala"),
+    }
+    defaults.update(kwargs)
+    return RoutePlan(**defaults)  # type: ignore[arg-type]
+
+
+def test_a_route_planned_the_old_way_has_no_plan() -> None:
+    assert _make_route().plan is None
+
+
+def test_a_plan_defaults_to_a_three_km_corridor_and_a_straight_line() -> None:
+    plan = _plan(via_points=(GeoPoint(18.6, 73.7, "Talegaon"),))
+    assert plan.corridor_km == DEFAULT_CORRIDOR_KM == 3.0
+    assert [p.label for p in plan.line] == ["Pune godown", "Talegaon", "Lonavala"]
+
+
+def test_a_plan_measures_against_the_road_path_when_it_has_one() -> None:
+    path = (GeoPoint(18.5204, 73.8567), GeoPoint(18.55, 73.7), GeoPoint(18.75, 73.4))
+    assert _plan(path=path).line == path
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"number": "  "},
+        {"corridor_km": 0},
+        {"corridor_km": -1},
+        {"corridor_km": MAX_CORRIDOR_KM + 0.1},
+        {"via_points": tuple(GeoPoint(18.6, 73.7) for _ in range(MAX_VIA_POINTS + 1))},
+        {"path": (GeoPoint(18.6, 73.7),)},
+        {"cutoff_at": datetime(2026, 12, 14, 9, 0)},
+        {"covered_pincodes": frozenset({"41100"})},
+        {"covered_pincodes": frozenset({"41100A"})},
+    ],
+)
+def test_a_plan_refuses_values_that_make_no_sense(kwargs: dict[str, object]) -> None:
+    with pytest.raises(InvariantViolation):
+        _plan(**kwargs)
+
+
+@pytest.mark.parametrize(("latitude", "longitude"), [(91, 0), (-91, 0), (0, 181), (0, -181)])
+def test_a_point_must_be_on_the_globe(latitude: float, longitude: float) -> None:
+    with pytest.raises(InvariantViolation):
+        GeoPoint(latitude, longitude)
+
+
+def test_a_plan_keeps_its_cutoff_and_the_route_it_repeats() -> None:
+    earlier = uuid.uuid4()
+    cutoff = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
+    plan = _plan(cutoff_at=cutoff, repeat_of=earlier, covered_pincodes=frozenset({"411001"}))
+    route = _make_route(plan=plan)
+    assert route.plan is plan
+    assert route.plan.cutoff_at == cutoff
+    assert route.plan.repeat_of == earlier
+
+
+def test_the_plan_can_change_only_while_the_route_is_planned() -> None:
+    route = _make_route(plan=_plan())
+    new_plan = _plan(corridor_km=5)
+    route.change_plan(new_plan)
+    assert route.plan is new_plan
+
+    loaded = _make_route(status="loaded", plan=_plan())
+    with pytest.raises(InvariantViolation):
+        loaded.change_plan(new_plan)
