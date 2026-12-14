@@ -6,10 +6,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, cast, func, or_, select
+from sqlalchemy import BigInteger, and_, cast, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import selectinload
 
+from lpg.application.customer.ports import AddressNeedingLocation
 from lpg.domain.customer.customer import Customer, CustomerAddress, KycDocument
 from lpg.infrastructure.persistence.models.customer import (
     CustomerAddressModel,
@@ -78,6 +79,9 @@ def customer_search_clause(search: str | None) -> ColumnElement[bool] | None:
         clauses.append(compact_column(CustomerModel.consumer_number).like(f"%{compact}%"))
         clauses.append(compact_column(CustomerModel.gstin) == compact)
     return or_(*clauses)
+
+
+_PINCODE = re.compile(r"^[1-9][0-9]{5}$")
 
 
 class SqlAlchemyCustomerRepository:
@@ -416,6 +420,61 @@ class SqlAlchemyCustomerRepository:
             stmt = stmt.where(clause)
         result = await self._uow.session.execute(stmt)
         return result.scalar() or 0
+
+    @staticmethod
+    def _needs_location_filter() -> ColumnElement[bool]:
+        return and_(
+            CustomerAddressModel.is_deleted.is_(False),
+            CustomerAddressModel.address_type.in_(("delivery", "both")),
+            or_(
+                CustomerAddressModel.latitude.is_(None),
+                CustomerAddressModel.longitude.is_(None),
+                CustomerAddressModel.pincode.is_(None),
+                CustomerAddressModel.pincode.not_regexp_match(r"^[1-9][0-9]{5}$"),
+            ),
+        )
+
+    async def list_addresses_needing_location(
+        self, *, skip: int = 0, limit: int = 50
+    ) -> list[AddressNeedingLocation]:
+        stmt = (
+            select(CustomerAddressModel, CustomerModel)
+            .join(CustomerModel, CustomerModel.id == CustomerAddressModel.customer_id)
+            .where(CustomerModel.is_deleted.is_(False), self._needs_location_filter())
+            .order_by(CustomerModel.created_at, CustomerAddressModel.id)
+            .offset(skip)
+            .limit(limit)
+        )
+        rows = (await self._uow.session.execute(stmt)).all()
+        found: list[AddressNeedingLocation] = []
+        for address, customer in rows:
+            missing: list[str] = []
+            if address.latitude is None or address.longitude is None:
+                missing.append("pin")
+            if not address.pincode or not _PINCODE.match(address.pincode):
+                missing.append("pincode")
+            found.append(
+                AddressNeedingLocation(
+                    address_id=address.id,
+                    customer_id=customer.id,
+                    customer_name=customer.full_name,
+                    phone_number=customer.phone_number,
+                    line_1=address.line_1,
+                    area=address.area,
+                    city=address.city,
+                    pincode=address.pincode,
+                    missing=tuple(missing),
+                )
+            )
+        return found
+
+    async def count_addresses_needing_location(self) -> int:
+        stmt = (
+            select(func.count(CustomerAddressModel.id))
+            .join(CustomerModel, CustomerModel.id == CustomerAddressModel.customer_id)
+            .where(CustomerModel.is_deleted.is_(False), self._needs_location_filter())
+        )
+        return (await self._uow.session.execute(stmt)).scalar() or 0
 
     async def get_last_refill_nudge_sent_at(self, customer_id: uuid.UUID) -> datetime | None:
         stmt = select(CustomerModel.last_refill_nudge_sent_at).where(

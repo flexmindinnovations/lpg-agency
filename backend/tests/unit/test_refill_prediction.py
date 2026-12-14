@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -21,6 +22,9 @@ from lpg.application.customer.refill_prediction import (
     compute_shrunk_interval,
 )
 from lpg.domain.customer.customer import Customer
+
+if TYPE_CHECKING:
+    from lpg.application.customer.ports import AddressNeedingLocation
 
 
 class _FakeFeatureSnapshotRepository:
@@ -108,6 +112,14 @@ class _FakeCustomerRepository:
         raise NotImplementedError
 
     async def count_customers(self, search: str | None = None) -> int:
+        raise NotImplementedError
+
+    async def list_addresses_needing_location(
+        self, *, skip: int = 0, limit: int = 50
+    ) -> list[AddressNeedingLocation]:
+        raise NotImplementedError
+
+    async def count_addresses_needing_location(self) -> int:
         raise NotImplementedError
 
     async def get_last_refill_nudge_sent_at(self, customer_id: uuid.UUID) -> None:
