@@ -155,6 +155,42 @@ class TestRouteManagementFlow:
         )
         assert [s["order_id"] for s in fetched.json()["stops"]] == [order["id"]]
 
+    async def test_the_customer_sees_the_route_first_and_the_crew_once_the_van_leaves(
+        self,
+        stack: _AppAndClient,
+        admin_engine_lpg_test: AsyncEngine,
+    ) -> None:
+        client = stack.client
+        fixtures = await _seed_full_fixture_set(client, admin_engine_lpg_test)
+        await _locate_address(
+            admin_engine_lpg_test, fixtures, latitude=ON_THE_ROAD[0], longitude=ON_THE_ROAD[1]
+        )
+        headers = _headers(fixtures.admin_token)
+        created = await client.post(
+            "/api/v1/route-management/routes", json=_route_body(fixtures), headers=headers
+        )
+        assert created.status_code == 201, created.text
+        order = await _confirmed_order(stack, fixtures)
+        await _run_mapping(stack, fixtures, uuid.UUID(order["id"]))
+
+        before = (
+            await client.get(f"/api/v1/orders/{order['id']}/tracking", headers=headers)
+        ).json()
+        assert before["route"]["number"] == created.json()["plan"]["number"]
+        assert before["route"]["start_label"] == "Godown"
+        assert before["route"]["end_label"] == "Lonavala"
+        assert before["driver"] is None
+        assert before["driver_location"] is None
+
+        async with admin_engine_lpg_test.begin() as conn:
+            await conn.execute(
+                text("UPDATE orders.\"order\" SET status = 'out_for_delivery' WHERE id = :id"),
+                {"id": order["id"]},
+            )
+        after = (await client.get(f"/api/v1/orders/{order['id']}/tracking", headers=headers)).json()
+        assert after["driver"] is not None
+        assert after["route"]["number"] == before["route"]["number"]
+
     async def test_an_order_far_from_every_route_waits_unrouted_until_a_route_fits(
         self,
         stack: _AppAndClient,

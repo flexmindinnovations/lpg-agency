@@ -297,6 +297,7 @@ export type { TenantConfigurationResponse } from './models/tenant-configuration-
 export type { TenantResponse } from './models/tenant-response';
 export type { TokenResponse } from './models/token-response';
 export type { TrackingDriverInfo } from './models/tracking-driver-info';
+export type { TrackingRouteInfo } from './models/tracking-route-info';
 export type { UninvoicedOrderResponse } from './models/uninvoiced-order-response';
 export type { UnorderableCylinderTypeResponse } from './models/unorderable-cylinder-type-response';
 export type { UnreadCountResponse } from './models/unread-count-response';

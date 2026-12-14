@@ -26,7 +26,7 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] API and OpenAPI: create and copy route, place search, addresses needing a location; regenerate the committed spec (the unrouted list and move to route reuse `GET /orders?status=confirmed` and `POST /routes/{id}/assign-order`)
 - [x] Dashboard: the Dispatch board is the Trips board (route cards show number, road and cutoff; the WAITING column is Unrouted), create-route drawer with the search box, route cutoff time in Tenant Configuration, the order page swaps Send out for Open Dispatch
 - [ ] Dashboard: a "Copy to another day" button for a route (the API exists)
-- [ ] Customer app: route and day before departure; driver, van and live position after
+- [x] Customer app: route and day before departure; driver, van and live position after (the tracking read model names the crew only once the van has left, for orders on a planned route)
 - [ ] Notifications: "driver assigned" moves to departure
 - [ ] E2E: confirm an order, see it mapped, load and depart, deliver
 - [ ] Docs: ADR-083 status, `knowledge/12-current-status.md`, `planning/current_phase.md`

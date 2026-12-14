@@ -36,6 +36,7 @@ OrderTrackingView _view({
   String? routeStatus,
   DriverLocationSnapshot? lastKnown,
   TrackingDriver? driver,
+  TrackingRoute? route,
 }) => OrderTrackingView(
   destination: destination,
   destinationLabel: '12 Baker Street',
@@ -44,6 +45,7 @@ OrderTrackingView _view({
   routeStatus: routeStatus,
   lastKnownDriverLocation: lastKnown,
   driver: driver,
+  route: route,
 );
 
 Widget _screen({OrderTrackingView? view, DriverPosition? driver}) =>
@@ -137,6 +139,38 @@ void main() {
         find.textContaining("Waiting for the driver's location"),
         findsOneWidget,
       );
+    });
+
+    testWidgets('names the planned route and its day before the van leaves', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        _screen(
+          view: _view(
+            routeStatus: 'planned',
+            route: TrackingRoute(
+              number: 'RT-20261214-01',
+              startLabel: 'Pune godown',
+              endLabel: 'Lonavala',
+              routeDate: DateTime(2026, 12, 14),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('On route RT-20261214-01'), findsOneWidget);
+      expect(find.textContaining('Pune godown → Lonavala'), findsOneWidget);
+      // The driver is not named yet.
+      expect(find.textContaining('Your driver'), findsNothing);
+    });
+
+    testWidgets('shows no route line for an order on no planned route', (
+      tester,
+    ) async {
+      await pumpScreen(tester, _screen(view: _view()));
+
+      expect(find.textContaining('On route'), findsNothing);
     });
 
     testWidgets('driver details sheet — vehicle, copy phone, call phone', (

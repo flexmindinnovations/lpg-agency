@@ -3,6 +3,7 @@
 
 import { DriverLocationSnapshot } from '../models/driver-location-snapshot';
 import { TrackingDriverInfo } from '../models/tracking-driver-info';
+import { TrackingRouteInfo } from '../models/tracking-route-info';
 
 /**
  * Everything the customer app's order-tracking map needs beyond what it
@@ -17,6 +18,7 @@ export interface OrderTrackingResponse {
   driver?: (TrackingDriverInfo | null);
   driver_location: (DriverLocationSnapshot | null);
   order_id: string;
+  route?: (TrackingRouteInfo | null);
   route_id?: (string | null);
   route_status: (string | null);
   status: 'draft' | 'booked' | 'confirmed' | 'assigned' | 'ready_for_dispatch' | 'out_for_delivery' | 'delivered' | 'failed_delivery' | 'cancelled' | 'closed';

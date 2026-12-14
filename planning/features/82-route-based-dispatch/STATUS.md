@@ -42,3 +42,9 @@ Also: a route past its cutoff is skipped by the matcher; moving the order to the
 - **Found in the browser, not by unit tests:** none of my own code was wrong, but two of my fakes had the wrong shape, which hid the drawer until fixed; the build's template type-check caught `readonly` arrays that PrimeNG will not take.
 - **Not built:** a "Copy to another day" button, the customer app changes, the link from an address to a fixed route, and an end-to-end test.
 - **Not verified:** a real LocationIQ response (no key here), and a real signed-in session; the PrimeUI licence file here is the example, so the faked pages show its "Invalid licence" toast.
+
+**2026-12-14 (customer app):** The order-tracking read model (`GET /orders/{id}/tracking`) gains `route` (number, start, end, day). For an order on a route planned in advance, the driver, van and live position are returned only once the order is `out_for_delivery`; an order on an old-style route (no plan) behaves as before. The customer app shows an "On route RT-…" card with the road and day, and the driver card as before once the van has left.
+
+- **Checked:** backend 2,029 unit and route integration tests pass (new test: route first, crew after the van leaves); `ruff`, `mypy`; OpenAPI regenerated. Flutter 3.47.9: `api_client` 153 tests and `customer_app` 91 tests pass, `dart analyze --fatal-infos` clean, `dart format` clean on both. New tests: route card shown and no driver before departure, no route card for an order on no planned route, tracking parsing with and without a route.
+- **Not checked:** the app on a real device or emulator, and against a real backend.
+- **Still open:** "driver assigned" notification timing (today it goes to the driver at assignment and the customer is told at departure; the plan line is ambiguous), copy-route button, fixed-route link, the end-to-end test, docs.

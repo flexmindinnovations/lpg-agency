@@ -8215,6 +8215,16 @@
             "title": "Order Id",
             "type": "string"
           },
+          "route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackingRouteInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "route_id": {
             "anyOf": [
               {
@@ -13154,6 +13164,36 @@
           "name"
         ],
         "title": "TrackingDriverInfo",
+        "type": "object"
+      },
+      "TrackingRouteInfo": {
+        "description": "The planned route the order is on (route-based dispatch, feature 82):\nwhat a customer can be told before the van leaves - which route and day,\nand where it runs - without naming a driver or van yet.",
+        "properties": {
+          "end_label": {
+            "title": "End Label",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "route_date": {
+            "format": "date-time",
+            "title": "Route Date",
+            "type": "string"
+          },
+          "start_label": {
+            "title": "Start Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "start_label",
+          "end_label",
+          "route_date"
+        ],
+        "title": "TrackingRouteInfo",
         "type": "object"
       },
       "UninvoicedOrderResponse": {
