@@ -106,6 +106,15 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
         path_patterns=(r"^/routes(/|$)",),
     ),
     ToggleableModule(
+        "route_management",
+        "Route management",
+        "Daily routes with a start, an end and a crew; orders along a route join it automatically.",
+        "Logistics",
+        requires=("orders", "drivers", "vehicles", "dispatch"),
+        on_for_new_agency=False,
+        path_patterns=(r"^/route-management(/|$)",),
+    ),
+    ToggleableModule(
         "scales",
         "Scales",
         "Weighing scales and their calibration certificates.",

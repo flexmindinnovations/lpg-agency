@@ -11,7 +11,7 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 
 ## Phase 1: routes that customers map to
 
-- [ ] Module: add `route_management` to the module catalog (requires orders, drivers, vehicles, dispatch)
+- [x] Module: add `route_management` to the module catalog (requires orders, drivers, vehicles, dispatch)
 - [ ] Domain: `Route` gains number, start, end, via points, path, corridor, cutoff, `repeat_of`
 - [ ] Domain: pure `RouteMatcher` service (fixed route, on the path, pincode, none) with unit tests
 - [ ] Migration: route columns, via points, covered pincodes, indexes; RLS and tenant-isolation tests

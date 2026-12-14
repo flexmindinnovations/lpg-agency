@@ -413,7 +413,9 @@ class TestAgencyModules:
 
         enabled = await _enabled_modules(database, agency)
         assert enabled == frozenset(MODULES_ON_FOR_NEW_AGENCY)
-        assert {"ai_command_center", "scales", "cylinder_units"}.isdisjoint(enabled)
+        assert {"ai_command_center", "scales", "cylinder_units", "route_management"}.isdisjoint(
+            enabled
+        )
 
 
 async def _switch_on_new_agency_modules(database: Database, tenant_id: uuid.UUID) -> None:
