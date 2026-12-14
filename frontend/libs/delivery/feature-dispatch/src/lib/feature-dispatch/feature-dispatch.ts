@@ -38,6 +38,7 @@ import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { DatePicker } from 'primeng/datepicker';
 import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
+import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
@@ -178,6 +179,7 @@ function toDateOnlyString(date: Date): string {
     DataGridComponent,
     RouterLink,
     NewRouteDrawer,
+    CopyRouteDrawer,
     AddressesToFixDrawer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -198,6 +200,7 @@ export class FeatureDispatch implements OnInit {
     this.modules.isEnabled('route_management'),
   );
   protected readonly showNewRoute = signal(false);
+  protected readonly showCopyRoute = signal(false);
   protected readonly showAddressesToFix = signal(false);
   protected readonly addressesToFixCount = signal(0);
   private readonly deliveryService = inject(DeliveryService);
@@ -266,6 +269,10 @@ export class FeatureDispatch implements OnInit {
     const plan = route.plan;
     if (!plan) return null;
     return `${plan.start.label || 'Start'} → ${plan.end.label || 'End'}`;
+  }
+
+  protected onRouteCopied(route: RouteResponse): void {
+    this.onRouteCreated(route);
   }
 
   protected onRouteCreated(route: RouteResponse): void {

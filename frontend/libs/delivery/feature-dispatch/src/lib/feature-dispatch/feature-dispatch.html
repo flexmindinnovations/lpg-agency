@@ -573,6 +573,25 @@
             <span class="detail-field__label">Vehicle</span>
             <span>{{ vehicleNameById().get(route.vehicle_id) ?? route.vehicle_id }}</span>
           </div>
+          @if (route.plan; as plan) {
+          <div class="detail-field">
+            <span class="detail-field__label">Route</span>
+            <span>{{ plan.number }}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-field__label">Road</span>
+            <span>{{ routeRoad(route) }}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-field__label">Distance from the road</span>
+            <span>{{ plan.corridor_km }} km</span>
+          </div>
+          @if (plan.cutoff_at) {
+          <div class="detail-field">
+            <span class="detail-field__label">Orders close</span>
+            <span>{{ plan.cutoff_at | date: 'shortTime' }}</span>
+          </div>
+          } }
         </div>
       </lpg-section-card>
 
@@ -583,7 +602,18 @@
       }
 
       <div class="detail-actions">
-        @if (canLoadAndDispatch()) {
+        @if (hasRouteManagement() && route.plan) {
+        <button
+          *lpgHasPermission="'routes:manage'"
+          pButton
+          type="button"
+          severity="secondary"
+          (click)="showCopyRoute.set(true)"
+        >
+          <i class="pi pi-copy"></i>
+          <span>Copy to another day</span>
+        </button>
+        } @if (canLoadAndDispatch()) {
         <button pButton type="button" (click)="openTripSheetFor(route)">
           <i class="pi pi-send"></i>
           <span>Load &amp; dispatch</span>
@@ -896,6 +926,13 @@
   [defaultBranchId]="filterBranchId()"
   [defaultDate]="filterDate()"
   (created)="onRouteCreated($event)"
+/>
+<lpg-copy-route-drawer
+  [(visible)]="showCopyRoute"
+  [route]="selectedRoute()"
+  [drivers]="driverOptions()"
+  [vehicles]="vehicleOptions()"
+  (copied)="onRouteCopied($event)"
 />
 <lpg-addresses-to-fix-drawer
   [(visible)]="showAddressesToFix"

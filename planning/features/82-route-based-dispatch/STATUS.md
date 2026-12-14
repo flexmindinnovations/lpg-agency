@@ -48,3 +48,7 @@ Also: a route past its cutoff is skipped by the matcher; moving the order to the
 - **Checked:** backend 2,029 unit and route integration tests pass (new test: route first, crew after the van leaves); `ruff`, `mypy`; OpenAPI regenerated. Flutter 3.47.9: `api_client` 153 tests and `customer_app` 91 tests pass, `dart analyze --fatal-infos` clean, `dart format` clean on both. New tests: route card shown and no driver before departure, no route card for an order on no planned route, tracking parsing with and without a route.
 - **Not checked:** the app on a real device or emulator, and against a real backend.
 - **Still open:** "driver assigned" notification timing (today it goes to the driver at assignment and the customer is told at departure; the plan line is ambiguous), copy-route button, fixed-route link, the end-to-end test, docs.
+
+**2026-12-14 (copy-route button):** Trip details now show the route number, road, distance from the road and cutoff time. A "Copy to another day" button (needs `routes:manage`) opens a drawer: date (default tomorrow), optional other driver and van. It calls the copy API and the new trip appears on the board.
+- **Checked:** `nx test feature-dispatch` 21 passed, lint and `nx build dashboard` pass; faked-API browser check in dark and light, 6 checks pass (copy request body correct, new trip shown).
+- **Not checked:** against a real backend.
