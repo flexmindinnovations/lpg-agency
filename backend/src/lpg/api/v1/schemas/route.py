@@ -8,6 +8,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from lpg.api.v1.schemas.route_management import RoutePlanResponse
+
 
 class ProofOfDeliverySchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -56,6 +58,9 @@ class RouteResponse(BaseModel):
     #: confirmation timestamp. `cylinder_type` names are resolved client-side.
     loaded_lines: list[RouteLoadLineResponse] = Field(default_factory=list)
     load_confirmed_at: datetime | None = None
+    #: Start, end, corridor and cutoff of a route made for route-based
+    #: dispatch; `null` for a route planned the old way.
+    plan: RoutePlanResponse | None = None
 
 
 class RoutePageResponse(BaseModel):

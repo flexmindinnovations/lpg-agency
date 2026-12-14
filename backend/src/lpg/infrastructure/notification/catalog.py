@@ -196,6 +196,17 @@ SPECS: dict[str, NotificationSpec] = {
         audience=Audience.CUSTOMER,
         push=True,
     ),
+    "order_moved_to_day": NotificationSpec(
+        title="Delivery day changed",
+        body=lambda f: (
+            f"{_order_cap(f)} will be delivered on {f['new_date']} instead"
+            + (", as today's routes have closed." if f.get("cause") == "cutoff" else ".")
+            if f.get("new_date")
+            else f"The delivery day for {_order(f)} has changed."
+        ),
+        audience=Audience.CUSTOMER,
+        push=True,
+    ),
     "order_cancelled_customer": NotificationSpec(
         title="Order cancelled",
         body=lambda f: (

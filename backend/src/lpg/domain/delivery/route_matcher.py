@@ -25,6 +25,7 @@ planning/features/82-route-based-dispatch/PLAN.md, "Mapping an order to a route"
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING, Final, Literal
@@ -74,6 +75,17 @@ class RouteMatch:
     rule: MatchRule
     #: Straight-line distance to the path, only for the `path` rule.
     distance_km: float | None = None
+
+
+_PINCODE_IN_TEXT = re.compile(r"(?<!\d)[1-9]\d{5}(?!\d)")
+
+
+def pincode_from_address_line(address_line: str) -> str | None:
+    """The pincode in an order's one-line delivery address (it is the last
+    part of `CustomerAddress.one_line`); the last 6-digit run wins, since a
+    house number or phone digits come earlier in the line."""
+    found = _PINCODE_IN_TEXT.findall(address_line)
+    return found[-1] if found else None
 
 
 def distance_to_line_km(latitude: float, longitude: float, line: Sequence[GeoPoint]) -> float:

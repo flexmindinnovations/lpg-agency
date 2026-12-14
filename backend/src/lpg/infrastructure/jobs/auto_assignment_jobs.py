@@ -40,6 +40,9 @@ from lpg.infrastructure.persistence.repositories.driver import SqlAlchemyDriverR
 from lpg.infrastructure.persistence.repositories.inventory import (
     SqlAlchemyInventoryLocationRepository,
 )
+from lpg.infrastructure.persistence.repositories.module_setting import (
+    SqlAlchemyTenantModuleSettingRepository,
+)
 from lpg.infrastructure.persistence.repositories.order import SqlAlchemyOrderRepository
 from lpg.infrastructure.persistence.repositories.route import SqlAlchemyRouteRepository
 from lpg.infrastructure.persistence.repositories.tenant import (
@@ -87,6 +90,12 @@ async def auto_assign_driver(ctx: dict[str, Any], *, tenant_id: str, order_id: s
             user_display_name=AUTO_ASSIGNMENT_ACTOR_DISPLAY_NAME,
         )
         async with SqlAlchemyUnitOfWork(session, tenant_context) as uow:
+            # Route management maps the order to a route instead (feature 82);
+            # picking an idle driver per order would fight it.
+            modules = await SqlAlchemyTenantModuleSettingRepository(uow).enabled_keys()
+            if "route_management" in modules:
+                _logger.info("auto_assignment_skipped_route_management", order_id=order_id)
+                return
             config_repo = SqlAlchemyTenantConfigurationRepository(uow)
             config = await GetEffectiveTenantConfigurationUseCase(config_repo).execute(
                 GetEffectiveTenantConfigurationQuery(

@@ -208,3 +208,22 @@ def test_distance_to_a_single_point_and_to_nothing() -> None:
 def test_a_route_across_the_antimeridian_is_measured_the_short_way() -> None:
     line = (GeoPoint(0.0, 179.9), GeoPoint(0.0, -179.9))
     assert distance_to_line_km(0.0, 180.0, line) == pytest.approx(0.0, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("12 MG Road, Camp, Pune, Pune, Maharashtra, 411001", "411001"),
+        ("Flat 400012, Tower B, Pune, 411001", "411001"),
+        ("Plot 5, Lonavala", None),
+        ("Block 1234567, Pune", None),  # seven digits is not a pincode
+        ("PO Box 012345, Pune", None),  # a pincode never starts with 0
+        ("", None),
+    ],
+)
+def test_the_pincode_is_read_from_the_end_of_an_address_line(
+    line: str, expected: str | None
+) -> None:
+    from lpg.domain.delivery.route_matcher import pincode_from_address_line
+
+    assert pincode_from_address_line(line) == expected

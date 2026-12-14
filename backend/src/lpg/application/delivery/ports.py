@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     import datetime
     import uuid
-    from collections.abc import Collection
+    from collections.abc import Collection, Sequence
 
     from lpg.domain.delivery.compliance_document import ComplianceDocument
     from lpg.domain.delivery.driver import Driver
@@ -222,3 +222,27 @@ class ComplianceDocumentRepository(Protocol):
     async def mark_expiry_notified(self, document_id: uuid.UUID) -> None: ...
 
     async def soft_delete(self, document_id: uuid.UUID) -> None: ...
+
+
+class RouteMappingRepository(Protocol):
+    """What mapping orders to routes needs beyond `RouteRepository` (feature 82).
+
+    A separate port so the day-to-day route code and its test fakes stay as
+    they were; the SQL repository implements both.
+    """
+
+    async def list_open_routes_on(self, day: datetime.date, branch_id: uuid.UUID) -> list[Route]:
+        """Routes of a branch for one business day (India time) that have not
+        left yet (`planned` or `loaded`)."""
+        ...
+
+    async def next_route_number(self, day: datetime.date) -> str:
+        """The next free `RT-YYYYMMDD-NN` for the day in this agency; holds a
+        lock until the transaction ends so two admins cannot draw the same."""
+        ...
+
+    async def planned_quantity_by_route(
+        self, route_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, int]:
+        """Cylinders ordered on each route's live stops."""
+        ...

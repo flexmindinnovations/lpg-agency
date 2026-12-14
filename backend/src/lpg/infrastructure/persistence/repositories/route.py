@@ -18,7 +18,7 @@ from lpg.application.delivery.ports import RouteStopOwner
 from lpg.domain.delivery.route import LoadedLine, ProofOfDelivery, Route, RouteStop
 from lpg.domain.delivery.route_plan import GeoPoint, RoutePlan
 from lpg.infrastructure.persistence.models.delivery import RouteModel, RouteStopModel
-from lpg.infrastructure.persistence.models.order import OrderModel
+from lpg.infrastructure.persistence.models.order import OrderLineModel, OrderModel
 
 if TYPE_CHECKING:
     import datetime
@@ -297,6 +297,60 @@ class SqlAlchemyRouteRepository:
         stmt = select(func.count(RouteModel.id))
         stmt = self._apply_filters(stmt, status, branch_id, date_from, date_to)
         return int(await self._uow.session.scalar(stmt) or 0)
+
+    async def list_open_routes_on(self, day: datetime.date, branch_id: uuid.UUID) -> list[Route]:
+        """Routes of a branch for one business day (India time) that have not
+        left yet: the routes an order can still be mapped to."""
+        business_day = func.date(func.timezone("Asia/Kolkata", RouteModel.route_date))
+        stmt = (
+            select(RouteModel)
+            .where(RouteModel.branch_id == branch_id)
+            .where(business_day == day)
+            .where(RouteModel.status.in_(["planned", "loaded"]))
+            .order_by(RouteModel.created_at)
+        )
+        models = (await self._uow.session.scalars(stmt)).all()
+        routes: list[Route] = []
+        for model in models:
+            stops = (
+                await self._uow.session.scalars(
+                    select(RouteStopModel)
+                    .where(RouteStopModel.route_id == model.id)
+                    .order_by(RouteStopModel.sequence_number)
+                )
+            ).all()
+            routes.append(self._to_domain(model, list(stops), await self._order_numbers(stops)))
+        return routes
+
+    async def next_route_number(self, day: datetime.date) -> str:
+        """`RT-YYYYMMDD-NN`: the next free number for the day in this agency."""
+        prefix = f"RT-{day:%Y%m%d}-"
+        # One counter per agency and day, held until the transaction ends.
+        await self._uow.session.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(f"route-number:{prefix}", 0)))
+        )
+        taken = await self._uow.session.scalar(
+            select(func.count(RouteModel.id)).where(RouteModel.route_number.like(f"{prefix}%"))
+        )
+        return f"{prefix}{(taken or 0) + 1:02d}"
+
+    async def planned_quantity_by_route(
+        self, route_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, int]:
+        """Cylinders ordered on each route's live stops (cancelled stops
+        excluded), for "room left in the van"."""
+        if not route_ids:
+            return {}
+        stmt = (
+            select(
+                RouteStopModel.route_id, func.coalesce(func.sum(OrderLineModel.quantity_ordered), 0)
+            )
+            .join(OrderLineModel, OrderLineModel.order_id == RouteStopModel.order_id)
+            .where(RouteStopModel.route_id.in_(route_ids))
+            .where(RouteStopModel.status != "cancelled")
+            .group_by(RouteStopModel.route_id)
+        )
+        return {row[0]: int(row[1]) for row in (await self._uow.session.execute(stmt)).all()}
 
     def _apply_filters(
         self,

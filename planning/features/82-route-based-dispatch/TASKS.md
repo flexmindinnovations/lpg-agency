@@ -16,14 +16,14 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Domain: pure `RouteMatcher` service (fixed route, on the path, pincode, none) with unit tests
 - [x] Migration: route columns, via points, covered pincodes, indexes; RLS and tenant-isolation tests (JSONB on the route row, no extra tables)
 - [x] Ports: `PlaceSearchPort`, `RoutePathPort`; LocationIQ adapter; recorded-response tests
-- [ ] Place search: minimum three characters, delay in the search box, results cached at most 48 hours, "Search by LocationIQ.com" credit, manual start and end when the limit is hit
-- [ ] Address: pincode required on new delivery addresses (dashboard, customer app, admin app)
-- [ ] Address: geocode on save; "needs a location" list and fix-up flow for old addresses
-- [ ] Use cases: create route, copy route, match order to route, sweep unrouted when a route is created or changed, move order to route
-- [ ] Event handler: `BookingConfirmed` maps the order (replaces the per-order auto-assign job for agencies with the module)
-- [ ] Cutoff: tenant-configuration default, per-route override, after-cutoff roll to the next day with a customer message
-- [ ] Load & depart: stock reserved against the route's planned load; one action moves all orders out
-- [ ] API and OpenAPI: create and copy route, place search, unrouted list, move to route; regenerate the committed spec
+- [ ] Place search (backend done: three characters minimum, cache, credit, limit error; the search box delay and manual start and end are in the Dashboard task): minimum three characters, delay in the search box, results cached at most 48 hours, "Search by LocationIQ.com" credit, manual start and end when the limit is hit
+- [x] Address: pincode required on new delivery addresses (dashboard, customer app, admin app) - already enforced (DO-07)
+- [ ] Address: geocode on save and the "needs a location" list are built (backend); the fix-up screen is in the Dashboard task
+- [x] Use cases: create route, copy route, match order to route, sweep unrouted when a route is created (a job, one transaction per order), move order to route
+- [x] Event handler: `BookingConfirmed` maps the order (replaces the per-order auto-assign job for agencies with the module)
+- [x] Cutoff: tenant-configuration default (`route_cutoff_time`), per-route override, after-cutoff roll to the next day with a customer message (the setting screen is in the Dashboard task)
+- [x] Load & depart: already built (`LoadAndDispatchRouteUseCase`); the dashboard button is in the Dashboard task
+- [x] API and OpenAPI: create and copy route, place search, addresses needing a location; regenerate the committed spec (the unrouted list and move to route reuse `GET /orders?status=confirmed` and `POST /routes/{id}/assign-order`)
 - [ ] Dashboard: Trips board, Unrouted queue, create-route drawer with the search box; order page loses Assign, Send out, Dispatch
 - [ ] Customer app: route and day before departure; driver, van and live position after
 - [ ] Notifications: "driver assigned" moves to departure

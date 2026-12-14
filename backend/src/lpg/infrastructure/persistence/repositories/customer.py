@@ -430,7 +430,7 @@ class SqlAlchemyCustomerRepository:
                 CustomerAddressModel.latitude.is_(None),
                 CustomerAddressModel.longitude.is_(None),
                 CustomerAddressModel.pincode.is_(None),
-                CustomerAddressModel.pincode.not_regexp_match(r"^[1-9][0-9]{5}$"),
+                ~CustomerAddressModel.pincode.regexp_match(r"^[1-9][0-9]{5}$"),
             ),
         )
 
