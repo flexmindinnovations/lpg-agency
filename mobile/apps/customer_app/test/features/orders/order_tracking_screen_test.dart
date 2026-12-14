@@ -2,6 +2,7 @@ import 'package:api_client/api_client.dart';
 import 'package:customer_app/src/features/orders/data/order_tracking_provider.dart';
 import 'package:customer_app/src/features/orders/data/orders_provider.dart';
 import 'package:customer_app/src/features/orders/presentation/order_tracking_screen.dart';
+import 'package:customer_app/src/i18n/customer_strings.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -59,6 +60,7 @@ Widget _screen({OrderTrackingView? view, DriverPosition? driver}) =>
       ],
       child: MaterialApp(
         theme: LpgTheme.light,
+        localizationsDelegates: customerLocalizationsDelegates,
         home: const OrderTrackingScreen(orderId: 'abcdef01aaaabbbb'),
       ),
     );

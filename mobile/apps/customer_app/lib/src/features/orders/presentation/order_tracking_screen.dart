@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maps/maps.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../i18n/customer_strings.dart';
 import '../data/order_tracking_provider.dart';
 import '../data/orders_provider.dart';
 import 'order_presentation.dart';
@@ -418,7 +419,7 @@ class _RouteRow extends StatelessWidget {
       padding: EdgeInsets.zero,
       child: LpgListTile(
         leading: const Icon(Icons.alt_route),
-        title: 'On route ${route.number}',
+        title: context.strings.orders.tracking.onRoute(number: route.number),
         subtitle:
             '${route.startLabel} → ${route.endLabel} · '
             '${LpgFormat.date(route.routeDate.toLocal())}',
