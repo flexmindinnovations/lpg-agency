@@ -1,12 +1,13 @@
 # Tasks - 82 Route-based dispatch
 
-Nothing below is started. Work begins only after the owner approves PLAN.md and ADR-083.
+The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are done one at a time; a box is ticked only when it is built and verified.
 
 ## Before any code
 
-- [ ] Owner approves the plan and the open decisions (map provider and key, corridor width, after-cutoff behaviour)
-- [ ] Check Google Maps Platform terms for storing coordinates and place data; choose the first adapter
-- [ ] Owner creates the provider account and key (a key is never put in the repo or the web bundle)
+- [x] Owner approves the plan and the open decisions (2026-12-14)
+- [x] Map provider chosen: LocationIQ free plan first (Google optional, self-hosted Photon and OSRM later)
+- [ ] Owner supplies the platform LocationIQ key as backend configuration (never in the repo or the web bundle)
+- [ ] Confirm with a live call that search-as-you-type is included in the free plan; tell the owner if it is not
 
 ## Phase 1: routes that customers map to
 
@@ -14,7 +15,8 @@ Nothing below is started. Work begins only after the owner approves PLAN.md and 
 - [ ] Domain: `Route` gains number, start, end, via points, path, corridor, cutoff, `repeat_of`
 - [ ] Domain: pure `RouteMatcher` service (fixed route, on the path, pincode, none) with unit tests
 - [ ] Migration: route columns, via points, covered pincodes, indexes; RLS and tenant-isolation tests
-- [ ] Ports: `PlaceSearchPort`, `RoutePathPort`; first adapter; recorded-response tests
+- [ ] Ports: `PlaceSearchPort`, `RoutePathPort`; LocationIQ adapter; recorded-response tests
+- [ ] Place search: minimum three characters, delay in the search box, results cached at most 48 hours, "Search by LocationIQ.com" credit, manual start and end when the limit is hit
 - [ ] Address: pincode required on new delivery addresses (dashboard, customer app, admin app)
 - [ ] Address: geocode on save; "needs a location" list and fix-up flow for old addresses
 - [ ] Use cases: create route, copy route, match order to route, sweep unrouted when a route is created or changed, move order to route
@@ -31,8 +33,8 @@ Nothing below is started. Work begins only after the owner approves PLAN.md and 
 ## Phase 2: availability and interruptions
 
 - [ ] Dated unavailability for drivers and vehicles; computed availability per date
-- [ ] Owner decision: DO-23 becomes one open trip per crew per shift
-- [ ] Crew suggestion on route creation (tap to confirm); auto-substitute as a later setting
+- [ ] DO-23 becomes one open trip per crew per shift (owner: leave until phase 2 starts)
+- [ ] Crew suggestion on route creation (tap to confirm); automatic substitution later
 - [ ] `interrupted` route state; "Can't continue" in the driver app (offline) and the dashboard
 - [ ] Silent-driver flag (no location for a set time)
 - [ ] Relief trip takes remaining stops; van-to-van stock transfer
@@ -40,7 +42,7 @@ Nothing below is started. Work begins only after the owner approves PLAN.md and 
 - [ ] Incident record (who, when, where, notes, photos, stock and cash count)
 - [ ] Driver `on_leave` and van `maintenance` set automatically after an incident
 - [ ] Customer status messages for delayed, new driver, rescheduled
-- [ ] Owner decision: liability and reporting duties after an incident
+- [ ] Owner decision, after a compliance advisor: liability and reporting duties after an incident (only the neutral record is built until then)
 
 ## Phase 3 (not asked for yet)
 

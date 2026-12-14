@@ -1,6 +1,6 @@
 # 82 — Route-based dispatch
 
-**Status: PLAN, waiting for owner approval. No code has been written.**
+**Status: the owner approved the plan and ADR-083 for phase 1 on 2026-12-14; phase 1 is under way. Phases 2 and 3 are planned.**
 
 ## Problem
 
@@ -120,7 +120,7 @@ that day's route is created.
 An order that arrives after a route's cutoff does not join it. It moves to the
 next day, the customer is told, and it is mapped when that day's routes exist.
 The admin can still move any order to any open route by hand ("Move to trip").
-This is an assumption, listed under Open decisions.
+Confirmed by the owner (2026-12-14).
 
 ### Load and depart
 
@@ -152,8 +152,8 @@ the new module keep today's flow unchanged.
   ranked by who drove that route last and who has the lightest day; the admin
   confirms with a tap. Auto-substitution is a later per-agency setting.
 - DO-23 (one open trip per crew) becomes one open trip per crew per shift, to
-  match D-22 (several shifts a day). This changes a business rule and needs the
-  owner's sign-off.
+  match D-22 (several shifts a day). The owner has asked to leave this until
+  phase 2 starts; phase 1 does not touch it.
 
 ### Interruptions: accident, illness, breakdown, puncture (phase 2)
 
@@ -178,10 +178,30 @@ the new module keep today's flow unchanged.
 
 A `PlaceSearchPort` and a `RoutePathPort` in the application layer, with adapters
 in infrastructure, chosen by configuration, as `FileStorage` and
-`ModelGatewayPort` already are. The first adapter is Google Maps Platform
-(Places and Routes), as asked. LocationIQ (already used in the mobile app) is
-the fallback adapter. The dashboard calls the backend; no provider key is put in
-the web bundle. See ADR-083 and Open decisions for key, cost and terms.
+`ModelGatewayPort` already are. The dashboard calls the backend; no provider key
+is put in the web bundle.
+
+- **First adapter: LocationIQ, free plan,** with one platform key in the backend
+  configuration for now. The same service already geocodes in the mobile app.
+- **Optional adapter: Google Maps Platform,** not built in phase 1.
+- **Later move:** self-hosted Photon (search) and OSRM (paths); the ports make it
+  a configuration change.
+- **Credit:** the search box shows "Search by LocationIQ.com", as the free plan
+  requires.
+- **Search box:** waits briefly after the last keystroke and asks for at least
+  three characters before it calls the backend, to save the daily quota.
+- **Caching:** search results are cached for at most 48 hours (the free plan's
+  limit). Coordinates saved on an address or a route are kept, as the owner
+  allows.
+- **Daily limit:** when the provider refuses (daily, per-minute or per-second
+  limit), the search box says so and lets the admin type the start and end by
+  hand. Nothing else in the feature depends on the search.
+- **Free-plan quota:** 5,000 requests a day, 2 a second, shared by every agency
+  on the one platform key. LocationIQ documents an Autocomplete API and its docs
+  do not exclude it from the free plan, but they give no autocomplete-specific
+  quota. Not confirmed until a live call with the platform key. If it turns out
+  not to be included, the owner is told and the search falls back to typing and
+  pressing search.
 
 ## What changes
 
@@ -242,24 +262,26 @@ the web bundle. See ADR-083 and Open decisions for key, cost and terms.
 3. **Phase 3 (not asked for yet):** standing orders for regular commercial
    customers; a printable trip sheet; ETA windows.
 
-## Open decisions (owner)
+## Decisions (owner, 2026-12-14)
 
-1. **Map provider and key.** Google Maps Platform was asked for. It needs a
-   billing account and a key, which only the owner can create, and it bills per
-   request. Who pays: one platform key, or each agency supplies its own (as
-   Razorpay and WhatsApp are set up per agency)? The terms of Google's Places
-   data limit how long place details and coordinates may be stored and require
-   results to be shown a certain way. These must be checked against the current
-   terms before the design is final; if storing the route's start and end
-   coordinates is not allowed, LocationIQ is used instead or the place id is
-   stored and re-resolved.
-2. **Corridor width.** Proposal: 3 km either side of the path by default,
-   adjustable per route. Tune with real routes.
-3. **After the cutoff.** Proposal: the order moves to the next day and the
-   customer is told. The alternative is to leave it unrouted for the admin.
-4. **Liability and reporting after an incident** (answer 6). To be confirmed
-   with the owner's compliance advisor and insurer. Blocks only the legal part
-   of phase 2.
-5. **Pincode on old addresses.** Proposal: a fix-up list, no block. The
-   alternative is a one-off pincode lookup, if the owner names a source.
-6. **Auto-substituting a crew** (phase 2): tap to confirm first, automatic later.
+1. **Map service:** LocationIQ free plan first, one platform key in the backend
+   configuration; Google optional; self-hosted Photon and OSRM recorded as the
+   later move. Credit shown, short delay on the search box, cached search results
+   kept at most 48 hours, manual start and end when the daily limit is hit.
+   Saving coordinates on an address or a route is fine.
+2. **Corridor:** 3 km either side of the path by default, adjustable per route.
+3. **After the cutoff:** the order moves to the next day and the customer is
+   told. The admin can still move it by hand.
+4. **Liability and reporting after an incident:** not decided. Only the neutral
+   incident record is built. The owner will confirm the rest with a compliance
+   advisor before the legal part of phase 2.
+5. **Old addresses without a pincode:** the fix-up list; nothing is blocked.
+6. **Crew substitution:** the admin taps to confirm first; automatic later.
+7. **DO-23:** left until phase 2 starts.
+
+## Still to confirm
+
+- Whether search-as-you-type is included in the free plan (needs a live call
+  with the platform key).
+- LocationIQ's terms can change; the free plan "may be charged for in the
+  future" (its Terms of Use). The ports keep the move to self-hosting cheap.
