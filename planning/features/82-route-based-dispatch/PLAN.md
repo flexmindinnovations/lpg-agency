@@ -202,6 +202,14 @@ is put in the web bundle.
   quota. Not confirmed until a live call with the platform key. If it turns out
   not to be included, the owner is told and the search falls back to typing and
   pressing search.
+- **The key is shared with the mobile apps (owner, 2026-12-14).** The backend
+  reuses the key the driver and customer apps already use, `LOCATIONIQ_API_KEY`,
+  read from backend configuration only; it is never committed and never pasted
+  in chat. The apps and the backend therefore draw on the same 5,000 requests a
+  day. How LocationIQ counts a map-tile load against that quota is not
+  confirmed, so a busy day of driver maps may leave less room for route
+  searches. Watch the daily count once the search is live; if it runs short, a
+  separate key for the backend is the first fix.
 
 ## What changes
 
