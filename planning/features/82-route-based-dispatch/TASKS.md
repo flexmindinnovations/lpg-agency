@@ -14,7 +14,7 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Module: add `route_management` to the module catalog (requires orders, drivers, vehicles, dispatch)
 - [x] Domain: `Route` gains number, start, end, via points, path, corridor, cutoff, `repeat_of`
 - [x] Domain: pure `RouteMatcher` service (fixed route, on the path, pincode, none) with unit tests
-- [ ] Migration: route columns, via points, covered pincodes, indexes; RLS and tenant-isolation tests
+- [x] Migration: route columns, via points, covered pincodes, indexes; RLS and tenant-isolation tests (JSONB on the route row, no extra tables)
 - [ ] Ports: `PlaceSearchPort`, `RoutePathPort`; LocationIQ adapter; recorded-response tests
 - [ ] Place search: minimum three characters, delay in the search box, results cached at most 48 hours, "Search by LocationIQ.com" credit, manual start and end when the limit is hit
 - [ ] Address: pincode required on new delivery addresses (dashboard, customer app, admin app)

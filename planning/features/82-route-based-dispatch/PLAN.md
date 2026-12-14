@@ -221,9 +221,12 @@ is put in the web bundle.
   for a route, move-order-to-route, load-and-depart (reuse), place-search and
   path ports, the unrouted and needs-a-location queries. Phase 2: availability,
   interruption and relief use cases.
-- **Database (Alembic):** route columns above; a table for via points and one
-  for covered pincodes; `customer_address` pincode made required for new rows
-  and an index on route date and status; unavailability and incident tables in
+- **Database (Alembic):** route columns above; via points, the road path and
+  covered pincodes are JSONB on the route row (small, read with the route,
+  matched in Python), so row-level security on `delivery.route` covers them and
+  there is no extra table to isolate; `customer_address` pincode made required
+  for new rows; a unique route number per agency and an index on route date and
+  status; unavailability and incident tables in
   phase 2. Row-level security on all new tables.
 - **API:** route create and copy, place search (proxy), unrouted list, move to
   route, needs-a-location list; the OpenAPI spec is regenerated.

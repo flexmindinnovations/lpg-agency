@@ -167,6 +167,25 @@ class RouteModel(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # Route plan (feature 82): all empty for a route planned the old way. The
+    # lists are small, read with the route and matched in Python, so they are
+    # JSONB here and RLS on this table covers them.
+    route_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    start_latitude: Mapped[float | None] = mapped_column(nullable=True)
+    start_longitude: Mapped[float | None] = mapped_column(nullable=True)
+    start_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    end_latitude: Mapped[float | None] = mapped_column(nullable=True)
+    end_longitude: Mapped[float | None] = mapped_column(nullable=True)
+    end_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    via_points: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    path: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    covered_pincodes: Mapped[list[str] | None] = mapped_column(JSONB(), nullable=True)
+    corridor_km: Mapped[float | None] = mapped_column(nullable=True)
+    cutoff_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    repeat_of: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.route.id", ondelete="SET NULL"), nullable=True
+    )
+
     # Audit columns
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")

@@ -16,6 +16,7 @@ from sqlalchemy import case, func, select
 
 from lpg.application.delivery.ports import RouteStopOwner
 from lpg.domain.delivery.route import LoadedLine, ProofOfDelivery, Route, RouteStop
+from lpg.domain.delivery.route_plan import GeoPoint, RoutePlan
 from lpg.infrastructure.persistence.models.delivery import RouteModel, RouteStopModel
 from lpg.infrastructure.persistence.models.order import OrderModel
 
@@ -55,11 +56,13 @@ class SqlAlchemyRouteRepository:
                 load_confirmed_at=route.load_confirmed_at,
                 version=route.version,
             )
+            _write_plan(model, route.plan)
             self._uow.session.add(model)
         else:
             model.status = route.status
             model.loaded_lines = loaded_lines
             model.load_confirmed_at = route.load_confirmed_at
+            _write_plan(model, route.plan)
             model.version = route.version
 
         # Handle stops
@@ -374,7 +377,62 @@ class SqlAlchemyRouteRepository:
             stops=stops,
             loaded_lines=loaded_lines,
             load_confirmed_at=model.load_confirmed_at,
+            plan=_read_plan(model),
             version=model.version,
         )
         self._uow.register_aggregate(route)
         return route
+
+
+def _point_to_json(point: GeoPoint) -> dict[str, Any]:
+    return {"lat": point.latitude, "lon": point.longitude, "label": point.label}
+
+
+def _point_from_json(row: dict[str, Any]) -> GeoPoint:
+    return GeoPoint(float(row["lat"]), float(row["lon"]), str(row.get("label", "")))
+
+
+def _write_plan(model: RouteModel, plan: RoutePlan | None) -> None:
+    """Copy a route's plan onto its row; no plan clears every plan column."""
+    if plan is None:
+        model.route_number = None
+        model.start_latitude = model.start_longitude = model.start_label = None
+        model.end_latitude = model.end_longitude = model.end_label = None
+        model.via_points = model.path = model.covered_pincodes = None
+        model.corridor_km = model.cutoff_at = model.repeat_of = None
+        return
+    model.route_number = plan.number
+    model.start_latitude, model.start_longitude = plan.start.latitude, plan.start.longitude
+    model.start_label = plan.start.label or None
+    model.end_latitude, model.end_longitude = plan.end.latitude, plan.end.longitude
+    model.end_label = plan.end.label or None
+    model.via_points = [_point_to_json(p) for p in plan.via_points] or None
+    model.path = [_point_to_json(p) for p in plan.path] or None
+    model.covered_pincodes = sorted(plan.covered_pincodes) or None
+    model.corridor_km = plan.corridor_km
+    model.cutoff_at = plan.cutoff_at
+    model.repeat_of = plan.repeat_of
+
+
+def _read_plan(model: RouteModel) -> RoutePlan | None:
+    if model.route_number is None:
+        return None
+    if (
+        model.start_latitude is None
+        or model.start_longitude is None
+        or model.end_latitude is None
+        or model.end_longitude is None
+        or model.corridor_km is None
+    ):  # the table's CHECK keeps this from happening
+        return None
+    return RoutePlan(
+        number=model.route_number,
+        start=GeoPoint(model.start_latitude, model.start_longitude, model.start_label or ""),
+        end=GeoPoint(model.end_latitude, model.end_longitude, model.end_label or ""),
+        via_points=tuple(_point_from_json(p) for p in model.via_points or []),
+        path=tuple(_point_from_json(p) for p in model.path or []),
+        corridor_km=model.corridor_km,
+        cutoff_at=model.cutoff_at,
+        repeat_of=model.repeat_of,
+        covered_pincodes=frozenset(model.covered_pincodes or []),
+    )
