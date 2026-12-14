@@ -210,6 +210,103 @@
         "title": "AddCustomerAddressRequest",
         "type": "object"
       },
+      "AddressNeedingLocationPageResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AddressNeedingLocationResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AddressNeedingLocationPageResponse",
+        "type": "object"
+      },
+      "AddressNeedingLocationResponse": {
+        "properties": {
+          "address_id": {
+            "format": "uuid",
+            "title": "Address Id",
+            "type": "string"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "line_1": {
+            "title": "Line 1",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "phone_number": {
+            "title": "Phone Number",
+            "type": "string"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "address_id",
+          "customer_id",
+          "customer_name",
+          "phone_number",
+          "line_1",
+          "missing"
+        ],
+        "title": "AddressNeedingLocationResponse",
+        "type": "object"
+      },
       "AdjustInventoryRequest": {
         "properties": {
           "cylinder_type_id": {
@@ -2200,6 +2297,44 @@
         "title": "ComplianceDocumentResponse",
         "type": "object"
       },
+      "CopyRouteRequest": {
+        "properties": {
+          "driver_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "route_date": {
+            "format": "date",
+            "title": "Route Date",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          }
+        },
+        "required": [
+          "route_date"
+        ],
+        "title": "CopyRouteRequest",
+        "type": "object"
+      },
       "CreateAgencyRequest": {
         "properties": {
           "admin_email": {
@@ -2495,6 +2630,87 @@
           "lines"
         ],
         "title": "CreateOrderRequest",
+        "type": "object"
+      },
+      "CreateRouteRequest": {
+        "properties": {
+          "branch_id": {
+            "format": "uuid",
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "corridor_km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 25.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corridor Km"
+          },
+          "covered_pincodes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Covered Pincodes",
+            "type": "array"
+          },
+          "cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff At"
+          },
+          "driver_id": {
+            "format": "uuid",
+            "title": "Driver Id",
+            "type": "string"
+          },
+          "end": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "route_date": {
+            "format": "date",
+            "title": "Route Date",
+            "type": "string"
+          },
+          "start": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "via_points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPointSchema"
+            },
+            "maxItems": 20,
+            "title": "Via Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "branch_id",
+          "driver_id",
+          "vehicle_id",
+          "route_date",
+          "start",
+          "end"
+        ],
+        "title": "CreateRouteRequest",
         "type": "object"
       },
       "CreateWarehouseRequest": {
@@ -4624,6 +4840,34 @@
           "description"
         ],
         "title": "FeatureFlagSummaryResponse",
+        "type": "object"
+      },
+      "GeoPointSchema": {
+        "properties": {
+          "label": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Label",
+            "type": "string"
+          },
+          "latitude": {
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "GeoPointSchema",
         "type": "object"
       },
       "GoodsReceiptRequest": {
@@ -7971,6 +8215,16 @@
             "title": "Order Id",
             "type": "string"
           },
+          "route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackingRouteInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "route_id": {
             "anyOf": [
               {
@@ -8512,6 +8766,61 @@
           "count"
         ],
         "title": "PendingDeviceCountResponse",
+        "type": "object"
+      },
+      "PlaceSearchResponse": {
+        "properties": {
+          "attribution": {
+            "default": "Search by LocationIQ.com",
+            "title": "Attribution",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceSuggestionResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PlaceSearchResponse",
+        "type": "object"
+      },
+      "PlaceSuggestionResponse": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "label",
+          "latitude",
+          "longitude"
+        ],
+        "title": "PlaceSuggestionResponse",
         "type": "object"
       },
       "PlanRouteRequest": {
@@ -11315,6 +11624,76 @@
         "title": "RoutePageResponse",
         "type": "object"
       },
+      "RoutePlanResponse": {
+        "description": "A route's plan. The road path itself is left out (hundreds of points).",
+        "properties": {
+          "corridor_km": {
+            "title": "Corridor Km",
+            "type": "number"
+          },
+          "covered_pincodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Covered Pincodes",
+            "type": "array"
+          },
+          "cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff At"
+          },
+          "end": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "has_path": {
+            "default": false,
+            "title": "Has Path",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "repeat_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repeat Of"
+          },
+          "start": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "via_points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPointSchema"
+            },
+            "title": "Via Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "number",
+          "start",
+          "end",
+          "corridor_km"
+        ],
+        "title": "RoutePlanResponse",
+        "type": "object"
+      },
       "RouteResponse": {
         "properties": {
           "branch_id": {
@@ -11355,6 +11734,16 @@
             },
             "title": "Loaded Lines",
             "type": "array"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoutePlanResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "title": "Status",
@@ -12775,6 +13164,36 @@
           "name"
         ],
         "title": "TrackingDriverInfo",
+        "type": "object"
+      },
+      "TrackingRouteInfo": {
+        "description": "The planned route the order is on (route-based dispatch, feature 82):\nwhat a customer can be told before the van leaves - which route and day,\nand where it runs - without naming a driver or van yet.",
+        "properties": {
+          "end_label": {
+            "title": "End Label",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "route_date": {
+            "format": "date-time",
+            "title": "Route Date",
+            "type": "string"
+          },
+          "start_label": {
+            "title": "Start Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "start_label",
+          "end_label",
+          "route_date"
+        ],
+        "title": "TrackingRouteInfo",
         "type": "object"
       },
       "UninvoicedOrderResponse": {
@@ -25840,6 +26259,211 @@
         "summary": "Get Daily Sales",
         "tags": [
           "reporting"
+        ]
+      }
+    },
+    "/api/v1/route-management/addresses-needing-location": {
+      "get": {
+        "operationId": "addresses_needing_location_api_v1_route_management_addresses_needing_location_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Skip",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddressNeedingLocationPageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delivery addresses with no map pin or no valid pincode",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/places": {
+      "get": {
+        "operationId": "search_places_api_v1_route_management_places_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search places for a route's start or end",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/routes": {
+      "post": {
+        "operationId": "create_route_api_v1_route_management_routes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a route with a start, an end and a crew",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/routes/{route_id}/copy": {
+      "post": {
+        "operationId": "copy_route_api_v1_route_management_routes__route_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Repeat a route on another day",
+        "tags": [
+          "Route management"
         ]
       }
     },

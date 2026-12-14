@@ -16,8 +16,9 @@ from sqlalchemy import case, func, select
 
 from lpg.application.delivery.ports import RouteStopOwner
 from lpg.domain.delivery.route import LoadedLine, ProofOfDelivery, Route, RouteStop
+from lpg.domain.delivery.route_plan import GeoPoint, RoutePlan
 from lpg.infrastructure.persistence.models.delivery import RouteModel, RouteStopModel
-from lpg.infrastructure.persistence.models.order import OrderModel
+from lpg.infrastructure.persistence.models.order import OrderLineModel, OrderModel
 
 if TYPE_CHECKING:
     import datetime
@@ -55,11 +56,13 @@ class SqlAlchemyRouteRepository:
                 load_confirmed_at=route.load_confirmed_at,
                 version=route.version,
             )
+            _write_plan(model, route.plan)
             self._uow.session.add(model)
         else:
             model.status = route.status
             model.loaded_lines = loaded_lines
             model.load_confirmed_at = route.load_confirmed_at
+            _write_plan(model, route.plan)
             model.version = route.version
 
         # Handle stops
@@ -295,6 +298,60 @@ class SqlAlchemyRouteRepository:
         stmt = self._apply_filters(stmt, status, branch_id, date_from, date_to)
         return int(await self._uow.session.scalar(stmt) or 0)
 
+    async def list_open_routes_on(self, day: datetime.date, branch_id: uuid.UUID) -> list[Route]:
+        """Routes of a branch for one business day (India time) that have not
+        left yet: the routes an order can still be mapped to."""
+        business_day = func.date(func.timezone("Asia/Kolkata", RouteModel.route_date))
+        stmt = (
+            select(RouteModel)
+            .where(RouteModel.branch_id == branch_id)
+            .where(business_day == day)
+            .where(RouteModel.status.in_(["planned", "loaded"]))
+            .order_by(RouteModel.created_at)
+        )
+        models = (await self._uow.session.scalars(stmt)).all()
+        routes: list[Route] = []
+        for model in models:
+            stops = (
+                await self._uow.session.scalars(
+                    select(RouteStopModel)
+                    .where(RouteStopModel.route_id == model.id)
+                    .order_by(RouteStopModel.sequence_number)
+                )
+            ).all()
+            routes.append(self._to_domain(model, list(stops), await self._order_numbers(stops)))
+        return routes
+
+    async def next_route_number(self, day: datetime.date) -> str:
+        """`RT-YYYYMMDD-NN`: the next free number for the day in this agency."""
+        prefix = f"RT-{day:%Y%m%d}-"
+        # One counter per agency and day, held until the transaction ends.
+        await self._uow.session.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended(f"route-number:{prefix}", 0)))
+        )
+        taken = await self._uow.session.scalar(
+            select(func.count(RouteModel.id)).where(RouteModel.route_number.like(f"{prefix}%"))
+        )
+        return f"{prefix}{(taken or 0) + 1:02d}"
+
+    async def planned_quantity_by_route(
+        self, route_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, int]:
+        """Cylinders ordered on each route's live stops (cancelled stops
+        excluded), for "room left in the van"."""
+        if not route_ids:
+            return {}
+        stmt = (
+            select(
+                RouteStopModel.route_id, func.coalesce(func.sum(OrderLineModel.quantity_ordered), 0)
+            )
+            .join(OrderLineModel, OrderLineModel.order_id == RouteStopModel.order_id)
+            .where(RouteStopModel.route_id.in_(route_ids))
+            .where(RouteStopModel.status != "cancelled")
+            .group_by(RouteStopModel.route_id)
+        )
+        return {row[0]: int(row[1]) for row in (await self._uow.session.execute(stmt)).all()}
+
     def _apply_filters(
         self,
         stmt: Any,
@@ -374,7 +431,62 @@ class SqlAlchemyRouteRepository:
             stops=stops,
             loaded_lines=loaded_lines,
             load_confirmed_at=model.load_confirmed_at,
+            plan=_read_plan(model),
             version=model.version,
         )
         self._uow.register_aggregate(route)
         return route
+
+
+def _point_to_json(point: GeoPoint) -> dict[str, Any]:
+    return {"lat": point.latitude, "lon": point.longitude, "label": point.label}
+
+
+def _point_from_json(row: dict[str, Any]) -> GeoPoint:
+    return GeoPoint(float(row["lat"]), float(row["lon"]), str(row.get("label", "")))
+
+
+def _write_plan(model: RouteModel, plan: RoutePlan | None) -> None:
+    """Copy a route's plan onto its row; no plan clears every plan column."""
+    if plan is None:
+        model.route_number = None
+        model.start_latitude = model.start_longitude = model.start_label = None
+        model.end_latitude = model.end_longitude = model.end_label = None
+        model.via_points = model.path = model.covered_pincodes = None
+        model.corridor_km = model.cutoff_at = model.repeat_of = None
+        return
+    model.route_number = plan.number
+    model.start_latitude, model.start_longitude = plan.start.latitude, plan.start.longitude
+    model.start_label = plan.start.label or None
+    model.end_latitude, model.end_longitude = plan.end.latitude, plan.end.longitude
+    model.end_label = plan.end.label or None
+    model.via_points = [_point_to_json(p) for p in plan.via_points] or None
+    model.path = [_point_to_json(p) for p in plan.path] or None
+    model.covered_pincodes = sorted(plan.covered_pincodes) or None
+    model.corridor_km = plan.corridor_km
+    model.cutoff_at = plan.cutoff_at
+    model.repeat_of = plan.repeat_of
+
+
+def _read_plan(model: RouteModel) -> RoutePlan | None:
+    if model.route_number is None:
+        return None
+    if (
+        model.start_latitude is None
+        or model.start_longitude is None
+        or model.end_latitude is None
+        or model.end_longitude is None
+        or model.corridor_km is None
+    ):  # the table's CHECK keeps this from happening
+        return None
+    return RoutePlan(
+        number=model.route_number,
+        start=GeoPoint(model.start_latitude, model.start_longitude, model.start_label or ""),
+        end=GeoPoint(model.end_latitude, model.end_longitude, model.end_label or ""),
+        via_points=tuple(_point_from_json(p) for p in model.via_points or []),
+        path=tuple(_point_from_json(p) for p in model.path or []),
+        corridor_km=model.corridor_km,
+        cutoff_at=model.cutoff_at,
+        repeat_of=model.repeat_of,
+        covered_pincodes=frozenset(model.covered_pincodes or []),
+    )

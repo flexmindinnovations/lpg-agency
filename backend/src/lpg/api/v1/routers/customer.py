@@ -16,6 +16,7 @@ from lpg.api.v1.dependencies.customer import (
 )
 from lpg.api.v1.dependencies.identity import get_current_principal, require_permission
 from lpg.api.v1.dependencies.order import get_file_storage
+from lpg.api.v1.dependencies.route_management import get_address_geocoder
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
 from lpg.api.v1.schemas.customer import (
     AddCustomerAddressRequest,
@@ -42,6 +43,7 @@ from lpg.application.ai.prediction import PredictionRepository
 from lpg.application.audit.security_events import KYC_VIEWED
 from lpg.application.common.errors import NotFoundError
 from lpg.application.common.ports import FileStorage, UnitOfWork
+from lpg.application.customer.address_geocoding import AddressGeocoder
 from lpg.application.customer.ports import (
     ConsumerNumberSequence,
     CustomerRepository,
@@ -142,8 +144,9 @@ async def register_customer(
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
     repository: Annotated[CustomerRepository, Depends(get_customer_repository)],
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    geocoder: Annotated[AddressGeocoder | None, Depends(get_address_geocoder)],
 ) -> CustomerResponse:
-    use_case = RegisterCustomerUseCase(repository, unit_of_work)
+    use_case = RegisterCustomerUseCase(repository, unit_of_work, geocoder)
     customer = await use_case.execute(
         RegisterCustomerCommand(
             tenant_id=principal.tenant_id,
@@ -326,9 +329,10 @@ async def add_address(
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
     repository: Annotated[CustomerRepository, Depends(get_customer_repository)],
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    geocoder: Annotated[AddressGeocoder | None, Depends(get_address_geocoder)],
 ) -> uuid.UUID:
     await _require_self_or_permission(principal, customer_id, "customers:update", repository)
-    use_case = AddCustomerAddressUseCase(repository, unit_of_work)
+    use_case = AddCustomerAddressUseCase(repository, unit_of_work, geocoder)
     return await use_case.execute(
         AddCustomerAddressCommand(
             customer_id=customer_id,
@@ -355,9 +359,10 @@ async def update_address(
     principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
     repository: Annotated[CustomerRepository, Depends(get_customer_repository)],
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    geocoder: Annotated[AddressGeocoder | None, Depends(get_address_geocoder)],
 ) -> None:
     await _require_self_or_permission(principal, customer_id, "customers:update", repository)
-    use_case = UpdateCustomerAddressUseCase(repository, unit_of_work)
+    use_case = UpdateCustomerAddressUseCase(repository, unit_of_work, geocoder)
     await use_case.execute(
         UpdateCustomerAddressCommand(
             customer_id=customer_id,

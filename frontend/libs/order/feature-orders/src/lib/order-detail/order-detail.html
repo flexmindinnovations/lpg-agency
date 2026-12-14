@@ -38,6 +38,16 @@
       <i class="pi pi-truck"></i>
       <span>Send out</span>
     </button>
+    } @if (canOpenDispatch()) {
+    <a
+      *lpgHasPermission="'routes:manage'"
+      pButton
+      severity="secondary"
+      [routerLink]="['/dispatch']"
+    >
+      <i class="pi pi-truck"></i>
+      <span>Open Dispatch</span>
+    </a>
     } @if (canDepart()) {
     <button
       *lpgHasPermission="'orders:deliver'"

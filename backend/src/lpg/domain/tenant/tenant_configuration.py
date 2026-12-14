@@ -59,6 +59,11 @@ RECOGNIZED_CONFIG_KEYS = frozenset(
         # staff. Falls back to `compliance_jobs.DEFAULT_LEAD_DAYS` (30) when
         # a tenant has never set this.
         "compliance_expiry_lead_days",
+        # Feature 82 (route-based dispatch): the time of day, `HH:MM` India
+        # time, after which a new order no longer joins that day's routes and
+        # moves to the next day. A route's own cutoff overrides it. Unset =
+        # routes never close by themselves.
+        "route_cutoff_time",
         # Weighment (Part 2) — the permissible net-weight shortage, in
         # grams, for a filled cylinder before it's flagged underweight.
         # Falls back to `compliance.use_cases.DEFAULT_WEIGHMENT_TOLERANCE_

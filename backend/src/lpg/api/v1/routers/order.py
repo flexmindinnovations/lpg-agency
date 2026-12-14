@@ -133,6 +133,7 @@ from lpg.api.v1.schemas.order import (
     RescheduleOrderRequest,
     SettlementResponse,
     TrackingDriverInfo,
+    TrackingRouteInfo,
     UnorderableCylinderTypeResponse,
 )
 from lpg.api.v1.uploads import read_upload
@@ -747,12 +748,24 @@ async def get_order_tracking(
     route_id: uuid.UUID | None = None
     driver_location: DriverLocationSnapshot | None = None
     driver_info: TrackingDriverInfo | None = None
+    route_info: TrackingRouteInfo | None = None
     if order.route_stop_id is not None:
         owner = await route_repository.get_stop_owner(order.route_stop_id)
         if owner is not None:
             route = await route_repository.get_by_id(owner.route_id)
             route_status = route.status if route is not None else None
             route_id = owner.route_id
+            plan = route.plan if route is not None else None
+            if route is not None and plan is not None:
+                route_info = TrackingRouteInfo(
+                    number=plan.number,
+                    start_label=plan.start.label,
+                    end_label=plan.end.label,
+                    route_date=route.date,
+                )
+            # A route planned in advance names its driver and van to the customer
+            # once the van has left, not when the order is put on it.
+            show_crew = plan is None or order.status == "out_for_delivery"
 
             driver = await driver_repository.get_by_id(owner.driver_id)
             employee = (
@@ -761,7 +774,7 @@ async def get_order_tracking(
                 else None
             )
             vehicle = await vehicle_repository.get_by_id(owner.vehicle_id)
-            if employee is not None:
+            if employee is not None and show_crew:
                 vehicle_model = (
                     f"{vehicle.make} {vehicle.model}".strip() if vehicle is not None else None
                 )
@@ -778,7 +791,7 @@ async def get_order_tracking(
             )
 
             state = get_app_state()
-            if state.redis is not None:
+            if state.redis is not None and show_crew:
                 raw = await RedisDriverLocationStore(state.redis).read(
                     order.tenant_id, owner.route_id
                 )
@@ -796,6 +809,7 @@ async def get_order_tracking(
         route_id=route_id,
         driver_location=driver_location,
         driver=driver_info,
+        route=route_info,
     )
 
 

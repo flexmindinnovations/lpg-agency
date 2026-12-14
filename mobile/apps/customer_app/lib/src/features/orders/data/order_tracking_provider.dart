@@ -14,6 +14,7 @@ class OrderTrackingView {
     required this.routeStatus,
     required this.lastKnownDriverLocation,
     required this.driver,
+    this.route,
   });
 
   /// Delivery location. `null` when the address had no stored pin and
@@ -39,6 +40,10 @@ class OrderTrackingView {
 
   /// The assigned driver + vehicle. `null` until the order is on a route.
   final TrackingDriver? driver;
+
+  /// The planned route the order is on — known before the van leaves, while
+  /// [driver] is still `null`. `null` for an order on no planned route.
+  final TrackingRoute? route;
 
   bool get hasLocation => destination != null;
   bool get isRouteActive => routeStatus == 'in_progress';
@@ -81,6 +86,7 @@ final orderTrackingProvider = FutureProvider.autoDispose
         routeStatus: tracking.routeStatus,
         lastKnownDriverLocation: tracking.driverLocation,
         driver: tracking.driver,
+        route: tracking.route,
       );
     });
 

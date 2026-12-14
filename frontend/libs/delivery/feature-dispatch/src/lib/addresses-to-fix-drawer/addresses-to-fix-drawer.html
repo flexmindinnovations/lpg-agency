@@ -1,0 +1,36 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width-wide)]"
+  header="Addresses to fix"
+>
+  <ng-template #content>
+    <div class="detail-view">
+      <div class="detail-view__fields">
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        }
+        <lpg-section-card heading="Addresses no route can reach">
+          <p class="detail-hint">
+            Orders for these addresses wait in the Unrouted column. Open the customer and save the
+            address with its pincode; the map pin is found by itself.
+          </p>
+          <lpg-data-grid
+            [rows]="rows()"
+            [columns]="columns"
+            [loading]="loading()"
+            [autoHeight]="true"
+            [pageSize]="25"
+            ariaLabel="Addresses to fix"
+            emptyTitle="Every address is ready"
+            emptyMessage="All delivery addresses have a pincode and a map pin."
+          />
+          @if (more() > 0) {
+          <p class="detail-hint">Showing {{ rows().length }} of {{ total() }} addresses.</p>
+          }
+        </lpg-section-card>
+      </div>
+    </div>
+  </ng-template>
+</p-drawer>

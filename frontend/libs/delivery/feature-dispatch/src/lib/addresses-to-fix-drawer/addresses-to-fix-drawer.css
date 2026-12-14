@@ -1,0 +1,5 @@
+.detail-hint {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}

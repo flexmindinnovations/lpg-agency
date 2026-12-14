@@ -54,6 +54,7 @@ from lpg.infrastructure.jobs.pool import build_job_queue
 from lpg.infrastructure.jobs.pricing_jobs import fetch_omc_rates
 from lpg.infrastructure.jobs.refill_jobs import predict_refill_due
 from lpg.infrastructure.jobs.refresh_views import refresh_materialized_views
+from lpg.infrastructure.jobs.route_mapping_jobs import map_order_to_route, sweep_unrouted_orders
 from lpg.infrastructure.jobs.stale_order_jobs import check_stale_unassigned_orders
 from lpg.infrastructure.jobs.whatsapp_jobs import handle_whatsapp_message
 from lpg.infrastructure.persistence.database import build_database
@@ -255,6 +256,8 @@ class WorkerSettings:
         bulk_cancel_orders,
         send_notification,
         auto_assign_driver,
+        map_order_to_route,
+        sweep_unrouted_orders,
         handle_whatsapp_message,
     )
     on_startup = startup

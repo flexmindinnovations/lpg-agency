@@ -21,6 +21,7 @@ from lpg.application.compliance.ports import WeighmentRecordRepository
 from lpg.application.delivery.ports import (
     ComplianceDocumentRepository,
     DriverRepository,
+    RouteMappingRepository,
     RouteRepository,
     VehicleRepository,
 )
@@ -84,6 +85,17 @@ def get_route_repository(
     )
 
     return SqlAlchemyRouteRepository(unit_of_work)  # type: ignore[arg-type]
+
+
+def get_route_mapping_repository(
+    routes: Annotated[RouteRepository, Depends(get_route_repository)],
+) -> RouteMappingRepository:
+    """The same SQL repository that serves `RouteRepository`, seen through the
+    narrower mapping port."""
+    from lpg.infrastructure.persistence.repositories.route import SqlAlchemyRouteRepository
+
+    assert isinstance(routes, SqlAlchemyRouteRepository)
+    return routes
 
 
 def get_assign_order_to_route_use_case(

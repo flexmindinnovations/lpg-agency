@@ -23,6 +23,10 @@ import { loadVehicleForRouteApiV1RoutesRouteIdLoadPost } from './generated/fn/ro
 import { loadAndDispatchRouteApiV1RoutesRouteIdLoadAndDispatchPost } from './generated/fn/routes/load-and-dispatch-route-api-v-1-routes-route-id-load-and-dispatch-post';
 import { completeRouteReconciliationApiV1RoutesRouteIdReconcilePost } from './generated/fn/routes/complete-route-reconciliation-api-v-1-routes-route-id-reconcile-post';
 import { optimizeRouteSequenceApiV1RoutesRouteIdOptimizePost } from './generated/fn/routes/optimize-route-sequence-api-v-1-routes-route-id-optimize-post';
+import { createRouteApiV1RouteManagementRoutesPost } from './generated/fn/route-management/create-route-api-v-1-route-management-routes-post';
+import { copyRouteApiV1RouteManagementRoutesRouteIdCopyPost } from './generated/fn/route-management/copy-route-api-v-1-route-management-routes-route-id-copy-post';
+import { searchPlacesApiV1RouteManagementPlacesGet } from './generated/fn/route-management/search-places-api-v-1-route-management-places-get';
+import { addressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet } from './generated/fn/route-management/addresses-needing-location-api-v-1-route-management-addresses-needing-location-get';
 import { declareCashHandoverApiV1CashHandoversPost } from './generated/fn/cash-handovers/declare-cash-handover-api-v-1-cash-handovers-post';
 
 import type { OptimizeRouteResponse } from './generated/models/optimize-route-response';
@@ -42,6 +46,10 @@ import type { UpdateRouteStatusRequest } from './generated/models/update-route-s
 import type { LoadVehicleRequest } from './generated/models/load-vehicle-request';
 import type { LoadAndDispatchRequest } from './generated/models/load-and-dispatch-request';
 import type { DeclareCashHandoverRequest } from './generated/models/declare-cash-handover-request';
+import type { CreateRouteRequest } from './generated/models/create-route-request';
+import type { CopyRouteRequest } from './generated/models/copy-route-request';
+import type { PlaceSearchResponse } from './generated/models/place-search-response';
+import type { AddressNeedingLocationPageResponse } from './generated/models/address-needing-location-page-response';
 import type { CashHandoverResponse } from './generated/models/cash-handover-response';
 
 @Injectable({ providedIn: 'root' })
@@ -257,5 +265,44 @@ export class DeliveryService {
     return declareCashHandoverApiV1CashHandoversPost(this.http, this.config.rootUrl, {
       body: request,
     }).pipe(map((res) => res.body));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Route management (feature 82)
+  // ---------------------------------------------------------------------------
+
+  /** A route with its road, corridor and cutoff; orders on its way join it by themselves. */
+  createManagedRoute(request: CreateRouteRequest): Observable<RouteResponse> {
+    return createRouteApiV1RouteManagementRoutesPost(this.http, this.config.rootUrl, {
+      body: request,
+    }).pipe(map((res) => res.body));
+  }
+
+  /** Today's route again on another day, with its road, corridor and pincodes. */
+  copyManagedRoute(routeId: string, request: CopyRouteRequest): Observable<RouteResponse> {
+    return copyRouteApiV1RouteManagementRoutesRouteIdCopyPost(this.http, this.config.rootUrl, {
+      route_id: routeId,
+      body: request,
+    }).pipe(map((res) => res.body));
+  }
+
+  /** Place suggestions for a route's start or end (three letters at least). */
+  searchPlaces(query: string, limit = 6): Observable<PlaceSearchResponse> {
+    return searchPlacesApiV1RouteManagementPlacesGet(this.http, this.config.rootUrl, {
+      q: query,
+      limit,
+    }).pipe(map((res) => res.body));
+  }
+
+  /** Delivery addresses with no pin or pincode, which no route can reach. */
+  listAddressesNeedingLocation(
+    skip = 0,
+    limit = 50,
+  ): Observable<AddressNeedingLocationPageResponse> {
+    return addressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet(
+      this.http,
+      this.config.rootUrl,
+      { skip, limit },
+    ).pipe(map((res) => res.body));
   }
 }

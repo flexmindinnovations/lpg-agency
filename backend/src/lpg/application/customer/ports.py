@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 # `DocumentOcrPort` / `DocumentOcrResult` moved to `application.common.ports`
@@ -16,6 +17,23 @@ if TYPE_CHECKING:
 
     from lpg.domain.customer.customer import Customer
     from lpg.domain.customer.onboarding_draft import OnboardingDraftEntry
+
+
+@dataclass(frozen=True, slots=True)
+class AddressNeedingLocation:
+    """A delivery address the office should fix: no map pin, or no usable
+    pincode. Route-based dispatch cannot place an order for it on a route by
+    itself (feature 82)."""
+
+    address_id: uuid.UUID
+    customer_id: uuid.UUID
+    customer_name: str
+    phone_number: str
+    line_1: str
+    area: str | None
+    city: str | None
+    pincode: str | None
+    missing: tuple[str, ...]  # "pin", "pincode"
 
 
 class FieldEncryptor(Protocol):
@@ -55,6 +73,16 @@ class CustomerRepository(Protocol):
     ) -> list[Customer]: ...
 
     async def count_customers(self, search: str | None = None) -> int: ...
+
+    async def list_addresses_needing_location(
+        self, *, skip: int = 0, limit: int = 50
+    ) -> list[AddressNeedingLocation]:
+        """Delivery addresses of live customers with no map pin or no valid
+        pincode, oldest customer first, so the list stays stable while it is
+        worked through."""
+        ...
+
+    async def count_addresses_needing_location(self) -> int: ...
 
     async def get_last_refill_nudge_sent_at(self, customer_id: uuid.UUID) -> datetime | None:
         """A lean column read (no domain reconstruction) — used only by the

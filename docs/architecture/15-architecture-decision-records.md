@@ -1967,6 +1967,27 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 **Amendment (2026-12-03, owner request, feature 80):** no shadow on the sidebar either: the round collapse button on its edge loses its small shadow and keeps its border. Our styles add no blur, but PrimeNG's own blur on toasts is kept (owner request). Tried the same day and dropped, because the owner prefers the colours already deployed: a brand-navy sidebar (with blue, white and flame-orange selected items) and navy primary buttons. The sidebar, selected item and buttons stay as before: white sidebar, brand-blue selected item and buttons.
 
+## ADR-083: Route-Based Dispatch: Routes Carry a Path, Customers Map to Them Automatically
+
+**Status:** Accepted for phase 1 (2026-12-14, owner). Proposed on 2026-12-13 from the owner's request; the plan is [`planning/features/82-route-based-dispatch/PLAN.md`](../../planning/features/82-route-based-dispatch/PLAN.md). Phases 2 and 3 are planned, not accepted.
+
+**Context:** Dispatch was built for households: each order is assigned to a driver and van by hand. A commercial agency plans a route from point A to point B each morning, and every order along it should join that route. Today a `Route` is a driver, van, branch and date with no geography, so an order cannot be matched to it, and the office assigns each order through four overlapping paths.
+
+**Decision:**
+- The existing `Route` aggregate is extended, not paralleled: a route number, start and end points, optional via points, the driving path, a corridor width, a cutoff time and an optional `repeat_of`. A route is created each day; repeating one is a copy with a new number.
+- A confirmed order is matched to a route by a pure domain service (`RouteMatcher`), first rule that applies: the customer's fixed route; the address point within the corridor of an open route's path for the date; the same pincode; otherwise the Unrouted queue. The match also runs when a route is created or changed, so orders waiting for a not-yet-created route are picked up. Distance uses haversine, as `route_optimization.py` does; no spatial database extension is added.
+- A delivery address needs a six-digit pincode and is geocoded when saved. Addresses without a location are listed for the office to fix, never blocked.
+- Place search and the driving path sit behind ports (`PlaceSearchPort`, `RoutePathPort`) with adapters chosen by configuration, the same pattern as `FileStorage` and `ModelGatewayPort`. The first adapter is LocationIQ's free plan, with one platform key in backend configuration; Google Maps Platform is an optional adapter, and self-hosted Photon and OSRM are the recorded later move. The backend makes the calls; no provider key goes in the web bundle.
+- One action, Load & depart, builds the load from the orders on the route and starts the trip. Stock is reserved against that planned load. The ten order statuses (D-07) are unchanged; `assigned` and `ready_for_dispatch` change automatically.
+- The feature is a per-agency module (`route_management`). Agencies without it keep the current flow.
+- Phase 2 adds dated unavailability, an `interrupted` route state, relief crews, next-day rescheduling with stock back to the godown, and an incident record. DO-23 (one open trip per crew) becomes one per crew per shift, to match D-22; this needs the owner's sign-off.
+
+**Consequences:** Admins handle exceptions only. Matching is deterministic and explainable, and its quality depends on address quality, hence the pincode rule and the fix-up list. The provider is replaceable. The free plan allows 5,000 requests a day and 2 a second, shared by every agency on the one key, so the search box waits after the last keystroke, asks for three characters, caches results for at most 48 hours, shows "Search by LocationIQ.com", and falls back to typing the start and end when the limit is hit. Whether search-as-you-type is included in the free plan is not yet confirmed. Liability and reporting duties after an incident are not decided and are not encoded.
+
+**Alternatives Considered:** a separate route-template aggregate with default crews (rejected: the owner says routes are not repeated in general, and a copy covers repetition with one concept fewer); matching by pincode only (simple and exact, but cannot place customers "between A and B" and fails on large pincodes); matching on a drawn polygon (more precise, harder for an admin); a spatial database extension (not needed at this scale); calling Google from the browser (exposes the key); Google as the first adapter (the owner chose the free plan; Google's terms also limit storing place data).
+
+**Amendment (2026-12-14, owner):** corridor 3 km either side by default, adjustable per route; an order after the cutoff moves to the next day and the customer is told; old addresses without a pincode go on a fix-up list; crew substitution is tap-to-confirm first; the DO-23 change waits for phase 2; liability after an incident stays undecided and only the neutral incident record is built.
+
 ---
 
 ## Deferred Decisions

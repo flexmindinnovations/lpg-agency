@@ -115,6 +115,11 @@ const CONFIG_KEY_INFO: Record<string, { label: string; description: string }> = 
     description:
       'Tenant opt-in for the WhatsApp customer assistant (ADR-055) — defaults to off. While off, customer WhatsApp messages are logged but not answered. Uses the same daily AI token budget as the AI Command Center. Set to true to enable; set to false to disable.',
   },
+  route_cutoff_time: {
+    label: 'Route Cutoff Time',
+    description:
+      "Route-based dispatch: the time of day, as HH:MM in India time (for example 09:30), after which a new order no longer joins that day's routes and moves to the next day; the customer is told. A route's own cutoff overrides it. Leave unset and routes never close by themselves.",
+  },
   whatsapp_phone_number_id: {
     label: 'WhatsApp Phone Number ID',
     description:
@@ -138,6 +143,7 @@ const RECOGNIZED_CONFIG_KEYS = [
   'omc_provider',
   'omc_city',
   'route_optimization_enabled',
+  'route_cutoff_time',
   'whatsapp_ai_enabled',
   'whatsapp_phone_number_id',
 ] as const;
