@@ -333,6 +333,13 @@ export const appRoutes: Route[] = [
           import('@lpg/delivery/feature-dispatch').then((m) => m.deliveryDispatchRoutes),
       },
       {
+        path: 'routes',
+        canActivate: [permissionGuard('routes:manage'), moduleGuard('route_management')],
+        data: { breadcrumbs: [{ label: 'Routes', routerLink: '/routes' }] },
+        loadChildren: () =>
+          import('@lpg/delivery/feature-dispatch').then((m) => m.deliveryMasterRoutes),
+      },
+      {
         path: 'scales',
         canActivate: [
           permissionGuard('weighment:record', STAFF_LIST_EXCLUDED_ROLES),

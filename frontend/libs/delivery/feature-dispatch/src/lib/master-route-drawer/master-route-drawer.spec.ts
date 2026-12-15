@@ -36,8 +36,6 @@ const EXISTING = {
   corridor_km: 4,
   covered_pincodes: ['410507'],
   cutoff_time: '09:30:00',
-  default_driver_id: 'd1',
-  default_vehicle_id: 'v1',
   is_active: true,
 } as unknown as MasterRouteResponse;
 
@@ -47,7 +45,6 @@ interface Form {
   end: { set: (value: PlaceChoice | null) => void };
   corridorKm: { (): number; set: (value: number) => void };
   pincodeText: { (): string; set: (value: string) => void };
-  driverId: { (): string | null };
   cutoffTime: { (): Date | null };
   byHand: { set: (value: boolean) => void };
   manualStart: { set: (value: unknown) => void };
@@ -70,8 +67,6 @@ describe('MasterRouteDrawer', () => {
     });
     const fixture = TestBed.createComponent(MasterRouteDrawer);
     fixture.componentRef.setInput('branches', BRANCHES);
-    fixture.componentRef.setInput('drivers', [{ id: 'd1', label: 'Ravi' }]);
-    fixture.componentRef.setInput('vehicles', [{ id: 'v1', label: 'Tempo' }]);
     fixture.componentRef.setInput('master', master);
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
@@ -145,8 +140,6 @@ describe('MasterRouteDrawer', () => {
       corridor_km: 5,
       covered_pincodes: ['411001', '411002'],
       cutoff_time: null,
-      default_driver_id: null,
-      default_vehicle_id: null,
     });
   });
 
@@ -171,7 +164,6 @@ describe('MasterRouteDrawer', () => {
     expect(form.title()).toBe('Edit master route');
     expect(form.name()).toBe('Pune - Lonavala');
     expect(form.pincodeText()).toBe('410507');
-    expect(form.driverId()).toBe('d1');
     expect(form.cutoffTime()?.getHours()).toBe(9);
     expect(form.cutoffTime()?.getMinutes()).toBe(30);
 

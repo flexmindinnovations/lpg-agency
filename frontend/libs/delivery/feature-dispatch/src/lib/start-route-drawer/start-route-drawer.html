@@ -68,9 +68,6 @@
         </lpg-section-card>
 
         <lpg-section-card heading="Driver and van for the day">
-          @if (master(); as chosen) { @if (chosen.default_driver_id || chosen.default_vehicle_id) {
-          <p class="start-note">The route's usual driver and van are filled in.</p>
-          } }
           <div class="start-fields">
             <lpg-form-field label="Driver" for="start_driver">
               <p-select

@@ -24,12 +24,6 @@
             <lpg-detail-item label="Pincodes"
               >{{ pincodesText(route.covered_pincodes) }}</lpg-detail-item
             >
-            <lpg-detail-item label="Usual driver"
-              >{{ driverName(route.default_driver_id) }}</lpg-detail-item
-            >
-            <lpg-detail-item label="Usual van"
-              >{{ vehicleName(route.default_vehicle_id) }}</lpg-detail-item
-            >
             <lpg-detail-item label="Status"
               >{{ route.is_active ? 'On' : 'Switched off' }}</lpg-detail-item
             >
@@ -122,15 +116,6 @@
           (click)="editRequested.emit(route.id)"
         >
           Edit
-        </button>
-        <button
-          *lpgHasPermission="'routes:manage'"
-          pButton
-          type="button"
-          [disabled]="!route.is_active"
-          (click)="startRequested.emit(route.id)"
-        >
-          Start a trip
         </button>
       </div>
       }

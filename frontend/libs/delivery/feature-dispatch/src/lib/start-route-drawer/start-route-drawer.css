@@ -7,9 +7,3 @@
 .start-fields__wide {
   grid-column: 1 / -1;
 }
-
-.start-note {
-  margin: 0 0 var(--spacing-sm);
-  color: var(--color-text-secondary);
-  font-size: var(--typography-caption-font-size);
-}

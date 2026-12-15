@@ -301,6 +301,22 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     expect(aimedAtDropdown).toEqual([]);
   });
 
+  it("gives each sidebar item a path that is not inside another item's path", () => {
+    // The sidebar marks an item active when the address starts with its path,
+    // so `/dispatch/routes` lit up Dispatch as well as Routes. Each module has
+    // its own path instead.
+    const shell = readFileSync(join(__dirname, 'shell', 'shell-layout.ts'), 'utf8');
+    const paths = [...shell.matchAll(/^\s+route: '(\/[^']*)',?$/gm)].map((m) => m[1]);
+    const inside = paths.flatMap((outer) =>
+      paths
+        .filter((inner) => inner !== outer && inner.startsWith(`${outer.replace(/\/$/, '')}/`))
+        .map((inner) => `${inner} is inside ${outer}`),
+    );
+
+    expect(paths.length).toBeGreaterThan(10);
+    expect(inside).toEqual([]);
+  });
+
   it('has theme tokens for every PrimeNG component it imports', () => {
     // The preset carries Aura's tokens only for the components in use, and a
     // component without its tokens renders unstyled. Imports that are not

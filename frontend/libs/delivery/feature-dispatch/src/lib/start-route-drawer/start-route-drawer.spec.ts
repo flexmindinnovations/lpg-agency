@@ -12,8 +12,6 @@ function master(overrides: Partial<MasterRouteResponse> = {}): MasterRouteRespon
     name: 'Pune - Lonavala',
     start: { latitude: 18.52, longitude: 73.85, label: 'Pune godown' },
     end: { latitude: 18.75, longitude: 73.4, label: 'Lonavala' },
-    default_driver_id: 'd1',
-    default_vehicle_id: 'v1',
     cutoff_time: '09:30:00',
     is_active: true,
     ...overrides,
@@ -23,7 +21,7 @@ function master(overrides: Partial<MasterRouteResponse> = {}): MasterRouteRespon
 interface Form {
   masterId: () => string | null;
   driverId: { (): string | null; set: (value: string | null) => void };
-  vehicleId: { (): string | null };
+  vehicleId: { (): string | null; set: (value: string | null) => void };
   cutoffTime: { (): Date | null; set: (value: Date | null) => void };
   day: { set: (day: Date) => void };
   canSave: () => boolean;
@@ -33,7 +31,7 @@ interface Form {
 }
 
 describe('StartRouteDrawer', () => {
-  function open(masters: MasterRouteResponse[], presetMasterId: string | null = null) {
+  function open(masters: MasterRouteResponse[]) {
     TestBed.configureTestingModule({
       imports: [StartRouteDrawer],
       providers: [
@@ -49,7 +47,6 @@ describe('StartRouteDrawer', () => {
       { id: 'd2', label: 'Sunil', disabled: false },
     ]);
     fixture.componentRef.setInput('vehicles', [{ id: 'v1', label: 'Tempo', disabled: false }]);
-    fixture.componentRef.setInput('presetMasterId', presetMasterId);
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
     const form = fixture.componentInstance as unknown as Form;
@@ -57,14 +54,14 @@ describe('StartRouteDrawer', () => {
     return { fixture, form, http: TestBed.inject(HttpTestingController) };
   }
 
-  it('fills in the usual driver, van and cutoff of the chosen master route', () => {
-    const { form } = open([master()], 'm1');
+  it("fills in the chosen master route's usual cutoff, and leaves the driver and van to pick", () => {
+    const { form } = open([master()]);
 
     expect(form.masterId()).toBe('m1');
-    expect(form.driverId()).toBe('d1');
-    expect(form.vehicleId()).toBe('v1');
     expect(form.cutoffTime()?.getHours()).toBe(9);
-    expect(form.canSave()).toBe(true);
+    expect(form.driverId()).toBeNull();
+    expect(form.vehicleId()).toBeNull();
+    expect(form.canSave()).toBe(false);
   });
 
   it('picks the only master route by itself, and asks when there are several', () => {
@@ -74,18 +71,26 @@ describe('StartRouteDrawer', () => {
   });
 
   it('needs a master route, a driver and a van', () => {
-    const { form } = open([master({ default_driver_id: null }), master({ id: 'm2' })]);
+    const { form } = open([master(), master({ id: 'm2' })]);
     expect(form.canSave()).toBe(false);
 
     form.onMasterChange('m1');
-    expect(form.canSave()).toBe(false); // no usual driver
+    expect(form.canSave()).toBe(false); // no driver or van yet
 
     form.driverId.set('d2');
+    expect(form.canSave()).toBe(false); // no van yet
+
+    form.vehicleId.set('v1');
+    expect(form.canSave()).toBe(true);
+
+    form.onMasterChange('m2'); // another route keeps the driver and van picked
     expect(form.canSave()).toBe(true);
   });
 
   it('starts the day without sending a cutoff when the usual one is kept', () => {
-    const { form, http } = open([master()], 'm1');
+    const { form, http } = open([master()]);
+    form.driverId.set('d1');
+    form.vehicleId.set('v1');
 
     form.save();
 
@@ -100,7 +105,9 @@ describe('StartRouteDrawer', () => {
   });
 
   it("sends the day's own cutoff as an India-time moment", () => {
-    const { form, http } = open([master()], 'm1');
+    const { form, http } = open([master()]);
+    form.driverId.set('d1');
+    form.vehicleId.set('v1');
     form.cutoffTime.set(new Date(2026, 11, 16, 8, 15));
 
     form.save();
@@ -111,7 +118,9 @@ describe('StartRouteDrawer', () => {
   });
 
   it('says why a driver cannot be used', () => {
-    const { fixture, form, http } = open([master()], 'm1');
+    const { fixture, form, http } = open([master()]);
+    form.driverId.set('d1');
+    form.vehicleId.set('v1');
 
     form.save();
     http.expectOne(`${API}/m1/start`).flush(

@@ -275,7 +275,7 @@ export class ShellLayout {
         {
           label: 'Routes',
           icon: 'pi pi-directions',
-          route: '/dispatch/routes',
+          route: '/routes',
           condition: can('routes:manage') && this.modules.isEnabled('route_management'),
         },
         {

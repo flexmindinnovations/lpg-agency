@@ -35,7 +35,6 @@ interface Row {
 interface Page {
   ngOnInit: () => void;
   rows: () => Row[];
-  startable: () => { id: string }[];
   columns: {
     header: string;
     cellRendererParams?: Record<string, unknown>;
@@ -65,9 +64,6 @@ describe('MasterRoutesPage', () => {
     page.ngOnInit();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(`${API}/admin/branches`).flush([{ id: 'b1', name: 'Pune' }]);
-    http.expectOne((r) => r.url === `${API}/drivers`).flush({ items: [], total: 0 });
-    http.expectOne((r) => r.url === `${API}/employees`).flush({ items: [], total: 0 });
-    http.expectOne((r) => r.url === `${API}/vehicles`).flush({ items: [], total: 0 });
     return { page, http };
   }
 
@@ -86,14 +82,6 @@ describe('MasterRoutesPage', () => {
     ]);
   });
 
-  it('offers only the switched-on ones to start', () => {
-    const { page, http } = open();
-
-    list(http, [ROUTE, { ...ROUTE, id: 'm2', is_active: false }]);
-
-    expect(page.startable().map((m) => m.id)).toEqual(['m1']);
-  });
-
   it('searches by route name or place', () => {
     const { page, http } = open();
     list(http, [
@@ -106,7 +94,7 @@ describe('MasterRoutesPage', () => {
     expect(page.rows().map((r) => r.id)).toEqual(['m2']);
   });
 
-  it('has one Actions column with start, edit and switch off', () => {
+  it('has one Actions column with edit and switch off, and does not start trips', () => {
     const { page, http } = open();
     list(http, [ROUTE]);
 
@@ -114,9 +102,22 @@ describe('MasterRoutesPage', () => {
     expect(actions).toHaveLength(1);
     const items = actions[0]?.cellRendererParams?.['actions'] as { text: unknown }[];
     expect(items.map((a) => (typeof a.text === 'function' ? 'toggle' : a.text))).toEqual([
-      'Start a trip',
       'Edit',
       'toggle',
+    ]);
+  });
+
+  it('shows the road, customers, close time and status, but nothing about trips', () => {
+    const { page, http } = open();
+    list(http, [ROUTE]);
+
+    expect(page.columns.map((c) => c.header)).toEqual([
+      'Route',
+      'Road',
+      'Customers',
+      'Orders close at',
+      'Status',
+      'Actions',
     ]);
   });
 
