@@ -2009,6 +2009,8 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 **Alternatives Considered:** keeping only "copy a trip" (rejected by the owner: it asks the admin to find and copy yesterday's trip every day); a master route that fixes the driver and van (rejected: crews change with leave and breakdowns, so they are suggestions); linking whole customers instead of addresses (rejected: a commercial customer's addresses can lie on different roads).
 
+**Amendment (2026-12-15, owner, after trying it on the server): simpler.** Master routes are a module of their own at `/routes`, apart from Dispatch. A master route is now **a name and a road** (start, end, via points), plus its standing customers. It no longer carries a usual driver and van, a distance from the road, covered pincodes or a cutoff time in the dashboard: the driver and van are chosen each time a route is started, and orders close at the agency's usual time. A trip of a master route takes the customers linked to the route and the orders staff add by hand; **it does not gather orders by the road or by pincode**. Those two rules (ADR-083) remain for one-off routes only. Starting a route is done in Dispatch only. The now-unused master route fields (`default_driver_id`, `default_vehicle_id`, `corridor_km`, `covered_pincodes`, `cutoff_time`) and the "trips today" count stay in the backend until a cleanup migration drops them (planning/features/82-route-based-dispatch/TASKS.md). This supersedes the parts of the Decision above that give a master route a corridor, pincodes, a cutoff and a default crew, and say a trip applies the road and pincode rules after the standing customers.
+
 ---
 
 ## Deferred Decisions

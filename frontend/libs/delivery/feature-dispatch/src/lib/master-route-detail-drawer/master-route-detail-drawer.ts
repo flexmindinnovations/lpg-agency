@@ -36,13 +36,6 @@ import {
   type MasterRouteMemberResponse,
 } from '@lpg/shared/data-access';
 
-/** How a master route's pincodes and cutoff read in the details. */
-export function describeCutoff(value: string | null | undefined): string {
-  if (!value) return "The agency's usual time";
-  const [hours, minutes] = value.split(':');
-  return `${hours}:${minutes}`;
-}
-
 function addressText(address: CustomerAddressResponse): string {
   return [address.line_1, address.area, address.city, address.pincode]
     .filter((part) => !!part)
@@ -110,7 +103,6 @@ export class MasterRouteDetailDrawer {
       .filter((pick) => pick.checked)
       .map((pick) => pick.id),
   );
-  protected readonly describeCutoff = describeCutoff;
 
   protected readonly searchCustomers = (query: string) =>
     this.customers.list(0, 20, query || undefined).pipe(map((page) => page.items));
@@ -145,10 +137,6 @@ export class MasterRouteDetailDrawer {
       this.picks.set([]);
       this.load(id);
     });
-  }
-
-  protected pincodesText(pincodes: readonly string[] | undefined): string {
-    return pincodes && pincodes.length > 0 ? pincodes.join(', ') : 'None';
   }
 
   protected onCustomerPicked(customer: CustomerResponse | null): void {

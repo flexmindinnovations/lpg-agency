@@ -46,24 +46,6 @@
                 [fluid]="true"
               />
             </lpg-form-field>
-            <lpg-form-field
-              label="Orders close at"
-              for="start_cutoff"
-              hint="India time. Filled in from the route; change it for this day if needed."
-            >
-              <p-datepicker
-                inputId="start_cutoff"
-                name="start_cutoff"
-                [timeOnly]="true"
-                hourFormat="24"
-                [showClear]="true"
-                appendTo="body"
-                placeholder="The agency's usual time"
-                [ngModel]="cutoffTime()"
-                (ngModelChange)="cutoffTime.set($event)"
-                [fluid]="true"
-              />
-            </lpg-form-field>
           </div>
         </lpg-section-card>
 

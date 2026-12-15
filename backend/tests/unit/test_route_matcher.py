@@ -127,6 +127,32 @@ def test_a_master_route_with_no_trip_that_day_falls_through_to_the_other_rules()
     assert (match.route_id, match.rule) == (route.route_id, "path")
 
 
+def test_a_trip_of_a_master_route_does_not_gather_orders_by_the_road() -> None:
+    trip = _route(master_route_id=uuid.uuid4())  # an order is right on its road
+    assert _match(_at(18.50, 73.90), trip) is None
+
+
+def test_a_trip_of_a_master_route_does_not_gather_orders_by_pincode() -> None:
+    trip = _route(master_route_id=uuid.uuid4(), covered_pincodes=("411001",))
+    assert _match(OrderLocation(pincode="411001"), trip) is None
+
+
+def test_a_trip_of_a_master_route_still_takes_its_linked_customers() -> None:
+    master = uuid.uuid4()
+    trip = _route(master_route_id=master)
+    match = _match(_at(18.50, 73.90, fixed_master_route_id=master), trip)
+    assert match is not None
+    assert (match.route_id, match.rule) == (trip.route_id, "fixed")
+
+
+def test_the_road_still_finds_a_one_off_route_when_a_master_trip_is_also_open() -> None:
+    master_trip = _route(master_route_id=uuid.uuid4())
+    one_off = _route()
+    match = _match(_at(18.50, 73.90), master_trip, one_off)
+    assert match is not None
+    assert (match.route_id, match.rule) == (one_off.route_id, "path")
+
+
 def test_the_pincode_rule_works_without_coordinates() -> None:
     route = _route(covered_pincodes=frozenset({"411001"}))
     match = _match(OrderLocation(pincode="411001"), route)

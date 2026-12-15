@@ -143,69 +143,6 @@
             {{ byHand() ? 'Search for places instead' : 'Type the places by hand' }}
           </button>
         </lpg-section-card>
-
-        <lpg-section-card heading="3. Who can join">
-          <div class="route-fields">
-            <lpg-form-field
-              label="Distance from the road (km)"
-              for="master_corridor"
-              hint="An order this close to the road, or closer, joins the route."
-            >
-              <p-inputnumber
-                inputId="master_corridor"
-                name="master_corridor"
-                mode="decimal"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="1"
-                [min]="0.5"
-                [max]="maxCorridorKm"
-                [ngModel]="corridorKm()"
-                (ngModelChange)="corridorKm.set($event ?? 3)"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <lpg-form-field
-              label="Orders close at"
-              for="master_cutoff"
-              hint="India time. A later order moves to the next day, and the customer is told."
-            >
-              <p-datepicker
-                inputId="master_cutoff"
-                name="master_cutoff"
-                [timeOnly]="true"
-                hourFormat="24"
-                [showClear]="true"
-                appendTo="body"
-                placeholder="The agency's usual time"
-                [ngModel]="cutoffTime()"
-                (ngModelChange)="cutoffTime.set($event)"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <lpg-form-field
-              class="route-field--wide"
-              label="Pincodes this route also covers"
-              for="master_pincodes"
-              [hint]="
-                pincodes().invalid.length > 0
-                  ? 'Not a pincode: ' + pincodes().invalid.join(', ') + '. Use six digits.'
-                  : 'Orders for these pincodes join even when they are off the road.'
-              "
-            >
-              <input
-                pInputText
-                id="master_pincodes"
-                name="master_pincodes"
-                type="text"
-                inputmode="numeric"
-                placeholder="411001, 411002"
-                [ngModel]="pincodeText()"
-                (ngModelChange)="pincodeText.set($event)"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-          </div>
-        </lpg-section-card>
       </div>
 
       <div class="modal-actions">

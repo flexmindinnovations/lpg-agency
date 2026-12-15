@@ -107,7 +107,7 @@ describe('MasterRoutesPage', () => {
     ]);
   });
 
-  it('shows the road, customers, close time and status, but nothing about trips', () => {
+  it('shows the road, customers and status, but nothing about trips or close times', () => {
     const { page, http } = open();
     list(http, [ROUTE]);
 
@@ -115,7 +115,6 @@ describe('MasterRoutesPage', () => {
       'Route',
       'Road',
       'Customers',
-      'Orders close at',
       'Status',
       'Actions',
     ]);

@@ -15,15 +15,6 @@
           <lpg-detail-list>
             <lpg-detail-item label="From">{{ route.start.label || 'Not named' }}</lpg-detail-item>
             <lpg-detail-item label="To">{{ route.end.label || 'Not named' }}</lpg-detail-item>
-            <lpg-detail-item label="Distance from the road"
-              >{{ route.corridor_km }} km</lpg-detail-item
-            >
-            <lpg-detail-item label="Orders close at"
-              >{{ describeCutoff(route.cutoff_time) }}</lpg-detail-item
-            >
-            <lpg-detail-item label="Pincodes"
-              >{{ pincodesText(route.covered_pincodes) }}</lpg-detail-item
-            >
             <lpg-detail-item label="Status"
               >{{ route.is_active ? 'On' : 'Switched off' }}</lpg-detail-item
             >

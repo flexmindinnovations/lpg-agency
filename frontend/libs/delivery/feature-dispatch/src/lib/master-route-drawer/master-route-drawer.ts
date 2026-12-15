@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
-import { DatePicker } from 'primeng/datepicker';
 import { Drawer } from 'primeng/drawer';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
@@ -30,7 +29,6 @@ import {
   type MasterRouteRequest,
   type MasterRouteResponse,
 } from '@lpg/shared/data-access';
-import { parsePincodes } from '../new-route-drawer/new-route-drawer';
 import {
   EMPTY_TYPED_PLACE,
   MIN_SEARCH_LENGTH,
@@ -42,33 +40,12 @@ import {
   type TypedPlace,
 } from '../place-search';
 
-const DEFAULT_CORRIDOR_KM = 3;
-const MAX_CORRIDOR_KM = 25;
 const MAX_NAME_LENGTH = 120;
 
-/** "HH:MM:SS" from the server as a clock time on today's date, for the time picker. */
-export function timeOfDay(value: string | null | undefined): Date | null {
-  if (!value) return null;
-  const [hours, minutes] = value.split(':').map(Number);
-  if (hours === undefined || minutes === undefined || Number.isNaN(hours + minutes)) return null;
-  const date = new Date();
-  date.setHours(hours, minutes, 0, 0);
-  return date;
-}
-
-/** The picker's clock time as "HH:MM:00", the shape the server takes. */
-export function timeOfDayText(time: Date | null): string | null {
-  if (time === null) return null;
-  const hours = String(time.getHours()).padStart(2, '0');
-  const minutes = String(time.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}:00`;
-}
-
 /**
- * Keep a master route: the road an agency drives again and again, how far from
- * it an order may be and still join, the pincodes it also covers, when it stops
- * taking orders. The day's trip is made from it later, in Dispatch, with the
- * day's driver and van.
+ * Keep a master route: a name and the road an agency drives again and again.
+ * The customers who ride it are linked in its details. The day's trip is made
+ * from it later, in Dispatch, with the day's driver and van.
  */
 @Component({
   selector: 'lpg-master-route-drawer',
@@ -76,7 +53,6 @@ export function timeOfDayText(time: Date | null): string | null {
   imports: [
     FormsModule,
     ButtonDirective,
-    DatePicker,
     Drawer,
     DrawerA11yDirective,
     FormFieldComponent,
@@ -107,9 +83,6 @@ export class MasterRouteDrawer {
   protected readonly branchId = signal<string | null>(null);
   protected readonly start = signal<PlaceChoice | null>(null);
   protected readonly end = signal<PlaceChoice | null>(null);
-  protected readonly corridorKm = signal<number>(DEFAULT_CORRIDOR_KM);
-  protected readonly cutoffTime = signal<Date | null>(null);
-  protected readonly pincodeText = signal('');
 
   protected readonly byHand = signal(false);
   protected readonly searchNote = signal<string | null>(null);
@@ -119,7 +92,6 @@ export class MasterRouteDrawer {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly maxCorridorKm = MAX_CORRIDOR_KM;
   protected readonly maxNameLength = MAX_NAME_LENGTH;
   protected readonly attribution = signal('Search by LocationIQ.com');
 
@@ -127,7 +99,6 @@ export class MasterRouteDrawer {
   protected readonly title = computed(() =>
     this.editing() ? 'Edit master route' : 'New master route',
   );
-  protected readonly pincodes = computed(() => parsePincodes(this.pincodeText()));
   protected readonly singleBranch = computed(() => this.branches().length === 1);
 
   protected readonly startPoint = computed(() =>
@@ -147,10 +118,7 @@ export class MasterRouteDrawer {
       this.name().trim() !== '' &&
       this.branchId() !== null &&
       this.startPoint() !== null &&
-      this.endPoint() !== null &&
-      this.corridorKm() > 0 &&
-      this.corridorKm() <= MAX_CORRIDOR_KM &&
-      this.pincodes().invalid.length === 0,
+      this.endPoint() !== null,
   );
 
   constructor() {
@@ -195,9 +163,6 @@ export class MasterRouteDrawer {
       start,
       end,
       via_points: this.master()?.via_points ?? [],
-      corridor_km: this.corridorKm(),
-      covered_pincodes: this.pincodes().valid,
-      cutoff_time: timeOfDayText(this.cutoffTime()),
     };
     const existing = this.master();
     const call = existing
@@ -229,9 +194,6 @@ export class MasterRouteDrawer {
     );
     this.start.set(master ? placeChoiceOf(master.start) : null);
     this.end.set(master ? placeChoiceOf(master.end) : null);
-    this.corridorKm.set(master?.corridor_km ?? DEFAULT_CORRIDOR_KM);
-    this.cutoffTime.set(timeOfDay(master?.cutoff_time));
-    this.pincodeText.set(master?.covered_pincodes?.join(', ') ?? '');
     this.byHand.set(false);
     this.searchNote.set(null);
     this.manualStart.set(EMPTY_TYPED_PLACE);
