@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { ApiConfiguration, type CustomerResponse } from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
-import { MasterRouteDetailDrawer, describeCutoff } from './master-route-detail-drawer';
+import { MasterRouteDetailDrawer } from './master-route-detail-drawer';
 
 const API = 'http://test/api/v1/route-management/master-routes';
 
@@ -141,12 +141,5 @@ describe('MasterRouteDetailDrawer', () => {
     );
 
     expect(form.error()).toBeTruthy();
-  });
-});
-
-describe('describeCutoff', () => {
-  it('reads a time without seconds, and says so when there is none', () => {
-    expect(describeCutoff('09:30:00')).toBe('09:30');
-    expect(describeCutoff(null)).toBe("The agency's usual time");
   });
 });

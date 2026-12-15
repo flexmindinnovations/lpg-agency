@@ -22,7 +22,6 @@ interface Form {
   masterId: () => string | null;
   driverId: { (): string | null; set: (value: string | null) => void };
   vehicleId: { (): string | null; set: (value: string | null) => void };
-  cutoffTime: { (): Date | null; set: (value: Date | null) => void };
   day: { set: (day: Date) => void };
   canSave: () => boolean;
   error: () => string | null;
@@ -54,11 +53,10 @@ describe('StartRouteDrawer', () => {
     return { fixture, form, http: TestBed.inject(HttpTestingController) };
   }
 
-  it("fills in the chosen master route's usual cutoff, and leaves the driver and van to pick", () => {
+  it('picks the master route, and leaves the driver and van to choose', () => {
     const { form } = open([master()]);
 
     expect(form.masterId()).toBe('m1');
-    expect(form.cutoffTime()?.getHours()).toBe(9);
     expect(form.driverId()).toBeNull();
     expect(form.vehicleId()).toBeNull();
     expect(form.canSave()).toBe(false);
@@ -87,7 +85,7 @@ describe('StartRouteDrawer', () => {
     expect(form.canSave()).toBe(true);
   });
 
-  it('starts the day without sending a cutoff when the usual one is kept', () => {
+  it('starts the day with only the date, the driver and the van', () => {
     const { form, http } = open([master()]);
     form.driverId.set('d1');
     form.vehicleId.set('v1');
@@ -100,21 +98,7 @@ describe('StartRouteDrawer', () => {
       route_date: '2026-12-16',
       driver_id: 'd1',
       vehicle_id: 'v1',
-      cutoff_at: null,
     });
-  });
-
-  it("sends the day's own cutoff as an India-time moment", () => {
-    const { form, http } = open([master()]);
-    form.driverId.set('d1');
-    form.vehicleId.set('v1');
-    form.cutoffTime.set(new Date(2026, 11, 16, 8, 15));
-
-    form.save();
-
-    expect(http.expectOne(`${API}/m1/start`).request.body.cutoff_at).toBe(
-      '2026-12-16T08:15:00+05:30',
-    );
   });
 
   it('says why a driver cannot be used', () => {

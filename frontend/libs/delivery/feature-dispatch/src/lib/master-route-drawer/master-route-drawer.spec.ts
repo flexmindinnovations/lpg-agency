@@ -6,7 +6,7 @@ import {
   type BranchResponse,
   type MasterRouteResponse,
 } from '@lpg/shared/data-access';
-import { MasterRouteDrawer, timeOfDay, timeOfDayText } from './master-route-drawer';
+import { MasterRouteDrawer } from './master-route-drawer';
 import type { PlaceChoice } from '../place-search';
 
 const API = 'http://test/api/v1/route-management/master-routes';
@@ -33,9 +33,6 @@ const EXISTING = {
   start: { latitude: 18.52, longitude: 73.85, label: 'Pune godown' },
   end: { latitude: 18.75, longitude: 73.4, label: 'Lonavala' },
   via_points: [{ latitude: 18.6, longitude: 73.7, label: 'Talegaon' }],
-  corridor_km: 4,
-  covered_pincodes: ['410507'],
-  cutoff_time: '09:30:00',
   is_active: true,
 } as unknown as MasterRouteResponse;
 
@@ -43,9 +40,6 @@ interface Form {
   name: { (): string; set: (value: string) => void };
   start: { set: (value: PlaceChoice | null) => void };
   end: { set: (value: PlaceChoice | null) => void };
-  corridorKm: { (): number; set: (value: number) => void };
-  pincodeText: { (): string; set: (value: string) => void };
-  cutoffTime: { (): Date | null };
   byHand: { set: (value: boolean) => void };
   manualStart: { set: (value: unknown) => void };
   manualEnd: { set: (value: unknown) => void };
@@ -103,29 +97,9 @@ describe('MasterRouteDrawer', () => {
     expect(form.canSave()).toBe(true);
   });
 
-  it('refuses a pincode that is not six digits', () => {
-    const { form } = open();
-    fill(form);
-
-    form.pincodeText.set('411001, 41100');
-
-    expect(form.canSave()).toBe(false);
-  });
-
-  it('refuses a distance from the road of more than 25 km', () => {
-    const { form } = open();
-    fill(form);
-
-    form.corridorKm.set(26);
-
-    expect(form.canSave()).toBe(false);
-  });
-
-  it('creates the master route with the rules typed in', () => {
+  it('creates the master route from a name and a road, and sends nothing else', () => {
     const { form, http } = open();
     fill(form);
-    form.corridorKm.set(5);
-    form.pincodeText.set('411001 411002');
 
     form.save();
 
@@ -137,9 +111,6 @@ describe('MasterRouteDrawer', () => {
       start: { latitude: 18.52, longitude: 73.85, label: 'Pune godown' },
       end: { latitude: 18.75, longitude: 73.4, label: 'Lonavala' },
       via_points: [],
-      corridor_km: 5,
-      covered_pincodes: ['411001', '411002'],
-      cutoff_time: null,
     });
   });
 
@@ -163,17 +134,13 @@ describe('MasterRouteDrawer', () => {
 
     expect(form.title()).toBe('Edit master route');
     expect(form.name()).toBe('Pune - Lonavala');
-    expect(form.pincodeText()).toBe('410507');
-    expect(form.cutoffTime()?.getHours()).toBe(9);
-    expect(form.cutoffTime()?.getMinutes()).toBe(30);
 
-    form.corridorKm.set(6);
+    form.name.set('Pune - Lonavala (new)');
     form.save();
 
     const request = http.expectOne(`${API}/m1`);
     expect(request.request.method).toBe('PUT');
-    expect(request.request.body.corridor_km).toBe(6);
-    expect(request.request.body.cutoff_time).toBe('09:30:00');
+    expect(request.request.body.name).toBe('Pune - Lonavala (new)');
     expect(request.request.body.via_points).toEqual(EXISTING.via_points);
   });
 
@@ -195,21 +162,5 @@ describe('MasterRouteDrawer', () => {
 
     expect(form.error()).toBeTruthy();
     expect(form.canSave()).toBe(true);
-  });
-});
-
-describe('time of day helpers', () => {
-  it('reads the server time into a clock time and writes it back', () => {
-    const time = timeOfDay('14:05:00');
-
-    expect(time?.getHours()).toBe(14);
-    expect(time?.getMinutes()).toBe(5);
-    expect(timeOfDayText(time)).toBe('14:05:00');
-  });
-
-  it('has no time when none is set', () => {
-    expect(timeOfDay(null)).toBeNull();
-    expect(timeOfDay('')).toBeNull();
-    expect(timeOfDayText(null)).toBeNull();
   });
 });

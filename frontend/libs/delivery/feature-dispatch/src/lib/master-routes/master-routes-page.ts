@@ -30,10 +30,7 @@ import {
   type BranchResponse,
   type MasterRouteResponse,
 } from '@lpg/shared/data-access';
-import {
-  MasterRouteDetailDrawer,
-  describeCutoff,
-} from '../master-route-detail-drawer/master-route-detail-drawer';
+import { MasterRouteDetailDrawer } from '../master-route-detail-drawer/master-route-detail-drawer';
 import { MasterRouteDrawer } from '../master-route-drawer/master-route-drawer';
 
 /** A master route as a table row. */
@@ -132,12 +129,6 @@ export class MasterRoutesPage implements OnInit {
     },
     { field: 'road', header: 'Road', sortable: true, priority: 'low' },
     { field: 'member_count', header: 'Customers', sortable: true, numeric: true },
-    {
-      field: 'cutoff_time',
-      header: 'Orders close at',
-      priority: 'low',
-      valueFormatter: (value) => describeCutoff(value as string | null),
-    },
     {
       field: 'status',
       header: 'Status',

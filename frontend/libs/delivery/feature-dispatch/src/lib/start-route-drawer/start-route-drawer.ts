@@ -24,8 +24,6 @@ import {
   type RouteResponse,
   type StartMasterRouteRequest,
 } from '@lpg/shared/data-access';
-import { cutoffInstant } from '../new-route-drawer/new-route-drawer';
-import { timeOfDay } from '../master-route-drawer/master-route-drawer';
 
 /** A driver or van the office can pick; `disabled` when already on a trip. */
 export interface StartCrewOption {
@@ -40,15 +38,10 @@ function dateOnly(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function sameClockTime(a: Date | null, b: Date | null): boolean {
-  if (a === null || b === null) return a === b;
-  return a.getHours() === b.getHours() && a.getMinutes() === b.getMinutes();
-}
-
 /**
  * The admin's daily step: start a master route for a day. The trip copies the
- * master route's road and rules; the day's driver, van and cutoff are chosen
- * here (the master route's usual ones are filled in).
+ * master route's road; the day's driver and van are chosen here. Orders close
+ * at the agency's usual time.
  */
 @Component({
   selector: 'lpg-start-route-drawer',
@@ -86,7 +79,6 @@ export class StartRouteDrawer {
   protected readonly day = signal<Date>(new Date());
   protected readonly driverId = signal<string | null>(null);
   protected readonly vehicleId = signal<string | null>(null);
-  protected readonly cutoffTime = signal<Date | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -115,10 +107,8 @@ export class StartRouteDrawer {
     });
   }
 
-  /** Picking a master route fills in its usual crew and cutoff. */
   protected onMasterChange(masterId: string | null): void {
     this.masterId.set(masterId);
-    this.fillFromMaster();
   }
 
   protected save(): void {
@@ -127,16 +117,10 @@ export class StartRouteDrawer {
     const vehicleId = this.vehicleId();
     if (!this.canSave() || master === null || !driverId || !vehicleId) return;
 
-    // Only a cutoff that differs from the route's usual one is sent; otherwise
-    // the server applies the route's own (or the agency's) for that day.
-    const usual = timeOfDay(master.cutoff_time);
     const request: StartMasterRouteRequest = {
       route_date: dateOnly(this.day()),
       driver_id: driverId,
       vehicle_id: vehicleId,
-      cutoff_at: sameClockTime(this.cutoffTime(), usual)
-        ? null
-        : cutoffInstant(this.day(), this.cutoffTime()),
     };
     this.saving.set(true);
     this.error.set(null);
@@ -153,18 +137,12 @@ export class StartRouteDrawer {
     });
   }
 
-  private fillFromMaster(): void {
-    const master = this.master();
-    this.cutoffTime.set(timeOfDay(master?.cutoff_time));
-  }
-
   private reset(): void {
     const masters = this.masters();
     this.masterId.set(masters.length === 1 ? (masters[0]?.id ?? null) : null);
     this.driverId.set(null);
     this.vehicleId.set(null);
     this.day.set(this.defaultDate() ?? new Date());
-    this.fillFromMaster();
     this.error.set(null);
     this.saving.set(false);
   }
