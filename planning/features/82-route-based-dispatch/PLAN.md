@@ -233,6 +233,14 @@ every day, so the admin creates them **once** and starts them each day.
 - **Existing trips** stay; they have no master route.
 - Editing a master route changes future trips only.
 
+**Simpler (owner, 2026-12-15, ADR-084 amendment):** a master route is a name and
+a road plus its standing customers. No usual driver and van, no distance from
+the road, no pincodes, no cutoff on the form; the driver and van are picked each
+time a route is started, and orders close at the agency's usual time. A trip of a
+master route takes its linked customers and the orders added by hand, and does
+**not** gather orders by road or pincode (those rules are for one-off routes).
+Routes is a module of its own at `/routes`; starting a route is in Dispatch only.
+
 Owner's answers (2026-12-15): customers are standing members plus that day's
 orders; the master holds the road and rules, the crew is chosen each day.
 

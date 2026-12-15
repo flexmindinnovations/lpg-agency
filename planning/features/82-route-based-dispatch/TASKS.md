@@ -43,7 +43,8 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] API and OpenAPI: master routes, members, start for a date (`/route-management/master-routes`); generated client updated
 - [x] Dashboard: a Routes module at `/routes`, apart from Dispatch, with its own guards (list, create, edit, switch off, standing customers); "Start a route" lives in Dispatch only (pick a master route, date, driver and van); the one-off route stays
 - [x] Simpler flow (2026-12-15): a master route has no usual driver or van in the dashboard; the driver and van are picked each time a route is started
-- [ ] Backend cleanup: drop the now-unused `default_driver_id` and `default_vehicle_id` from the master route (domain, API, migration) and the unused "trips today" count (`trips_on_day`, `trip_counts_on`, the `day` query)
+- [x] Simplest master route (2026-12-15): the form is a name and a road; no distance, pincodes or cutoff; a trip of a master route no longer gathers orders by road or pincode (matcher), only linked customers and orders added by hand; the Start drawer has no per-day cutoff
+- [ ] Backend cleanup: drop the now-unused master route fields (`default_driver_id`, `default_vehicle_id`, `corridor_km`, `covered_pincodes`, `cutoff_time`; domain, API, migration) and the unused "trips today" count (`trips_on_day`, `trip_counts_on`, the `day` query)
 - [ ] Switch the New route drawer to the shared `place-search.ts` helper (the master route drawer uses it; the New route drawer still has its own copy, left alone to avoid a clash with the accessibility PR)
 - [ ] Show "Master route" on trip details, and filter Dispatch by master route
 - [ ] Customer page: show and change which master route a customer's address rides
