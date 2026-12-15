@@ -107,7 +107,7 @@ async def _seed(admin_engine: AsyncEngine) -> _Agency:
         customer_id = await one(
             "INSERT INTO customer.customer (id, tenant_id, branch_id, full_name, "
             "phone_number, customer_type, status) "
-            "VALUES (gen_random_uuid(), :t, :b, 'Asha Gas Stores', :phone, 'household', 'active') "
+            "VALUES (gen_random_uuid(), :t, :b, 'Asha Gas Stores', :phone, 'domestic', 'active') "
             "RETURNING id",
             t=tenant_id,
             b=branch_id,
