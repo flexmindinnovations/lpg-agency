@@ -1,0 +1,104 @@
+<div class="routes-container">
+  <div class="page-header">
+    <ng-template lpgHeaderTitlePortal>
+      <lpg-page-header
+        title="Routes"
+        subtitle="The roads you drive again and again, and the customers on each."
+      />
+    </ng-template>
+  </div>
+
+  @if (errorMessage(); as msg) {
+  <p-message severity="error">{{ msg }}</p-message>
+  }
+
+  <ng-template lpgPageActions>
+    <button
+      *lpgHasPermission="'routes:manage'"
+      pButton
+      type="button"
+      severity="secondary"
+      (click)="openStart(null)"
+    >
+      <i class="pi pi-play"></i>
+      <span>Start a route</span>
+    </button>
+    <button *lpgHasPermission="'routes:manage'" pButton type="button" (click)="openEditor(null)">
+      <i class="pi pi-plus"></i>
+      <span>New master route</span>
+    </button>
+  </ng-template>
+
+  <div class="data-toolbar">
+    <div class="search-bar data-toolbar__filters">
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          id="master-route-search"
+          class="search-input"
+          pInputText
+          type="text"
+          aria-label="Search routes"
+          placeholder="Search by route or place..."
+          [value]="searchQuery()"
+          (input)="onSearch($event)"
+        />
+      </p-iconfield>
+      @if (!singleBranch()) {
+      <p-select
+        [filter]="true"
+        [resetFilterOnHide]="true"
+        [options]="branches()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All branches"
+        [showClear]="true"
+        ariaLabel="Filter by branch"
+        [ngModel]="branchFilter()"
+        (ngModelChange)="branchFilter.set($event)"
+      />
+      }
+    </div>
+  </div>
+
+  <section class="grid-section">
+    <lpg-data-grid
+      [rows]="rows()"
+      [columns]="columns"
+      [loading]="loading()"
+      ariaLabel="Master routes"
+    />
+  </section>
+  <p class="routes-hint">
+    Start a route each day to make that day's trip. Orders from the customers on a route, and from
+    houses along its road, join the trip by themselves.
+  </p>
+</div>
+
+<lpg-master-route-drawer
+  [(visible)]="showEditor"
+  [branches]="branches()"
+  [drivers]="usualCrew().drivers"
+  [vehicles]="usualCrew().vehicles"
+  [master]="editing()"
+  [defaultBranchId]="branchFilter()"
+  (saved)="onSaved($event)"
+/>
+<lpg-master-route-detail-drawer
+  [(visible)]="showDetail"
+  [masterRouteId]="detailId()"
+  [driverNames]="driverNames()"
+  [vehicleNames]="vehicleNames()"
+  (editRequested)="editFromDetail($event)"
+  (startRequested)="startFromDetail($event)"
+  (activeChangeRequested)="setActive($event.id, $event.isActive)"
+  (membersChanged)="load()"
+/>
+<lpg-start-route-drawer
+  [(visible)]="showStart"
+  [masters]="startable()"
+  [drivers]="driverChoices()"
+  [vehicles]="vehicleChoices()"
+  [presetMasterId]="startId()"
+  (started)="onStarted($event)"
+/>

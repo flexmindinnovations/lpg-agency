@@ -20,7 +20,7 @@ call the audit function."
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
@@ -62,6 +62,9 @@ def _jsonable(value: object) -> object:
     if isinstance(value, datetime):
         return value.isoformat()
     if isinstance(value, date):
+        return value.isoformat()
+    # A time of day (a master route's usual cutoff) is not a `date` either.
+    if isinstance(value, time):
         return value.isoformat()
     if isinstance(value, Decimal):
         return str(value)

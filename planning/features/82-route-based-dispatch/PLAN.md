@@ -55,7 +55,7 @@ Answers from the owner, 2026-12-13:
 
 ## Design
 
-### A route is the unit (no separate template)
+### A route is the unit (no separate template) — amended 2026-12-15, see "Master routes" below
 
 The existing `Route` aggregate is extended; there is no second route concept.
 
@@ -210,6 +210,31 @@ is put in the web bundle.
   confirmed, so a busy day of driver maps may leave less room for route
   searches. Watch the daily count once the search is live; if it runs short, a
   separate key for the backend is the first fix.
+
+## Master routes (owner, 2026-12-15; ADR-084)
+
+The owner reversed one decision above: an agency's routes are mostly the same
+every day, so the admin creates them **once** and starts them each day.
+
+- **Master route** (new): name, branch, start, end, via points, path, corridor,
+  covered pincodes, default cutoff time of day, optional default driver and van
+  (suggestions). Created, edited and deactivated on a **Routes** page under
+  Logistics. Never deleted.
+- **Trip** (the existing `Route`): one day's run of a master route. **Start for
+  a date** copies the master's road and rules and takes the day's driver, van and
+  cutoff (the master's defaults, each changeable that day). A one-off trip with no
+  master route is still possible.
+- **Standing customers:** the admin links a customer's delivery address to one
+  master route. That is the "fixed route" matching rule, stored. The order goes
+  to the day's trip of that master route first; with none open, the road and
+  pincode rules apply. The admin can still add or remove orders on a day's trip.
+- **Each day:** start the master routes needed, confirm each crew, and the
+  standing customers' orders (and any others the rules map) fill the trips.
+- **Existing trips** stay; they have no master route.
+- Editing a master route changes future trips only.
+
+Owner's answers (2026-12-15): customers are standing members plus that day's
+orders; the master holds the road and rules, the crew is chosen each day.
 
 ## What changes
 

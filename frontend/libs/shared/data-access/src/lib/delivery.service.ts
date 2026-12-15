@@ -27,6 +27,14 @@ import { createRouteApiV1RouteManagementRoutesPost } from './generated/fn/route-
 import { copyRouteApiV1RouteManagementRoutesRouteIdCopyPost } from './generated/fn/route-management/copy-route-api-v-1-route-management-routes-route-id-copy-post';
 import { searchPlacesApiV1RouteManagementPlacesGet } from './generated/fn/route-management/search-places-api-v-1-route-management-places-get';
 import { addressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet } from './generated/fn/route-management/addresses-needing-location-api-v-1-route-management-addresses-needing-location-get';
+import { listMasterRoutesApiV1RouteManagementMasterRoutesGet } from './generated/fn/route-management/list-master-routes-api-v-1-route-management-master-routes-get';
+import { createMasterRouteApiV1RouteManagementMasterRoutesPost } from './generated/fn/route-management/create-master-route-api-v-1-route-management-master-routes-post';
+import { getMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdGet } from './generated/fn/route-management/get-master-route-api-v-1-route-management-master-routes-master-route-id-get';
+import { updateMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdPut } from './generated/fn/route-management/update-master-route-api-v-1-route-management-master-routes-master-route-id-put';
+import { setMasterRouteActiveApiV1RouteManagementMasterRoutesMasterRouteIdActivePut } from './generated/fn/route-management/set-master-route-active-api-v-1-route-management-master-routes-master-route-id-active-put';
+import { addMasterRouteMembersApiV1RouteManagementMasterRoutesMasterRouteIdMembersPost } from './generated/fn/route-management/add-master-route-members-api-v-1-route-management-master-routes-master-route-id-members-post';
+import { removeMasterRouteMemberApiV1RouteManagementMasterRoutesMasterRouteIdMembersAddressIdDelete } from './generated/fn/route-management/remove-master-route-member-api-v-1-route-management-master-routes-master-route-id-members-address-id-delete';
+import { startMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdStartPost } from './generated/fn/route-management/start-master-route-api-v-1-route-management-master-routes-master-route-id-start-post';
 import { declareCashHandoverApiV1CashHandoversPost } from './generated/fn/cash-handovers/declare-cash-handover-api-v-1-cash-handovers-post';
 
 import type { OptimizeRouteResponse } from './generated/models/optimize-route-response';
@@ -48,6 +56,12 @@ import type { LoadAndDispatchRequest } from './generated/models/load-and-dispatc
 import type { DeclareCashHandoverRequest } from './generated/models/declare-cash-handover-request';
 import type { CreateRouteRequest } from './generated/models/create-route-request';
 import type { CopyRouteRequest } from './generated/models/copy-route-request';
+import type { MasterRouteRequest } from './generated/models/master-route-request';
+import type { MasterRouteResponse } from './generated/models/master-route-response';
+import type { MasterRouteListResponse } from './generated/models/master-route-list-response';
+import type { MasterRouteDetailResponse } from './generated/models/master-route-detail-response';
+import type { MasterRouteMemberResponse } from './generated/models/master-route-member-response';
+import type { StartMasterRouteRequest } from './generated/models/start-master-route-request';
 import type { PlaceSearchResponse } from './generated/models/place-search-response';
 import type { AddressNeedingLocationPageResponse } from './generated/models/address-needing-location-page-response';
 import type { CashHandoverResponse } from './generated/models/cash-handover-response';
@@ -303,6 +317,91 @@ export class DeliveryService {
       this.http,
       this.config.rootUrl,
       { skip, limit },
+    ).pipe(map((res) => res.body));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Master routes (ADR-084): roads the agency drives again and again
+  // ---------------------------------------------------------------------------
+
+  /** The agency's master routes; `day` is the day whose trips are counted. */
+  listMasterRoutes(
+    options: { day?: string; branchId?: string; isActive?: boolean } = {},
+  ): Observable<MasterRouteListResponse> {
+    return listMasterRoutesApiV1RouteManagementMasterRoutesGet(this.http, this.config.rootUrl, {
+      day: options.day,
+      branch_id: options.branchId,
+      is_active: options.isActive,
+    }).pipe(map((res) => res.body));
+  }
+
+  /** One master route with the addresses that always ride it. */
+  getMasterRoute(masterRouteId: string, day?: string): Observable<MasterRouteDetailResponse> {
+    return getMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdGet(
+      this.http,
+      this.config.rootUrl,
+      { master_route_id: masterRouteId, day },
+    ).pipe(map((res) => res.body));
+  }
+
+  createMasterRoute(request: MasterRouteRequest): Observable<MasterRouteResponse> {
+    return createMasterRouteApiV1RouteManagementMasterRoutesPost(this.http, this.config.rootUrl, {
+      body: request,
+    }).pipe(map((res) => res.body));
+  }
+
+  /** Changes the road and rules; trips already started keep what they copied. */
+  updateMasterRoute(
+    masterRouteId: string,
+    request: MasterRouteRequest,
+  ): Observable<MasterRouteResponse> {
+    return updateMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdPut(
+      this.http,
+      this.config.rootUrl,
+      { master_route_id: masterRouteId, body: request },
+    ).pipe(map((res) => res.body));
+  }
+
+  setMasterRouteActive(masterRouteId: string, isActive: boolean): Observable<MasterRouteResponse> {
+    return setMasterRouteActiveApiV1RouteManagementMasterRoutesMasterRouteIdActivePut(
+      this.http,
+      this.config.rootUrl,
+      { master_route_id: masterRouteId, body: { is_active: isActive } },
+    ).pipe(map((res) => res.body));
+  }
+
+  /** Every address of a customer, or just `addressIds`, always rides the master route. */
+  addMasterRouteMembers(
+    masterRouteId: string,
+    target: { customerId?: string; addressIds?: string[] },
+  ): Observable<MasterRouteMemberResponse[]> {
+    return addMasterRouteMembersApiV1RouteManagementMasterRoutesMasterRouteIdMembersPost(
+      this.http,
+      this.config.rootUrl,
+      {
+        master_route_id: masterRouteId,
+        body: { customer_id: target.customerId ?? null, address_ids: target.addressIds ?? [] },
+      },
+    ).pipe(map((res) => res.body));
+  }
+
+  removeMasterRouteMember(masterRouteId: string, addressId: string): Observable<void> {
+    return removeMasterRouteMemberApiV1RouteManagementMasterRoutesMasterRouteIdMembersAddressIdDelete(
+      this.http,
+      this.config.rootUrl,
+      { master_route_id: masterRouteId, address_id: addressId },
+    ).pipe(map(() => undefined));
+  }
+
+  /** Makes the day's trip from a master route, with the day's driver, van and cutoff. */
+  startMasterRoute(
+    masterRouteId: string,
+    request: StartMasterRouteRequest,
+  ): Observable<RouteResponse> {
+    return startMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdStartPost(
+      this.http,
+      this.config.rootUrl,
+      { master_route_id: masterRouteId, body: request },
     ).pipe(map((res) => res.body));
   }
 }

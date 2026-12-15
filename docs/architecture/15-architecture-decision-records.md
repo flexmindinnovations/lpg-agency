@@ -1988,6 +1988,27 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 **Amendment (2026-12-14, owner):** corridor 3 km either side by default, adjustable per route; an order after the cutoff moves to the next day and the customer is told; old addresses without a pincode go on a fix-up list; crew substitution is tap-to-confirm first; the DO-23 change waits for phase 2; liability after an incident stays undecided and only the neutral incident record is built.
 
+**Amendment (2026-12-15, owner):** the alternative "a separate route-template aggregate" is reversed by [ADR-084](#adr-084-master-routes-an-agency-keeps-its-routes-and-starts-them-each-day). The rest of this decision stands.
+
+---
+
+## ADR-084: Master Routes: An Agency Keeps Its Routes and Starts Them Each Day
+
+**Status:** Accepted (2026-12-15, owner). Amends ADR-083; plan: [`planning/features/82-route-based-dispatch/PLAN.md`](../../planning/features/82-route-based-dispatch/PLAN.md), "Master routes".
+
+**Context:** ADR-083 made a route one day's trip and chose "copy to another day" for repetition. The owner says an agency's routes are mostly the same every day: the admin should create the routes once, then each day start them, confirm the driver and van, and have the right customers and orders on them, without rebuilding anything.
+
+**Decision:**
+- A **master route** is a new aggregate (`delivery.master_route`) per agency: a name, a branch, a start, an end, via points, the driving path, a corridor width, covered pincodes, a default cutoff time of day, and an optional default driver and van (suggestions only). It can be deactivated, never deleted.
+- A **trip** (the existing `Route`) is one day's run of a master route. Starting a master route for a date creates a trip that copies its road and rules, takes the day's driver, van and cutoff (defaults from the master, each changeable), and records `master_route_id`. A trip can still be made with no master route ("one-off route"), and existing trips stay as they are.
+- **Standing customers:** an admin links a customer's delivery address to one master route (`delivery.master_route_member`, one master route per address). This is the "fixed route" rule of ADR-083, now stored. When a trip of that master route exists for the order's day, the order goes to it first; otherwise the road and pincode rules apply as before. The admin can still add or remove orders on a day's trip.
+- Orders waiting for a trip are mapped when a trip is started (the existing `RoutePlanned` sweep), so a day's standing customers fill their trip by themselves.
+- `repeat_of` and "Copy to another day" stay for one-off routes.
+
+**Consequences:** The admin sets a road up once, and a day's work is "start the routes, confirm the crews". The matcher gains a master-route identity on trips and a standing-member lookup on orders. More tables to isolate (both get row-level security). Editing a master route changes future trips only; a trip already started keeps what it copied.
+
+**Alternatives Considered:** keeping only "copy a trip" (rejected by the owner: it asks the admin to find and copy yesterday's trip every day); a master route that fixes the driver and van (rejected: crews change with leave and breakdowns, so they are suggestions); linking whole customers instead of addresses (rejected: a commercial customer's addresses can lie on different roads).
+
 ---
 
 ## Deferred Decisions

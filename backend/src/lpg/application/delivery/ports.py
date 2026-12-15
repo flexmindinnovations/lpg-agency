@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from lpg.domain.delivery.compliance_document import ComplianceDocument
     from lpg.domain.delivery.driver import Driver
+    from lpg.domain.delivery.master_route import MasterRoute
     from lpg.domain.delivery.route import Route
     from lpg.domain.delivery.vehicle import Vehicle
 
@@ -246,3 +247,78 @@ class RouteMappingRepository(Protocol):
     ) -> dict[uuid.UUID, int]:
         """Cylinders ordered on each route's live stops."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class MasterRouteMember:
+    """A delivery address that always rides a master route, with who it is."""
+
+    address_id: uuid.UUID
+    customer_id: uuid.UUID
+    customer_name: str
+    phone_number: str
+    line_1: str
+    area: str | None
+    city: str | None
+    pincode: str | None
+
+
+class MasterRouteRepository(Protocol):
+    """Master routes and the addresses that always ride them (ADR-084).
+
+    Tenant isolation is the database's row-level security, as for the other
+    repositories.
+    """
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, master: MasterRoute) -> None: ...
+
+    async def get_by_id(self, master_route_id: uuid.UUID) -> MasterRoute | None: ...
+
+    async def list_master_routes(
+        self, *, branch_id: uuid.UUID | None = None, active: bool | None = None
+    ) -> list[MasterRoute]: ...
+
+    async def name_is_taken(self, name: str, *, except_id: uuid.UUID | None = None) -> bool:
+        """True when another master route of this agency has the name (case-blind)."""
+        ...
+
+    async def member_counts(
+        self, master_route_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, int]: ...
+
+    async def trip_counts_on(
+        self, master_route_ids: Sequence[uuid.UUID], day: datetime.date
+    ) -> dict[uuid.UUID, int]:
+        """Trips (not cancelled) of each master route on one India business day."""
+        ...
+
+    async def list_members(self, master_route_id: uuid.UUID) -> list[MasterRouteMember]: ...
+
+    async def find_addresses(self, address_ids: Sequence[uuid.UUID]) -> list[MasterRouteMember]:
+        """The delivery addresses among `address_ids` that exist (and are visible)."""
+        ...
+
+    async def customer_addresses(self, customer_id: uuid.UUID) -> list[MasterRouteMember]:
+        """Every delivery address of one customer."""
+        ...
+
+    async def masters_of_addresses(
+        self, address_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, uuid.UUID]:
+        """Address id -> the master route it already rides, for those that ride one."""
+        ...
+
+    async def add_members(
+        self,
+        master_route_id: uuid.UUID,
+        tenant_id: uuid.UUID,
+        address_ids: Sequence[uuid.UUID],
+        *,
+        added_by: uuid.UUID | None,
+    ) -> None: ...
+
+    async def remove_member(self, master_route_id: uuid.UUID, address_id: uuid.UUID) -> bool: ...
+
+    async def master_route_of_address(self, address_id: uuid.UUID) -> uuid.UUID | None: ...

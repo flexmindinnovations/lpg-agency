@@ -66,6 +66,8 @@ class RoutePlan:
     cutoff_at: datetime | None = None
     repeat_of: uuid.UUID | None = None
     covered_pincodes: frozenset[str] = field(default_factory=frozenset)
+    #: The master route this trip is a day's run of (ADR-084); None for a one-off.
+    master_route_id: uuid.UUID | None = None
 
     def __post_init__(self) -> None:
         if not self.number.strip():

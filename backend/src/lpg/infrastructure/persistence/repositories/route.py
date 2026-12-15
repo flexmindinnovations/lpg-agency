@@ -454,6 +454,7 @@ def _write_plan(model: RouteModel, plan: RoutePlan | None) -> None:
         model.end_latitude = model.end_longitude = model.end_label = None
         model.via_points = model.path = model.covered_pincodes = None
         model.corridor_km = model.cutoff_at = model.repeat_of = None
+        model.master_route_id = None
         return
     model.route_number = plan.number
     model.start_latitude, model.start_longitude = plan.start.latitude, plan.start.longitude
@@ -466,6 +467,7 @@ def _write_plan(model: RouteModel, plan: RoutePlan | None) -> None:
     model.corridor_km = plan.corridor_km
     model.cutoff_at = plan.cutoff_at
     model.repeat_of = plan.repeat_of
+    model.master_route_id = plan.master_route_id
 
 
 def _read_plan(model: RouteModel) -> RoutePlan | None:
@@ -489,4 +491,5 @@ def _read_plan(model: RouteModel) -> RoutePlan | None:
         cutoff_at=model.cutoff_at,
         repeat_of=model.repeat_of,
         covered_pincodes=frozenset(model.covered_pincodes or []),
+        master_route_id=model.master_route_id,
     )

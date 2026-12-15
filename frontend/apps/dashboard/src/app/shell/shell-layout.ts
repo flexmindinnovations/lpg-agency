@@ -273,6 +273,12 @@ export class ShellLayout {
           condition: canBrowse('routes:read') && this.modules.isEnabled('dispatch'),
         },
         {
+          label: 'Routes',
+          icon: 'pi pi-directions',
+          route: '/dispatch/routes',
+          condition: can('routes:manage') && this.modules.isEnabled('route_management'),
+        },
+        {
           label: 'Complaints',
           icon: 'pi pi-exclamation-circle',
           route: '/complaints',

@@ -210,6 +210,34 @@
         "title": "AddCustomerAddressRequest",
         "type": "object"
       },
+      "AddMasterRouteMembersRequest": {
+        "description": "Add a customer's addresses (all of them, or just `address_ids`), or a\nlist of address ids.",
+        "properties": {
+          "address_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Address Ids",
+            "type": "array"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          }
+        },
+        "title": "AddMasterRouteMembersRequest",
+        "type": "object"
+      },
       "AddressNeedingLocationPageResponse": {
         "properties": {
           "items": {
@@ -6784,6 +6812,337 @@
         "title": "LogoutRequest",
         "type": "object"
       },
+      "MasterRouteActiveRequest": {
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_active"
+        ],
+        "title": "MasterRouteActiveRequest",
+        "type": "object"
+      },
+      "MasterRouteDetailResponse": {
+        "properties": {
+          "master_route": {
+            "$ref": "#/components/schemas/MasterRouteResponse"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MasterRouteMemberResponse"
+            },
+            "title": "Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "master_route",
+          "members"
+        ],
+        "title": "MasterRouteDetailResponse",
+        "type": "object"
+      },
+      "MasterRouteListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MasterRouteResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MasterRouteListResponse",
+        "type": "object"
+      },
+      "MasterRouteMemberResponse": {
+        "properties": {
+          "address_id": {
+            "format": "uuid",
+            "title": "Address Id",
+            "type": "string"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "customer_id": {
+            "format": "uuid",
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "line_1": {
+            "title": "Line 1",
+            "type": "string"
+          },
+          "phone_number": {
+            "title": "Phone Number",
+            "type": "string"
+          },
+          "pincode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pincode"
+          }
+        },
+        "required": [
+          "address_id",
+          "customer_id",
+          "customer_name",
+          "phone_number",
+          "line_1"
+        ],
+        "title": "MasterRouteMemberResponse",
+        "type": "object"
+      },
+      "MasterRouteRequest": {
+        "description": "Create or edit a master route. Editing sends the whole thing again.",
+        "properties": {
+          "branch_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch Id"
+          },
+          "corridor_km": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 25.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corridor Km"
+          },
+          "covered_pincodes": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Covered Pincodes",
+            "type": "array"
+          },
+          "cutoff_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Time"
+          },
+          "default_driver_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Driver Id"
+          },
+          "default_vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Vehicle Id"
+          },
+          "end": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "start": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "via_points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPointSchema"
+            },
+            "maxItems": 20,
+            "title": "Via Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "start",
+          "end"
+        ],
+        "title": "MasterRouteRequest",
+        "type": "object"
+      },
+      "MasterRouteResponse": {
+        "properties": {
+          "branch_id": {
+            "format": "uuid",
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "corridor_km": {
+            "title": "Corridor Km",
+            "type": "number"
+          },
+          "covered_pincodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Covered Pincodes",
+            "type": "array"
+          },
+          "cutoff_time": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff Time"
+          },
+          "default_driver_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Driver Id"
+          },
+          "default_vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Vehicle Id"
+          },
+          "end": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "has_path": {
+            "default": false,
+            "title": "Has Path",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "member_count": {
+            "default": 0,
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "start": {
+            "$ref": "#/components/schemas/GeoPointSchema"
+          },
+          "trips_on_day": {
+            "default": 0,
+            "title": "Trips On Day",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "via_points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPointSchema"
+            },
+            "title": "Via Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "branch_id",
+          "name",
+          "start",
+          "end",
+          "corridor_km",
+          "is_active",
+          "version"
+        ],
+        "title": "MasterRouteResponse",
+        "type": "object"
+      },
       "ModuleResponse": {
         "description": "One module a super admin can switch on or off for an agency.",
         "properties": {
@@ -11658,6 +12017,18 @@
             "title": "Has Path",
             "type": "boolean"
           },
+          "master_route_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master Route Id"
+          },
           "number": {
             "title": "Number",
             "type": "string"
@@ -12677,6 +13048,56 @@
           "is_active"
         ],
         "title": "StaffUserResponse",
+        "type": "object"
+      },
+      "StartMasterRouteRequest": {
+        "properties": {
+          "cutoff_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cutoff At"
+          },
+          "driver_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver Id"
+          },
+          "route_date": {
+            "format": "date",
+            "title": "Route Date",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          }
+        },
+        "required": [
+          "route_date"
+        ],
+        "title": "StartMasterRouteRequest",
         "type": "object"
       },
       "StatusTransitionsResponse": {
@@ -26313,6 +26734,452 @@
           }
         },
         "summary": "Delivery addresses with no map pin or no valid pincode",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes": {
+      "get": {
+        "operationId": "list_master_routes_api_v1_route_management_master_routes_get",
+        "parameters": [
+          {
+            "description": "Count trips on this day",
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Count trips on this day",
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "branch_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Branch Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "is_active",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterRouteListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List the agency's master routes",
+        "tags": [
+          "Route management"
+        ]
+      },
+      "post": {
+        "operationId": "create_master_route_api_v1_route_management_master_routes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterRouteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a master route",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes/{master_route_id}": {
+      "get": {
+        "operationId": "get_master_route_api_v1_route_management_master_routes__master_route_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Count trips on this day",
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Count trips on this day",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterRouteDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "A master route and the addresses that always ride it",
+        "tags": [
+          "Route management"
+        ]
+      },
+      "put": {
+        "operationId": "update_master_route_api_v1_route_management_master_routes__master_route_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterRouteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change a master route (future trips only)",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes/{master_route_id}/active": {
+      "put": {
+        "operationId": "set_master_route_active_api_v1_route_management_master_routes__master_route_id__active_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterRouteActiveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasterRouteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Switch a master route on or off",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes/{master_route_id}/members": {
+      "post": {
+        "operationId": "add_master_route_members_api_v1_route_management_master_routes__master_route_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMasterRouteMembersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MasterRouteMemberResponse"
+                  },
+                  "title": "Response Add Master Route Members Api V1 Route Management Master Routes  Master Route Id  Members Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add addresses that always ride this master route",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes/{master_route_id}/members/{address_id}": {
+      "delete": {
+        "operationId": "remove_master_route_member_api_v1_route_management_master_routes__master_route_id__members__address_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "address_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Address Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop an address always riding this master route",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes/{master_route_id}/start": {
+      "post": {
+        "operationId": "start_master_route_api_v1_route_management_master_routes__master_route_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartMasterRouteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start a master route for a day: makes that day's trip",
         "tags": [
           "Route management"
         ]

@@ -51,8 +51,9 @@ class OrderLocation:
     latitude: float | None = None
     longitude: float | None = None
     pincode: str | None = None
-    #: Today's route the admin linked the customer's address to, if any.
-    fixed_route_id: uuid.UUID | None = None
+    #: The master route the admin linked the customer's address to, if any
+    #: (ADR-084): the order goes to that master route's trip for the day.
+    fixed_master_route_id: uuid.UUID | None = None
 
     @property
     def has_coordinates(self) -> bool:
@@ -140,11 +141,17 @@ class RouteMatcher:
 
     @staticmethod
     def _fixed(order: OrderLocation, routes: Sequence[RouteCandidate]) -> RouteMatch | None:
-        if order.fixed_route_id is None:
+        if order.fixed_master_route_id is None:
             return None
-        if any(r.route_id == order.fixed_route_id for r in routes):
-            return RouteMatch(order.fixed_route_id, "fixed")
-        return None
+        trips = [
+            r
+            for r in routes
+            if r.plan is not None and r.plan.master_route_id == order.fixed_master_route_id
+        ]
+        if not trips:
+            return None
+        best = min(trips, key=lambda r: (-r.room, str(r.route_id)))
+        return RouteMatch(best.route_id, "fixed")
 
     @staticmethod
     def _on_path(order: OrderLocation, routes: Sequence[RouteCandidate]) -> RouteMatch | None:

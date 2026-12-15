@@ -8,7 +8,7 @@ map location. Orders are mapped to routes by the system (see
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -17,6 +17,7 @@ from lpg.api.v1.dependencies.admin import get_tenant_configuration_repository
 from lpg.api.v1.dependencies.customer import get_customer_repository
 from lpg.api.v1.dependencies.delivery import (
     get_driver_repository,
+    get_master_route_repository,
     get_route_mapping_repository,
     get_route_repository,
     get_vehicle_repository,
@@ -29,15 +30,41 @@ from lpg.api.v1.dependencies.route_management import (
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
 from lpg.api.v1.schemas.route import RouteResponse
 from lpg.api.v1.schemas.route_management import (
+    AddMasterRouteMembersRequest,
     AddressNeedingLocationPageResponse,
     AddressNeedingLocationResponse,
     CopyRouteRequest,
     CreateRouteRequest,
+    GeoPointSchema,
+    MasterRouteActiveRequest,
+    MasterRouteDetailResponse,
+    MasterRouteListResponse,
+    MasterRouteMemberResponse,
+    MasterRouteRequest,
+    MasterRouteResponse,
     PlaceSearchResponse,
     PlaceSuggestionResponse,
+    StartMasterRouteRequest,
 )
+from lpg.application.common.errors import ValidationError
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.customer.ports import CustomerRepository
+from lpg.application.delivery.master_routes import (
+    AddMasterRouteMembersCommand,
+    AddMasterRouteMembersUseCase,
+    CreateMasterRouteCommand,
+    CreateMasterRouteUseCase,
+    GetMasterRouteUseCase,
+    ListMasterRoutesUseCase,
+    MasterRouteDetails,
+    MasterRouteSummary,
+    RemoveMasterRouteMemberUseCase,
+    SetMasterRouteActiveUseCase,
+    StartMasterRouteCommand,
+    StartMasterRouteUseCase,
+    UpdateMasterRouteCommand,
+    UpdateMasterRouteUseCase,
+)
 from lpg.application.delivery.place_search import (
     DEFAULT_RESULT_LIMIT,
     MAX_QUERY_LENGTH,
@@ -47,6 +74,8 @@ from lpg.application.delivery.place_search import (
 )
 from lpg.application.delivery.ports import (
     DriverRepository,
+    MasterRouteMember,
+    MasterRouteRepository,
     RouteMappingRepository,
     RouteRepository,
     VehicleRepository,
@@ -229,3 +258,249 @@ def _response(route: object) -> RouteResponse:
     if plan is not None and response.plan is not None:
         response.plan.has_path = bool(plan.path)
     return response
+
+
+# ---------------------------------------------------------------------------
+# Master routes (ADR-084)
+# ---------------------------------------------------------------------------
+
+
+def _details(request: MasterRouteRequest) -> MasterRouteDetails:
+    return MasterRouteDetails(
+        name=request.name,
+        start=_point(request.start),
+        end=_point(request.end),
+        via_points=tuple(_point(p) for p in request.via_points),
+        corridor_km=request.corridor_km,
+        covered_pincodes=frozenset(request.covered_pincodes),
+        cutoff_time=request.cutoff_time,
+        default_driver_id=request.default_driver_id,
+        default_vehicle_id=request.default_vehicle_id,
+    )
+
+
+def _point_response(point: GeoPoint) -> GeoPointSchema:
+    return GeoPointSchema(latitude=point.latitude, longitude=point.longitude, label=point.label)
+
+
+def _master_response(summary: MasterRouteSummary) -> MasterRouteResponse:
+    master = summary.master
+    return MasterRouteResponse(
+        id=master.id,
+        branch_id=master.branch_id,
+        name=master.name,
+        start=_point_response(master.start),
+        end=_point_response(master.end),
+        via_points=[_point_response(p) for p in master.via_points],
+        corridor_km=master.corridor_km,
+        covered_pincodes=sorted(master.covered_pincodes),
+        cutoff_time=master.cutoff_time,
+        default_driver_id=master.default_driver_id,
+        default_vehicle_id=master.default_vehicle_id,
+        is_active=master.is_active,
+        has_path=bool(master.path),
+        member_count=summary.member_count,
+        trips_on_day=summary.trips_on_day,
+        version=master.version,
+    )
+
+
+def _member_response(member: MasterRouteMember) -> MasterRouteMemberResponse:
+    return MasterRouteMemberResponse(
+        address_id=member.address_id,
+        customer_id=member.customer_id,
+        customer_name=member.customer_name,
+        phone_number=member.phone_number,
+        line_1=member.line_1,
+        area=member.area,
+        city=member.city,
+        pincode=member.pincode,
+    )
+
+
+@router.get(
+    "/master-routes",
+    response_model=MasterRouteListResponse,
+    summary="List the agency's master routes",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def list_master_routes(
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    day: Annotated[date | None, Query(description="Count trips on this day")] = None,
+    branch_id: uuid.UUID | None = None,
+    is_active: bool | None = None,
+) -> MasterRouteListResponse:
+    found = await ListMasterRoutesUseCase(masters).execute(
+        day=day, branch_id=branch_id, active=is_active
+    )
+    return MasterRouteListResponse(items=[_master_response(s) for s in found])
+
+
+@router.post(
+    "/master-routes",
+    response_model=MasterRouteResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a master route",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def create_master_route(
+    request: MasterRouteRequest,
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    drivers: Annotated[DriverRepository, Depends(get_driver_repository)],
+    vehicles: Annotated[VehicleRepository, Depends(get_vehicle_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    paths: Annotated[RoutePathPort, Depends(get_route_path)],
+) -> MasterRouteResponse:
+    if request.branch_id is None:
+        msg = "Choose the branch this master route belongs to."
+        raise ValidationError(msg, errors={"branch_id": [msg]})
+    master = await CreateMasterRouteUseCase(
+        masters, drivers, vehicles, uow, path_port=paths
+    ).execute(
+        CreateMasterRouteCommand(
+            tenant_id=principal.tenant_id,
+            branch_id=request.branch_id,
+            details=_details(request),
+            created_by=_actor(principal),
+        )
+    )
+    return _master_response(MasterRouteSummary(master, 0, 0))
+
+
+@router.get(
+    "/master-routes/{master_route_id}",
+    response_model=MasterRouteDetailResponse,
+    summary="A master route and the addresses that always ride it",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def get_master_route(
+    master_route_id: uuid.UUID,
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    day: Annotated[date | None, Query(description="Count trips on this day")] = None,
+) -> MasterRouteDetailResponse:
+    detail = await GetMasterRouteUseCase(masters).execute(master_route_id, day=day)
+    return MasterRouteDetailResponse(
+        master_route=_master_response(detail.summary),
+        members=[_member_response(m) for m in detail.members],
+    )
+
+
+@router.put(
+    "/master-routes/{master_route_id}",
+    response_model=MasterRouteResponse,
+    summary="Change a master route (future trips only)",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def update_master_route(
+    master_route_id: uuid.UUID,
+    request: MasterRouteRequest,
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    drivers: Annotated[DriverRepository, Depends(get_driver_repository)],
+    vehicles: Annotated[VehicleRepository, Depends(get_vehicle_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    paths: Annotated[RoutePathPort, Depends(get_route_path)],
+) -> MasterRouteResponse:
+    master = await UpdateMasterRouteUseCase(
+        masters, drivers, vehicles, uow, path_port=paths
+    ).execute(UpdateMasterRouteCommand(master_route_id=master_route_id, details=_details(request)))
+    detail = await GetMasterRouteUseCase(masters).execute(master.id)
+    return _master_response(detail.summary)
+
+
+@router.put(
+    "/master-routes/{master_route_id}/active",
+    response_model=MasterRouteResponse,
+    summary="Switch a master route on or off",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def set_master_route_active(
+    master_route_id: uuid.UUID,
+    request: MasterRouteActiveRequest,
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> MasterRouteResponse:
+    await SetMasterRouteActiveUseCase(masters, uow).execute(
+        master_route_id, active=request.is_active
+    )
+    detail = await GetMasterRouteUseCase(masters).execute(master_route_id)
+    return _master_response(detail.summary)
+
+
+@router.post(
+    "/master-routes/{master_route_id}/members",
+    response_model=list[MasterRouteMemberResponse],
+    status_code=status.HTTP_201_CREATED,
+    summary="Add addresses that always ride this master route",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def add_master_route_members(
+    master_route_id: uuid.UUID,
+    request: AddMasterRouteMembersRequest,
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> list[MasterRouteMemberResponse]:
+    if not request.has_target():
+        msg = "Choose a customer or at least one address."
+        raise ValidationError(msg, errors={"customer_id": [msg]})
+    added = await AddMasterRouteMembersUseCase(masters, uow).execute(
+        AddMasterRouteMembersCommand(
+            master_route_id=master_route_id,
+            tenant_id=principal.tenant_id,
+            customer_id=request.customer_id,
+            address_ids=tuple(request.address_ids),
+            added_by=_actor(principal),
+        )
+    )
+    return [_member_response(m) for m in added]
+
+
+@router.delete(
+    "/master-routes/{master_route_id}/members/{address_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Stop an address always riding this master route",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def remove_master_route_member(
+    master_route_id: uuid.UUID,
+    address_id: uuid.UUID,
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> None:
+    await RemoveMasterRouteMemberUseCase(masters, uow).execute(master_route_id, address_id)
+
+
+@router.post(
+    "/master-routes/{master_route_id}/start",
+    response_model=RouteResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Start a master route for a day: makes that day's trip",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def start_master_route(
+    master_route_id: uuid.UUID,
+    request: StartMasterRouteRequest,
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    routes: Annotated[RouteRepository, Depends(get_route_repository)],
+    mapping: Annotated[RouteMappingRepository, Depends(get_route_mapping_repository)],
+    drivers: Annotated[DriverRepository, Depends(get_driver_repository)],
+    vehicles: Annotated[VehicleRepository, Depends(get_vehicle_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    paths: Annotated[RoutePathPort, Depends(get_route_path)],
+    config: Annotated[TenantConfigurationRepository, Depends(get_tenant_configuration_repository)],
+) -> RouteResponse:
+    create = _creator(routes, mapping, drivers, vehicles, uow, paths, config)
+    route = await StartMasterRouteUseCase(masters, create).execute(
+        StartMasterRouteCommand(
+            master_route_id=master_route_id,
+            route_day=request.route_date,
+            driver_id=request.driver_id,
+            vehicle_id=request.vehicle_id,
+            cutoff_at=request.cutoff_at,
+            created_by=_actor(principal),
+        ),
+        now=datetime.now(UTC),
+    )
+    return _response(route)

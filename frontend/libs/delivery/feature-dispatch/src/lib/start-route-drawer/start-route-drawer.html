@@ -1,0 +1,124 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width)]"
+  header="Start a route"
+>
+  <ng-template #content>
+    <form (ngSubmit)="save()" class="dialog-form">
+      <div class="dialog-form__fields">
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        } @if (masters().length === 0) {
+        <p-message severity="info"
+          >There is no master route to start. Create one on the Routes page first.</p-message
+        >
+        }
+        <lpg-section-card heading="Which route, which day">
+          <div class="start-fields">
+            <lpg-form-field class="start-fields__wide" label="Master route" for="start_master">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="start_master"
+                name="start_master"
+                [options]="masterChoices()"
+                optionLabel="label"
+                optionValue="id"
+                placeholder="Select a master route"
+                [ngModel]="masterId()"
+                (ngModelChange)="onMasterChange($event)"
+                [fluid]="true"
+                appendTo="body"
+              />
+            </lpg-form-field>
+            <lpg-form-field label="Day" for="start_day">
+              <p-datepicker
+                inputId="start_day"
+                name="start_day"
+                iconDisplay="input"
+                [showIcon]="true"
+                [showOnFocus]="false"
+                appendTo="body"
+                [ngModel]="day()"
+                (ngModelChange)="day.set($event ?? day())"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+            <lpg-form-field
+              label="Orders close at"
+              for="start_cutoff"
+              hint="India time. Filled in from the route; change it for this day if needed."
+            >
+              <p-datepicker
+                inputId="start_cutoff"
+                name="start_cutoff"
+                [timeOnly]="true"
+                hourFormat="24"
+                [showClear]="true"
+                appendTo="body"
+                placeholder="The agency's usual time"
+                [ngModel]="cutoffTime()"
+                (ngModelChange)="cutoffTime.set($event)"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+          </div>
+        </lpg-section-card>
+
+        <lpg-section-card heading="Driver and van for the day">
+          @if (master(); as chosen) { @if (chosen.default_driver_id || chosen.default_vehicle_id) {
+          <p class="start-note">The route's usual driver and van are filled in.</p>
+          } }
+          <div class="start-fields">
+            <lpg-form-field label="Driver" for="start_driver">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="start_driver"
+                name="start_driver"
+                optionDisabled="disabled"
+                [options]="drivers()"
+                optionLabel="label"
+                optionValue="id"
+                placeholder="Select a driver"
+                [ngModel]="driverId()"
+                (ngModelChange)="driverId.set($event)"
+                [fluid]="true"
+                appendTo="body"
+              />
+            </lpg-form-field>
+            <lpg-form-field label="Van" for="start_vehicle">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="start_vehicle"
+                name="start_vehicle"
+                optionDisabled="disabled"
+                [options]="vehicles()"
+                optionLabel="label"
+                optionValue="id"
+                placeholder="Select a van"
+                [ngModel]="vehicleId()"
+                (ngModelChange)="vehicleId.set($event)"
+                [fluid]="true"
+                appendTo="body"
+              />
+            </lpg-form-field>
+          </div>
+        </lpg-section-card>
+      </div>
+
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="visible.set(false)">
+          Cancel
+        </button>
+        <button pButton type="submit" [disabled]="!canSave()">
+          @if (saving()) {<i class="pi pi-spin pi-spinner"></i> } Start for {{ day() | date:
+          'mediumDate' }}
+        </button>
+      </div>
+    </form>
+  </ng-template>
+</p-drawer>
