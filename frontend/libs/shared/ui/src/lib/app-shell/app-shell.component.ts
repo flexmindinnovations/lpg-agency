@@ -280,12 +280,34 @@ const COMPACT_QUERY = '(max-width: 1199.98px)';
         </main>
       </div>
     </div>
+
+    @if (signingOut()) {
+      <div class="shell__signing-out" role="status" aria-live="polite">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        <span>Signing out…</span>
+      </div>
+    }
   `,
   styles: [
     `
       :host {
         display: block;
         block-size: 100%;
+      }
+
+      /* Covers the whole shell from the click until the browser leaves for the
+         login page, so the sidebar and page are never seen emptying out. */
+      .shell__signing-out {
+        position: fixed;
+        inset: 0;
+        z-index: var(--z-index-modal);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--spacing-sm);
+        background: var(--app-canvas);
+        color: var(--color-text-secondary);
+        font-size: var(--typography-body-font-size);
       }
 
       .shell__skip-link {
@@ -1047,6 +1069,8 @@ export class AppShellComponent {
   readonly navGroups = input.required<readonly NavGroup[]>();
   readonly email = input<string | null>(null);
   readonly role = input<string>('');
+  /** Shows a full-screen "Signing out…" cover until the page is left. */
+  readonly signingOut = input(false);
 
   readonly collapsed = model(false);
 

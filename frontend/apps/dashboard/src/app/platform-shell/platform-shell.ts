@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AppShellComponent, type NavGroup } from '@lpg/shared/ui/app-shell';
 import { AuthService, AuthTokenStore, HARD_NAVIGATE } from '@lpg/shared/data-access';
@@ -32,6 +32,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
       [navGroups]="navGroups()"
       [email]="email()"
       [role]="role()"
+      [signingOut]="signingOut()"
       (signOut)="onSignOut()"
     >
       <router-outlet />
@@ -48,7 +49,11 @@ export class PlatformShell {
   protected readonly email = computed(() => this.authService.principal()?.email ?? null);
   protected readonly role = computed(() => this.authService.principal()?.role ?? '');
 
+  /** True from the click until the page is replaced by the login page. */
+  protected readonly signingOut = signal(false);
+
   protected onSignOut(): void {
+    this.signingOut.set(true);
     this.authService.logout().subscribe(() => this.hardNavigate('/login'));
   }
 

@@ -61,6 +61,18 @@ describe('AppShellComponent', () => {
     expect(sidebar.hasAttribute('inert')).toBe(true);
   });
 
+  it('covers the whole shell with "Signing out…" while signing out, and not otherwise', () => {
+    const { fixture, el } = render('desktop');
+    expect(el.querySelector('.shell__signing-out')).toBeNull();
+
+    fixture.componentRef.setInput('signingOut', true);
+    fixture.detectChanges();
+
+    const cover = el.querySelector('.shell__signing-out');
+    expect(cover?.getAttribute('role')).toBe('status');
+    expect(cover?.textContent).toContain('Signing out');
+  });
+
   it('starts as the icon rail at tablet width', () => {
     const { el } = render('tablet');
     expect(el.querySelector('.shell')?.classList).toContain('shell--collapsed');
