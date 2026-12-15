@@ -13,7 +13,7 @@ tried to bind it to the JSONB parameter — surfaced as a 500 on
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
 from lpg.infrastructure.persistence.audit import _jsonable
@@ -31,6 +31,12 @@ class TestJsonable:
     def test_plain_date_becomes_isoformat_str(self) -> None:
         value = date(2028, 6, 30)
         assert _jsonable(value) == "2028-06-30"
+
+    def test_time_of_day_becomes_isoformat_str(self) -> None:
+        """A master route's usual cutoff is a `time` column; it fell through
+        unchanged and made saving any master route fail with
+        `Object of type time is not JSON serializable`."""
+        assert _jsonable(time(9, 30)) == "09:30:00"
 
     def test_decimal_becomes_str_not_float(self) -> None:
         """`str`, not `float` — an audit trail must not silently round a
