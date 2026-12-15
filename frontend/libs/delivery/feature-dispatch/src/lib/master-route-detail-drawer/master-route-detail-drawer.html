@@ -1,0 +1,139 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width-wide)]"
+  [header]="master()?.name ?? 'Master route'"
+>
+  <ng-template #content>
+    <div class="detail-view">
+      <div class="detail-view__fields">
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        } @if (master(); as route) {
+        <lpg-section-card heading="Details">
+          <lpg-detail-list>
+            <lpg-detail-item label="From">{{ route.start.label || 'Not named' }}</lpg-detail-item>
+            <lpg-detail-item label="To">{{ route.end.label || 'Not named' }}</lpg-detail-item>
+            <lpg-detail-item label="Distance from the road"
+              >{{ route.corridor_km }} km</lpg-detail-item
+            >
+            <lpg-detail-item label="Orders close at"
+              >{{ describeCutoff(route.cutoff_time) }}</lpg-detail-item
+            >
+            <lpg-detail-item label="Pincodes"
+              >{{ pincodesText(route.covered_pincodes) }}</lpg-detail-item
+            >
+            <lpg-detail-item label="Usual driver"
+              >{{ driverName(route.default_driver_id) }}</lpg-detail-item
+            >
+            <lpg-detail-item label="Usual van"
+              >{{ vehicleName(route.default_vehicle_id) }}</lpg-detail-item
+            >
+            <lpg-detail-item label="Status"
+              >{{ route.is_active ? 'On' : 'Switched off' }}</lpg-detail-item
+            >
+          </lpg-detail-list>
+        </lpg-section-card>
+
+        <lpg-section-card heading="Customers on this route">
+          <p class="member-hint">
+            Their confirmed orders go on this route's trip for the day first. You can still add or
+            remove orders on a day's trip.
+          </p>
+          <div *lpgHasPermission="'routes:manage'" class="member-add">
+            <lpg-form-field label="Add a customer" for="member_customer">
+              <lpg-search-select
+                inputId="member_customer"
+                [search]="searchCustomers"
+                [itemLabel]="customerName"
+                [itemDetail]="customerFacts"
+                placeholder="Select a customer"
+                searchHint="Name, phone or consumer no."
+                noMatchMessage="No customers match"
+                [ngModel]="customer()"
+                (ngModelChange)="onCustomerPicked($event)"
+                name="member_customer"
+              />
+            </lpg-form-field>
+            @if (customer(); as chosen) { @if (picks().length > 0) {
+            <div
+              class="member-picks"
+              role="group"
+              [attr.aria-label]="chosen.full_name + ' addresses'"
+            >
+              @for (pick of picks(); track pick.id) {
+              <div class="member-pick">
+                <p-checkbox
+                  [inputId]="'pick_' + pick.id"
+                  [binary]="true"
+                  [ngModel]="pick.checked"
+                  (ngModelChange)="togglePick(pick.id, $event)"
+                  [name]="'pick_' + pick.id"
+                />
+                <label [for]="'pick_' + pick.id">{{ pick.text }}</label>
+              </div>
+              }
+            </div>
+            <div>
+              <button
+                pButton
+                type="button"
+                size="small"
+                [disabled]="pickedIds().length === 0 || adding()"
+                (click)="addCustomer()"
+              >
+                @if (adding()) {<i class="pi pi-spin pi-spinner"></i> } Add to this route
+              </button>
+            </div>
+            } @else {
+            <p class="member-hint">
+              All of {{ chosen.full_name }}'s addresses are already on this route.
+            </p>
+            } }
+          </div>
+          <lpg-data-grid
+            [rows]="members()"
+            [columns]="columns"
+            [loading]="loading()"
+            ariaLabel="Customers on this route"
+          />
+        </lpg-section-card>
+        } @else if (loading()) {
+        <p class="member-hint">Loading the route…</p>
+        }
+      </div>
+      @if (master(); as route) {
+      <div class="modal-actions">
+        <button
+          *lpgHasPermission="'routes:manage'"
+          pButton
+          type="button"
+          severity="secondary"
+          (click)="activeChangeRequested.emit({ id: route.id, isActive: !route.is_active })"
+        >
+          {{ route.is_active ? 'Switch off' : 'Switch on' }}
+        </button>
+        <button
+          *lpgHasPermission="'routes:manage'"
+          pButton
+          type="button"
+          severity="secondary"
+          (click)="editRequested.emit(route.id)"
+        >
+          Edit
+        </button>
+        <button
+          *lpgHasPermission="'routes:manage'"
+          pButton
+          type="button"
+          [disabled]="!route.is_active"
+          (click)="startRequested.emit(route.id)"
+        >
+          Start a trip
+        </button>
+      </div>
+      }
+    </div>
+  </ng-template>
+</p-drawer>

@@ -46,6 +46,7 @@ import {
 import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
+import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
   AuthTokenStore,
@@ -70,6 +71,7 @@ import {
   type EmployeeResponse,
   type InventoryBalanceLine,
   type OrderResponse,
+  type MasterRouteResponse,
   type RouteResponse,
   type ScaleResponse,
   type VehicleResponse,
@@ -190,6 +192,7 @@ function firstPart(place: string): string {
     DataGridComponent,
     RouterLink,
     NewRouteDrawer,
+    StartRouteDrawer,
     CopyRouteDrawer,
     AddOrdersDrawer,
     AddressesToFixDrawer,
@@ -212,6 +215,12 @@ export class FeatureDispatch implements OnInit {
     this.modules.isEnabled('route_management'),
   );
   protected readonly showNewRoute = signal(false);
+  protected readonly showStartRoute = signal(false);
+  /** Master routes that can be started today (ADR-084); loaded with the board. */
+  private readonly masterRoutes = signal<MasterRouteResponse[]>([]);
+  protected readonly startableMasters = computed(() =>
+    this.masterRoutes().filter((m) => m.is_active),
+  );
   protected readonly showCopyRoute = signal(false);
   protected readonly showAddOrders = signal(false);
   protected readonly addOrdersRouteId = signal<string | null>(null);
@@ -344,6 +353,10 @@ export class FeatureDispatch implements OnInit {
     this.onRouteCreated(route);
   }
 
+  protected onRouteStarted(route: RouteResponse): void {
+    this.onRouteCreated(route);
+  }
+
   protected onRouteCreated(route: RouteResponse): void {
     this.infoMessage.set(
       `Route ${route.plan?.number ?? ''} is planned. Orders on its way join it by themselves.`.replace(
@@ -353,6 +366,17 @@ export class FeatureDispatch implements OnInit {
     );
     this.loadRoutes();
     this.loadUnassignedOrders();
+  }
+
+  /** The master routes "Start a route" offers; only for staff who may manage routes. */
+  private loadMasterRoutes(): void {
+    if (!this.hasRouteManagement()) return;
+    if (!this.authService.principal()?.permissions.has('routes:manage')) return;
+    this.deliveryService.listMasterRoutes({ isActive: true }).subscribe({
+      next: (page) => this.masterRoutes.set(page.items),
+      // A quiet load: without it the drawer just says there is nothing to start.
+      error: () => this.masterRoutes.set([]),
+    });
   }
 
   private loadAddressesToFixCount(): void {
@@ -997,6 +1021,7 @@ export class FeatureDispatch implements OnInit {
     this.loadRoutes();
     this.loadUnassignedOrders();
     this.loadAddressesToFixCount();
+    this.loadMasterRoutes();
     // The order page links here with `?trip=<id>` to show one trip.
     const tripId = this.activatedRoute.snapshot.queryParamMap.get('trip');
     if (tripId) this.openRouteDetailById(tripId);

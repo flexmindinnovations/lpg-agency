@@ -17,6 +17,16 @@
       *lpgHasPermission="'routes:manage'"
       pButton
       type="button"
+      (click)="showStartRoute.set(true)"
+    >
+      <i class="pi pi-play"></i>
+      <span>Start a route</span>
+    </button>
+    <button
+      *lpgHasPermission="'routes:manage'"
+      pButton
+      type="button"
+      severity="secondary"
       (click)="showNewRoute.set(true)"
     >
       <i class="pi pi-plus"></i>
@@ -943,6 +953,14 @@
 </p-drawer>
 
 @if (hasRouteManagement()) {
+<lpg-start-route-drawer
+  [(visible)]="showStartRoute"
+  [masters]="startableMasters()"
+  [drivers]="driverOptions()"
+  [vehicles]="vehicleOptions()"
+  [defaultDate]="filterDate()"
+  (started)="onRouteStarted($event)"
+/>
 <lpg-new-route-drawer
   [(visible)]="showNewRoute"
   [branches]="branches()"

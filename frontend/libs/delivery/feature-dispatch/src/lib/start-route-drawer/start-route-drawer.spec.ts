@@ -1,0 +1,130 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ApiConfiguration, type MasterRouteResponse } from '@lpg/shared/data-access';
+import { StartRouteDrawer } from './start-route-drawer';
+
+const API = 'http://test/api/v1/route-management/master-routes';
+
+function master(overrides: Partial<MasterRouteResponse> = {}): MasterRouteResponse {
+  return {
+    id: 'm1',
+    name: 'Pune - Lonavala',
+    start: { latitude: 18.52, longitude: 73.85, label: 'Pune godown' },
+    end: { latitude: 18.75, longitude: 73.4, label: 'Lonavala' },
+    default_driver_id: 'd1',
+    default_vehicle_id: 'v1',
+    cutoff_time: '09:30:00',
+    is_active: true,
+    ...overrides,
+  } as MasterRouteResponse;
+}
+
+interface Form {
+  masterId: () => string | null;
+  driverId: { (): string | null; set: (value: string | null) => void };
+  vehicleId: { (): string | null };
+  cutoffTime: { (): Date | null; set: (value: Date | null) => void };
+  day: { set: (day: Date) => void };
+  canSave: () => boolean;
+  error: () => string | null;
+  onMasterChange: (id: string | null) => void;
+  save: () => void;
+}
+
+describe('StartRouteDrawer', () => {
+  function open(masters: MasterRouteResponse[], presetMasterId: string | null = null) {
+    TestBed.configureTestingModule({
+      imports: [StartRouteDrawer],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
+      ],
+    });
+    const fixture = TestBed.createComponent(StartRouteDrawer);
+    fixture.componentRef.setInput('masters', masters);
+    fixture.componentRef.setInput('drivers', [
+      { id: 'd1', label: 'Ravi', disabled: false },
+      { id: 'd2', label: 'Sunil', disabled: false },
+    ]);
+    fixture.componentRef.setInput('vehicles', [{ id: 'v1', label: 'Tempo', disabled: false }]);
+    fixture.componentRef.setInput('presetMasterId', presetMasterId);
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    const form = fixture.componentInstance as unknown as Form;
+    form.day.set(new Date(2026, 11, 16));
+    return { fixture, form, http: TestBed.inject(HttpTestingController) };
+  }
+
+  it('fills in the usual driver, van and cutoff of the chosen master route', () => {
+    const { form } = open([master()], 'm1');
+
+    expect(form.masterId()).toBe('m1');
+    expect(form.driverId()).toBe('d1');
+    expect(form.vehicleId()).toBe('v1');
+    expect(form.cutoffTime()?.getHours()).toBe(9);
+    expect(form.canSave()).toBe(true);
+  });
+
+  it('picks the only master route by itself, and asks when there are several', () => {
+    expect(open([master()]).form.masterId()).toBe('m1');
+    TestBed.resetTestingModule();
+    expect(open([master(), master({ id: 'm2' })]).form.masterId()).toBeNull();
+  });
+
+  it('needs a master route, a driver and a van', () => {
+    const { form } = open([master({ default_driver_id: null }), master({ id: 'm2' })]);
+    expect(form.canSave()).toBe(false);
+
+    form.onMasterChange('m1');
+    expect(form.canSave()).toBe(false); // no usual driver
+
+    form.driverId.set('d2');
+    expect(form.canSave()).toBe(true);
+  });
+
+  it('starts the day without sending a cutoff when the usual one is kept', () => {
+    const { form, http } = open([master()], 'm1');
+
+    form.save();
+
+    const request = http.expectOne(`${API}/m1/start`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      route_date: '2026-12-16',
+      driver_id: 'd1',
+      vehicle_id: 'v1',
+      cutoff_at: null,
+    });
+  });
+
+  it("sends the day's own cutoff as an India-time moment", () => {
+    const { form, http } = open([master()], 'm1');
+    form.cutoffTime.set(new Date(2026, 11, 16, 8, 15));
+
+    form.save();
+
+    expect(http.expectOne(`${API}/m1/start`).request.body.cutoff_at).toBe(
+      '2026-12-16T08:15:00+05:30',
+    );
+  });
+
+  it('says why a driver cannot be used', () => {
+    const { fixture, form, http } = open([master()], 'm1');
+
+    form.save();
+    http.expectOne(`${API}/m1/start`).flush(
+      {
+        error_code: 'DRIVER_ALREADY_ON_TRIP',
+        title: 'Busy',
+        detail: 'This driver is already on a trip.',
+        status: 409,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    fixture.detectChanges();
+
+    expect(form.error()).toBeTruthy();
+  });
+});

@@ -12,6 +12,7 @@ export interface RoutePlanResponse {
   cutoff_at?: (string | null);
   end: GeoPointSchema;
   has_path?: boolean;
+  master_route_id?: (string | null);
   number: string;
   repeat_of?: (string | null);
   start: GeoPointSchema;

@@ -1,0 +1,264 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width-wide)]"
+  [header]="title()"
+>
+  <ng-template #content>
+    <form (ngSubmit)="save()" class="dialog-form">
+      <div class="dialog-form__fields">
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        } @if (searchNote(); as note) {
+        <p-message severity="warn">{{ note }}</p-message>
+        }
+
+        <lpg-section-card heading="1. Name">
+          <div class="route-fields">
+            <lpg-form-field
+              label="Route name"
+              for="master_name"
+              hint="What staff call it, for example Pune to Lonavala."
+            >
+              <input
+                pInputText
+                id="master_name"
+                name="master_name"
+                type="text"
+                autocomplete="off"
+                [maxlength]="maxNameLength"
+                [ngModel]="name()"
+                (ngModelChange)="name.set($event)"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+            @if (!singleBranch() && !editing()) {
+            <lpg-form-field label="Branch" for="master_branch">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="master_branch"
+                name="master_branch"
+                [options]="branches()"
+                optionLabel="name"
+                optionValue="id"
+                placeholder="Select a branch"
+                [ngModel]="branchId()"
+                (ngModelChange)="branchId.set($event)"
+                [fluid]="true"
+                appendTo="body"
+              />
+            </lpg-form-field>
+            }
+          </div>
+        </lpg-section-card>
+
+        <lpg-section-card heading="2. The road">
+          @if (!byHand()) {
+          <div class="route-fields">
+            <lpg-form-field label="Start" for="master_start">
+              <lpg-search-select
+                inputId="master_start"
+                [search]="search"
+                [itemLabel]="placeLabel"
+                [itemDetail]="placeDetail"
+                placeholder="Where the van starts"
+                searchHint="Type 3 letters of a place"
+                noMatchMessage="Type at least 3 letters of a place"
+                [ngModel]="start()"
+                (ngModelChange)="start.set($event)"
+                name="master_start"
+              />
+            </lpg-form-field>
+            <lpg-form-field label="End" for="master_end">
+              <lpg-search-select
+                inputId="master_end"
+                [search]="search"
+                [itemLabel]="placeLabel"
+                [itemDetail]="placeDetail"
+                placeholder="Where the van ends"
+                searchHint="Type 3 letters of a place"
+                noMatchMessage="Type at least 3 letters of a place"
+                [ngModel]="end()"
+                (ngModelChange)="end.set($event)"
+                name="master_end"
+              />
+            </lpg-form-field>
+          </div>
+          <p class="route-credit">{{ attribution() }}</p>
+          } @else {
+          <div class="route-fields">
+            @for (which of ['start', 'end']; track which) {
+            <fieldset class="route-manual">
+              <legend>{{ which === 'start' ? 'Start' : 'End' }}</legend>
+              <input
+                pInputText
+                type="text"
+                [attr.aria-label]="(which === 'start' ? 'Start' : 'End') + ' name'"
+                placeholder="Name of the place"
+                [name]="'manual_' + which + '_label'"
+                [ngModel]="(which === 'start' ? manualStart() : manualEnd()).label"
+                (ngModelChange)="onManualChange($any(which), 'label', $event)"
+                [fluid]="true"
+              />
+              <p-inputnumber
+                [ariaLabel]="(which === 'start' ? 'Start' : 'End') + ' latitude'"
+                placeholder="Latitude"
+                mode="decimal"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="6"
+                [min]="-90"
+                [max]="90"
+                [name]="'manual_' + which + '_lat'"
+                [ngModel]="(which === 'start' ? manualStart() : manualEnd()).latitude"
+                (ngModelChange)="onManualChange($any(which), 'latitude', $event)"
+                [fluid]="true"
+              />
+              <p-inputnumber
+                [ariaLabel]="(which === 'start' ? 'Start' : 'End') + ' longitude'"
+                placeholder="Longitude"
+                mode="decimal"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="6"
+                [min]="-180"
+                [max]="180"
+                [name]="'manual_' + which + '_lon'"
+                [ngModel]="(which === 'start' ? manualStart() : manualEnd()).longitude"
+                (ngModelChange)="onManualChange($any(which), 'longitude', $event)"
+                [fluid]="true"
+              />
+            </fieldset>
+            }
+          </div>
+          }
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            size="small"
+            class="route-hand-toggle"
+            (click)="byHand.set(!byHand())"
+          >
+            {{ byHand() ? 'Search for places instead' : 'Type the places by hand' }}
+          </button>
+        </lpg-section-card>
+
+        <lpg-section-card heading="3. Who can join">
+          <div class="route-fields">
+            <lpg-form-field
+              label="Distance from the road (km)"
+              for="master_corridor"
+              hint="An order this close to the road, or closer, joins the route."
+            >
+              <p-inputnumber
+                inputId="master_corridor"
+                name="master_corridor"
+                mode="decimal"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="1"
+                [min]="0.5"
+                [max]="maxCorridorKm"
+                [ngModel]="corridorKm()"
+                (ngModelChange)="corridorKm.set($event ?? 3)"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+            <lpg-form-field
+              label="Orders close at"
+              for="master_cutoff"
+              hint="India time. A later order moves to the next day, and the customer is told."
+            >
+              <p-datepicker
+                inputId="master_cutoff"
+                name="master_cutoff"
+                [timeOnly]="true"
+                hourFormat="24"
+                [showClear]="true"
+                appendTo="body"
+                placeholder="The agency's usual time"
+                [ngModel]="cutoffTime()"
+                (ngModelChange)="cutoffTime.set($event)"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+            <lpg-form-field
+              class="route-field--wide"
+              label="Pincodes this route also covers"
+              for="master_pincodes"
+              [hint]="
+                pincodes().invalid.length > 0
+                  ? 'Not a pincode: ' + pincodes().invalid.join(', ') + '. Use six digits.'
+                  : 'Orders for these pincodes join even when they are off the road.'
+              "
+            >
+              <input
+                pInputText
+                id="master_pincodes"
+                name="master_pincodes"
+                type="text"
+                inputmode="numeric"
+                placeholder="411001, 411002"
+                [ngModel]="pincodeText()"
+                (ngModelChange)="pincodeText.set($event)"
+                [fluid]="true"
+              />
+            </lpg-form-field>
+          </div>
+        </lpg-section-card>
+
+        <lpg-section-card heading="4. Usual driver and van">
+          <p class="route-credit">
+            Only a suggestion. Each day you start the route you can pick someone else.
+          </p>
+          <div class="route-fields">
+            <lpg-form-field label="Driver" for="master_driver">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="master_driver"
+                name="master_driver"
+                [options]="drivers()"
+                optionLabel="label"
+                optionValue="id"
+                placeholder="No usual driver"
+                [showClear]="true"
+                [ngModel]="driverId()"
+                (ngModelChange)="driverId.set($event)"
+                [fluid]="true"
+                appendTo="body"
+              />
+            </lpg-form-field>
+            <lpg-form-field label="Van" for="master_vehicle">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                inputId="master_vehicle"
+                name="master_vehicle"
+                [options]="vehicles()"
+                optionLabel="label"
+                optionValue="id"
+                placeholder="No usual van"
+                [showClear]="true"
+                [ngModel]="vehicleId()"
+                (ngModelChange)="vehicleId.set($event)"
+                [fluid]="true"
+                appendTo="body"
+              />
+            </lpg-form-field>
+          </div>
+        </lpg-section-card>
+      </div>
+
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="visible.set(false)">
+          Cancel
+        </button>
+        <button pButton type="submit" [disabled]="!canSave()">
+          @if (saving()) {<i class="pi pi-spin pi-spinner"></i> } {{ editing() ? 'Save changes' :
+          'Create master route' }}
+        </button>
+      </div>
+    </form>
+  </ng-template>
+</p-drawer>
