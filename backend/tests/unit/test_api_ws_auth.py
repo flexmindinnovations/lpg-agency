@@ -15,7 +15,11 @@ import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from lpg.config.logging import QuerySecretRedactingFilter, redact_query_secrets
+from lpg.config.logging import (
+    QuerySecretRedactingFilter,
+    configure_logging,
+    redact_query_secrets,
+)
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -79,3 +83,24 @@ def test_access_log_lines_never_carry_a_token() -> None:
     assert QuerySecretRedactingFilter().filter(record) is True
     assert "secret.jwt.value" not in record.getMessage()
     assert "token=[REDACTED]" in record.getMessage()
+
+
+def test_outgoing_http_calls_never_log_a_map_provider_key() -> None:
+    """httpx logs each call it makes, URL and query string included. LocationIQ
+    takes its key as `?key=`, so without this the key landed in every log."""
+    line = (
+        "HTTP Request: GET https://api.locationiq.com/v1/autocomplete?key=pk.abc123"
+        '&q=Kondapur&limit=6 "HTTP/1.1 200 OK"'
+    )
+    assert redact_query_secrets(line) == (
+        "HTTP Request: GET https://api.locationiq.com/v1/autocomplete?key=[REDACTED]"
+        '&q=Kondapur&limit=6 "HTTP/1.1 200 OK"'
+    )
+    # A parameter that only ends in "key" is not a secret.
+    assert redact_query_secrets("GET /x?monkey=1&sort_key=name") == "GET /x?monkey=1&sort_key=name"
+
+    configure_logging()
+    record = logging.LogRecord("httpx", logging.INFO, __file__, 1, line, None, None)
+    for flt in logging.getLogger("httpx").filters:
+        flt.filter(record)
+    assert "pk.abc123" not in record.getMessage()
