@@ -41,6 +41,8 @@ main() {
   IFS= read -r _reserved_line3 || true
   # Optional line 4: base64 LPG_RAZORPAY_* / LPG_PAYMENTS_* KEY=VALUE lines (empty = keep as is).
   IFS= read -r payments_b64 || true
+  # Optional line 5: base64 LocationIQ API key for place search (empty = keep as is).
+  IFS= read -r locationiq_b64 || true
 
   [[ -f .env ]] || { echo "missing .env - run ./generate-env.sh first" >&2; exit 1; }
   compose=(docker compose -f docker-compose.prod.yml)
@@ -155,6 +157,23 @@ print(json.dumps(sa, separators=(",", ":")))
     echo "payments: Razorpay settings installed"
   }
 
+  # Writes LPG_LOCATIONIQ_API_KEY into integrations.env, replacing an earlier (or
+  # commented-out) line. A value with a quote, backslash, space or $ is refused.
+  install_locationiq_key() {
+    local key tmp
+    key="$(printf '%s' "$1" | base64 -d 2>/dev/null)" \
+      || { echo "!! LocationIQ key is not valid base64 - left unchanged" >&2; return 0; }
+    if [[ -z "$key" || "$key" =~ [[:space:]\"\'\\\$] ]]; then
+      echo "!! LocationIQ key is empty or has an unsafe character - left unchanged" >&2; return 0
+    fi
+    touch integrations.env && chmod 600 integrations.env
+    tmp="$(mktemp integrations.env.XXXXXX)"
+    grep -vE '^[[:space:]]*#?[[:space:]]*LPG_LOCATIONIQ_API_KEY=' integrations.env > "$tmp" || true
+    printf 'LPG_LOCATIONIQ_API_KEY=%s\n' "$key" >> "$tmp"
+    chmod 600 "$tmp" && mv "$tmp" integrations.env
+    echo "place search: LocationIQ key installed"
+  }
+
   # Which push channel the worker built at startup (no secrets in these lines).
   report_push_status() {
     local status
@@ -186,6 +205,10 @@ print(json.dumps(sa, separators=(",", ":")))
     install_payments_settings "$payments_b64"
   fi
   unset payments_b64
+  if [[ -n "${locationiq_b64:-}" ]]; then
+    install_locationiq_key "$locationiq_b64"
+  fi
+  unset locationiq_b64
   "${compose[@]}" up -d --remove-orphans
 
   if healthy; then

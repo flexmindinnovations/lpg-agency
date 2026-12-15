@@ -265,6 +265,9 @@ jobs:
           # Optional. Razorpay (test or live keys). Stays as is until all three
           # secrets exist in the production environment (see DEPLOY.md).
           payments-env: ${{ steps.payments.outputs.env }}
+          # Optional. Place search in the New route form (see DEPLOY.md,
+          # "Place search"). Stays as is while the secret does not exist.
+          locationiq-api-key: ${{ secrets.LPG_LOCATIONIQ_API_KEY }}
 
   # After a healthy deploy, mark these images as "the deployed ones". The next
   # run's `changes` job reads the revision label from them.

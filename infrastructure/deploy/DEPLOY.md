@@ -272,6 +272,20 @@ is just replacing the three secrets and redeploying. The webhook secret is the
 one you type when creating the webhook in the Razorpay dashboard (use Test
 Mode there while testing). Never put these in chat.
 
+#### Place search (LocationIQ)
+
+The New route form searches places as you type, through the backend (the key
+never reaches the browser). Without a key it says "Place search is not
+available right now" and the admin types the start and end by hand. To turn it
+on, add one GitHub secret (Settings -> Secrets and variables -> Actions ->
+Environments -> production): `LPG_LOCATIONIQ_API_KEY`, the same key the mobile
+apps use (the free daily quota is shared by all of them). On the next deploy it
+is written into `integrations.env` and the backend is recreated; the deploy log
+ends the step with `place search: LocationIQ key installed`. Leaving the secret
+out leaves whatever the server already has. The first deploy after this
+feature was added still runs the previous script, so run the Deploy workflow a
+second time (Actions -> Deploy -> Run workflow) if the line is missing.
+
 #### Push notifications (Firebase)
 
 Without a Firebase service account the worker uses a stub push channel: it
