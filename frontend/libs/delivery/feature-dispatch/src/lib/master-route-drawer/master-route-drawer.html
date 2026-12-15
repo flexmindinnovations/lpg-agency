@@ -206,48 +206,6 @@
             </lpg-form-field>
           </div>
         </lpg-section-card>
-
-        <lpg-section-card heading="4. Usual driver and van">
-          <p class="route-credit">
-            Only a suggestion. Each day you start the route you can pick someone else.
-          </p>
-          <div class="route-fields">
-            <lpg-form-field label="Driver" for="master_driver">
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="master_driver"
-                name="master_driver"
-                [options]="drivers()"
-                optionLabel="label"
-                optionValue="id"
-                placeholder="No usual driver"
-                [showClear]="true"
-                [ngModel]="driverId()"
-                (ngModelChange)="driverId.set($event)"
-                [fluid]="true"
-                appendTo="body"
-              />
-            </lpg-form-field>
-            <lpg-form-field label="Van" for="master_vehicle">
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="master_vehicle"
-                name="master_vehicle"
-                [options]="vehicles()"
-                optionLabel="label"
-                optionValue="id"
-                placeholder="No usual van"
-                [showClear]="true"
-                [ngModel]="vehicleId()"
-                (ngModelChange)="vehicleId.set($event)"
-                [fluid]="true"
-                appendTo="body"
-              />
-            </lpg-form-field>
-          </div>
-        </lpg-section-card>
       </div>
 
       <div class="modal-actions">

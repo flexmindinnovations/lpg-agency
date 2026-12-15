@@ -77,8 +77,6 @@ export class StartRouteDrawer {
   readonly masters = input.required<MasterRouteResponse[]>();
   readonly drivers = input.required<StartCrewOption[]>();
   readonly vehicles = input.required<StartCrewOption[]>();
-  /** The master route to start; null lets the admin pick one. */
-  readonly presetMasterId = input<string | null>(null);
   /** The day the board shows, if any; the form starts there. */
   readonly defaultDate = input<Date | null>(null);
 
@@ -157,15 +155,14 @@ export class StartRouteDrawer {
 
   private fillFromMaster(): void {
     const master = this.master();
-    this.driverId.set(master?.default_driver_id ?? null);
-    this.vehicleId.set(master?.default_vehicle_id ?? null);
     this.cutoffTime.set(timeOfDay(master?.cutoff_time));
   }
 
   private reset(): void {
-    const preset = this.presetMasterId();
     const masters = this.masters();
-    this.masterId.set(preset ?? (masters.length === 1 ? (masters[0]?.id ?? null) : null));
+    this.masterId.set(masters.length === 1 ? (masters[0]?.id ?? null) : null);
+    this.driverId.set(null);
+    this.vehicleId.set(null);
     this.day.set(this.defaultDate() ?? new Date());
     this.fillFromMaster();
     this.error.set(null);

@@ -42,12 +42,6 @@ import {
   type TypedPlace,
 } from '../place-search';
 
-/** A driver or van the office can pick. */
-export interface CrewChoice {
-  readonly id: string;
-  readonly label: string;
-}
-
 const DEFAULT_CORRIDOR_KM = 3;
 const MAX_CORRIDOR_KM = 25;
 const MAX_NAME_LENGTH = 120;
@@ -73,8 +67,8 @@ export function timeOfDayText(time: Date | null): string | null {
 /**
  * Keep a master route: the road an agency drives again and again, how far from
  * it an order may be and still join, the pincodes it also covers, when it stops
- * taking orders, and the driver and van it usually has. The day's trip is made
- * from it later ("Start a route"), with the day's crew.
+ * taking orders. The day's trip is made from it later, in Dispatch, with the
+ * day's driver and van.
  */
 @Component({
   selector: 'lpg-master-route-drawer',
@@ -102,8 +96,6 @@ export class MasterRouteDrawer {
 
   readonly visible = model(false);
   readonly branches = input.required<BranchResponse[]>();
-  readonly drivers = input.required<CrewChoice[]>();
-  readonly vehicles = input.required<CrewChoice[]>();
   /** The master route being changed; null starts a new one. */
   readonly master = input<MasterRouteResponse | null>(null);
   /** The branch the page is filtered to, if any; a new master route starts there. */
@@ -118,8 +110,6 @@ export class MasterRouteDrawer {
   protected readonly corridorKm = signal<number>(DEFAULT_CORRIDOR_KM);
   protected readonly cutoffTime = signal<Date | null>(null);
   protected readonly pincodeText = signal('');
-  protected readonly driverId = signal<string | null>(null);
-  protected readonly vehicleId = signal<string | null>(null);
 
   protected readonly byHand = signal(false);
   protected readonly searchNote = signal<string | null>(null);
@@ -208,8 +198,6 @@ export class MasterRouteDrawer {
       corridor_km: this.corridorKm(),
       covered_pincodes: this.pincodes().valid,
       cutoff_time: timeOfDayText(this.cutoffTime()),
-      default_driver_id: this.driverId(),
-      default_vehicle_id: this.vehicleId(),
     };
     const existing = this.master();
     const call = existing
@@ -244,8 +232,6 @@ export class MasterRouteDrawer {
     this.corridorKm.set(master?.corridor_km ?? DEFAULT_CORRIDOR_KM);
     this.cutoffTime.set(timeOfDay(master?.cutoff_time));
     this.pincodeText.set(master?.covered_pincodes?.join(', ') ?? '');
-    this.driverId.set(master?.default_driver_id ?? null);
-    this.vehicleId.set(master?.default_vehicle_id ?? null);
     this.byHand.set(false);
     this.searchNote.set(null);
     this.manualStart.set(EMPTY_TYPED_PLACE);

@@ -13,16 +13,6 @@
   }
 
   <ng-template lpgPageActions>
-    <button
-      *lpgHasPermission="'routes:manage'"
-      pButton
-      type="button"
-      severity="secondary"
-      (click)="openStart(null)"
-    >
-      <i class="pi pi-play"></i>
-      <span>Start a route</span>
-    </button>
     <button *lpgHasPermission="'routes:manage'" pButton type="button" (click)="openEditor(null)">
       <i class="pi pi-plus"></i>
       <span>New master route</span>
@@ -70,16 +60,14 @@
     />
   </section>
   <p class="routes-hint">
-    Start a route each day to make that day's trip. Orders from the customers on a route, and from
-    houses along its road, join the trip by themselves.
+    Start a route in Dispatch each day to make that day's trip. Orders from the customers on a
+    route, and from houses along its road, join the trip by themselves.
   </p>
 </div>
 
 <lpg-master-route-drawer
   [(visible)]="showEditor"
   [branches]="branches()"
-  [drivers]="usualCrew().drivers"
-  [vehicles]="usualCrew().vehicles"
   [master]="editing()"
   [defaultBranchId]="branchFilter()"
   (saved)="onSaved($event)"
@@ -87,18 +75,7 @@
 <lpg-master-route-detail-drawer
   [(visible)]="showDetail"
   [masterRouteId]="detailId()"
-  [driverNames]="driverNames()"
-  [vehicleNames]="vehicleNames()"
   (editRequested)="editFromDetail($event)"
-  (startRequested)="startFromDetail($event)"
   (activeChangeRequested)="setActive($event.id, $event.isActive)"
   (membersChanged)="load()"
-/>
-<lpg-start-route-drawer
-  [(visible)]="showStart"
-  [masters]="startable()"
-  [drivers]="driverChoices()"
-  [vehicles]="vehicleChoices()"
-  [presetMasterId]="startId()"
-  (started)="onStarted($event)"
 />

@@ -89,12 +89,8 @@ export class MasterRouteDetailDrawer {
 
   readonly visible = model(false);
   readonly masterRouteId = input<string | null>(null);
-  /** Names for the usual driver and van, by id. */
-  readonly driverNames = input<ReadonlyMap<string, string>>(new Map());
-  readonly vehicleNames = input<ReadonlyMap<string, string>>(new Map());
 
   readonly editRequested = output<string>();
-  readonly startRequested = output<string>();
   readonly activeChangeRequested = output<{ id: string; isActive: boolean }>();
   /** Customers were added or removed, so the list's counts are stale. */
   readonly membersChanged = output<void>();
@@ -153,14 +149,6 @@ export class MasterRouteDetailDrawer {
 
   protected pincodesText(pincodes: readonly string[] | undefined): string {
     return pincodes && pincodes.length > 0 ? pincodes.join(', ') : 'None';
-  }
-
-  protected driverName(id: string | null | undefined): string {
-    return id ? (this.driverNames().get(id) ?? 'A driver') : 'None';
-  }
-
-  protected vehicleName(id: string | null | undefined): string {
-    return id ? (this.vehicleNames().get(id) ?? 'A van') : 'None';
   }
 
   protected onCustomerPicked(customer: CustomerResponse | null): void {
