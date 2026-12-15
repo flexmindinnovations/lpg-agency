@@ -45,7 +45,7 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Simpler flow (2026-12-15): a master route has no usual driver or van in the dashboard; the driver and van are picked each time a route is started
 - [x] Simplest master route (2026-12-15): the form is a name and a road; no distance, pincodes or cutoff; a trip of a master route no longer gathers orders by road or pincode (matcher), only linked customers and orders added by hand; the Start drawer has no per-day cutoff
 - [ ] Backend cleanup: drop the now-unused master route fields (`default_driver_id`, `default_vehicle_id`, `corridor_km`, `covered_pincodes`, `cutoff_time`; domain, API, migration) and the unused "trips today" count (`trips_on_day`, `trip_counts_on`, the `day` query)
-- [ ] Switch the New route drawer to the shared `place-search.ts` helper (the master route drawer uses it; the New route drawer still has its own copy, left alone to avoid a clash with the accessibility PR)
+- [x] Switch the New route drawer to the shared `place-search.ts` helper (both drawers now share the place type, the search and the typed-place check)
 - [ ] Show "Master route" on trip details, and filter Dispatch by master route
 - [ ] Customer page: show and change which master route a customer's address rides
 - [ ] Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`
