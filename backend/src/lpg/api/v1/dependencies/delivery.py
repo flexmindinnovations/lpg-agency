@@ -21,6 +21,7 @@ from lpg.application.compliance.ports import WeighmentRecordRepository
 from lpg.application.delivery.ports import (
     ComplianceDocumentRepository,
     DriverRepository,
+    MasterRouteRepository,
     RouteMappingRepository,
     RouteRepository,
     VehicleRepository,
@@ -203,3 +204,13 @@ def get_complete_route_reconciliation_use_case(
     return CompleteRouteReconciliationUseCase(
         route_repository, inventory_location_repository, reconciliation_repository, unit_of_work
     )
+
+
+def get_master_route_repository(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> MasterRouteRepository:
+    from lpg.infrastructure.persistence.repositories.master_route import (
+        SqlAlchemyMasterRouteRepository,
+    )
+
+    return SqlAlchemyMasterRouteRepository(unit_of_work)  # type: ignore[arg-type]

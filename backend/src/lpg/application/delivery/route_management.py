@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from lpg.application.delivery.place_search import RoutePathPort
     from lpg.application.delivery.ports import (
         DriverRepository,
+        MasterRouteRepository,
         RouteMappingRepository,
         RouteRepository,
         VehicleRepository,
@@ -114,6 +115,8 @@ class CreateRouteCommand(Command):
     cutoff_at: datetime | None = None
     covered_pincodes: frozenset[str] = field(default_factory=frozenset)
     repeat_of: uuid.UUID | None = None
+    #: The master route this trip is a day's run of (ADR-084); None = a one-off.
+    master_route_id: uuid.UUID | None = None
     #: A path drawn earlier (a copied route); None = ask the map service.
     path: tuple[GeoPoint, ...] | None = None
     #: Who is creating the route; the system actor maps the orders waiting.
@@ -184,6 +187,7 @@ class CreateRouteUseCase:
             cutoff_at=cutoff_at,
             repeat_of=command.repeat_of,
             covered_pincodes=command.covered_pincodes,
+            master_route_id=command.master_route_id,
         )
         route = Route(
             route_id=self._routes.next_id(),
@@ -323,6 +327,7 @@ class MapOrderToRouteUseCase:
         assign: AssignOrderToRouteUseCase,
         unit_of_work: UnitOfWork,
         matcher: RouteMatcher | None = None,
+        master_routes: MasterRouteRepository | None = None,
     ) -> None:
         self._routes = route_repository
         self._mapping = mapping_repository
@@ -331,6 +336,7 @@ class MapOrderToRouteUseCase:
         self._assign = assign
         self._unit_of_work = unit_of_work
         self._matcher = matcher or RouteMatcher()
+        self._master_routes = master_routes
 
     async def execute(
         self,
@@ -350,7 +356,7 @@ class MapOrderToRouteUseCase:
             return MapOrderResult(order_id, "skipped")
 
         candidates = await self._candidates(order)
-        location = _location_of(order)
+        location = _location_of(order, await self._standing_master_route(order))
         match = self._matcher.match(location, candidates, now=now)
         if match is not None:
             return await self._put_on_route(order, match, changed_by)
@@ -358,6 +364,12 @@ class MapOrderToRouteUseCase:
         if roll and await self._would_fit_if_open(location, candidates, order, now):
             return await self._move_to_next_day(order, changed_by)
         return MapOrderResult(order_id, "unrouted")
+
+    async def _standing_master_route(self, order: Order) -> uuid.UUID | None:
+        """The master route the order's address always rides, if any (ADR-084)."""
+        if self._master_routes is None:
+            return None
+        return await self._master_routes.master_route_of_address(order.address_id)
 
     async def _candidates(self, order: Order) -> list[RouteCandidate]:
         routes = await self._mapping.list_open_routes_on(
@@ -419,12 +431,13 @@ class MapOrderToRouteUseCase:
         return MapOrderResult(order.id, "moved_to_next_day")
 
 
-def _location_of(order: Order) -> OrderLocation:
+def _location_of(order: Order, fixed_master_route_id: uuid.UUID | None = None) -> OrderLocation:
     address = order.delivery_address
     return OrderLocation(
         latitude=address.latitude,
         longitude=address.longitude,
         pincode=pincode_from_address_line(address.address_line),
+        fixed_master_route_id=fixed_master_route_id,
     )
 
 

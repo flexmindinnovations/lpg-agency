@@ -99,19 +99,30 @@ def test_routes_about_as_near_are_told_apart_by_room_in_the_van() -> None:
     assert match.route_id == lots.route_id
 
 
-def test_the_fixed_route_beats_a_nearer_route() -> None:
+def test_the_customers_master_route_beats_a_nearer_route() -> None:
+    master = uuid.uuid4()
     nearer = _route(room=40)
     fixed = RouteCandidate(
-        uuid.uuid4(), _plan(start=GeoPoint(18.60, 73.80), end=GeoPoint(18.60, 74.0))
+        uuid.uuid4(),
+        _plan(start=GeoPoint(18.60, 73.80), end=GeoPoint(18.60, 74.0), master_route_id=master),
     )
-    match = _match(_at(18.50, 73.90, fixed_route_id=fixed.route_id), nearer, fixed)
+    match = _match(_at(18.50, 73.90, fixed_master_route_id=master), nearer, fixed)
     assert match is not None
     assert (match.route_id, match.rule) == (fixed.route_id, "fixed")
 
 
-def test_a_fixed_route_that_is_not_open_that_day_falls_through_to_the_other_rules() -> None:
+def test_when_a_master_route_has_two_trips_that_day_the_one_with_most_room_wins() -> None:
+    master = uuid.uuid4()
+    small = _route(room=3, master_route_id=master)
+    large = _route(room=30, master_route_id=master)
+    match = _match(_at(18.50, 73.90, fixed_master_route_id=master), small, large)
+    assert match is not None
+    assert (match.route_id, match.rule) == (large.route_id, "fixed")
+
+
+def test_a_master_route_with_no_trip_that_day_falls_through_to_the_other_rules() -> None:
     route = _route()
-    match = _match(_at(18.50, 73.90, fixed_route_id=uuid.uuid4()), route)
+    match = _match(_at(18.50, 73.90, fixed_master_route_id=uuid.uuid4()), route)
     assert match is not None
     assert (match.route_id, match.rule) == (route.route_id, "path")
 
@@ -165,12 +176,11 @@ def test_no_open_routes_means_unrouted() -> None:
     assert _match(_at(18.50, 73.90)) is None
 
 
-def test_a_route_without_a_plan_is_only_ever_a_fixed_route() -> None:
+def test_a_route_without_a_plan_is_never_matched() -> None:
+    # An old-style trip has no road, no pincodes and no master route.
     old_style = RouteCandidate(uuid.uuid4(), None, room=99)
     assert _match(_at(18.50, 73.90, pincode="411001"), old_style) is None
-    match = _match(_at(18.50, 73.90, fixed_route_id=old_style.route_id), old_style)
-    assert match is not None
-    assert match.rule == "fixed"
+    assert _match(_at(18.50, 73.90, fixed_master_route_id=uuid.uuid4()), old_style) is None
 
 
 def test_a_route_past_its_cutoff_is_skipped() -> None:
@@ -187,9 +197,10 @@ def test_the_cutoff_moment_itself_is_closed() -> None:
     assert _match(_at(18.50, 73.90), _route(cutoff_at=NOW)) is None
 
 
-def test_a_closed_fixed_route_is_not_chosen() -> None:
-    fixed = _route(cutoff_at=NOW - timedelta(hours=1))
-    assert _match(_at(18.50, 73.90, fixed_route_id=fixed.route_id), fixed) is None
+def test_a_closed_trip_of_the_customers_master_route_is_not_chosen() -> None:
+    master = uuid.uuid4()
+    fixed = _route(cutoff_at=NOW - timedelta(hours=1), master_route_id=master)
+    assert _match(_at(18.50, 73.90, fixed_master_route_id=master), fixed) is None
 
 
 def test_distance_to_a_line_is_the_distance_to_its_nearest_point() -> None:

@@ -26,6 +26,9 @@ from lpg.config.logging import get_logger
 from lpg.infrastructure.persistence.repositories.inventory import (
     SqlAlchemyInventoryLocationRepository,
 )
+from lpg.infrastructure.persistence.repositories.master_route import (
+    SqlAlchemyMasterRouteRepository,
+)
 from lpg.infrastructure.persistence.repositories.module_setting import (
     SqlAlchemyTenantModuleSettingRepository,
 )
@@ -109,7 +112,13 @@ async def _map_one(
                 routes, orders, SqlAlchemyInventoryLocationRepository(uow), uow
             )
             result = await MapOrderToRouteUseCase(
-                routes, routes, orders, vehicles, assign, uow
+                routes,
+                routes,
+                orders,
+                vehicles,
+                assign,
+                uow,
+                master_routes=SqlAlchemyMasterRouteRepository(uow),
             ).execute(order_uuid, changed_by=ROUTE_MAPPING_ACTOR_ID, roll=roll)
             _logger.info(
                 "order_route_mapping_done",
