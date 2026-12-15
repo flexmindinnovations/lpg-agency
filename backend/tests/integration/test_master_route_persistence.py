@@ -105,11 +105,12 @@ async def _seed(admin_engine: AsyncEngine) -> _Agency:
             reg=f"MH12{suffix}",
         )
         customer_id = await one(
-            "INSERT INTO customer.customer (id, tenant_id, full_name, phone_number, "
-            "customer_type, status) "
-            "VALUES (gen_random_uuid(), :t, 'Asha Gas Stores', :phone, 'household', 'active') "
+            "INSERT INTO customer.customer (id, tenant_id, branch_id, full_name, "
+            "phone_number, customer_type, status) "
+            "VALUES (gen_random_uuid(), :t, :b, 'Asha Gas Stores', :phone, 'household', 'active') "
             "RETURNING id",
             t=tenant_id,
+            b=branch_id,
             phone=f"9{suffix[:9]}".replace("a", "1").replace("b", "2").replace("c", "3")[:10],
         )
         addresses = [
