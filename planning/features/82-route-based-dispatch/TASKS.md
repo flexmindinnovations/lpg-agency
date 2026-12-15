@@ -33,6 +33,20 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [ ] E2E: confirm an order, see it mapped, load and depart, deliver
 - [ ] Docs: ADR-083 status, `knowledge/12-current-status.md`, `planning/current_phase.md`
 
+## Phase 1b: master routes (owner, 2026-12-15; ADR-084)
+
+- [x] Owner decisions: customers are standing members plus daily orders; the master holds the road and rules, the crew is chosen each day
+- [x] Domain: `MasterRoute` aggregate; trips carry `master_route_id`; the matcher's fixed rule uses it (31 + 33 unit tests)
+- [x] Migration `d3a6f8b1c492`: `delivery.master_route`, `delivery.master_route_member` (one master route per address), `route.master_route_id`; RLS. Integration tests written (`test_master_route_persistence.py`); see STATUS for whether they have run
+- [x] Use cases: create, update, activate or deactivate, list and read a master route; add and remove standing customers; start a master route for a date (reuses create route)
+- [x] Order mapping: an order whose address belongs to a master route goes to that master route's trip for the day first
+- [x] API and OpenAPI: master routes, members, start for a date (`/route-management/master-routes`); generated client updated
+- [x] Dashboard: a Routes page at `/dispatch/routes` (list, create, edit, switch off, standing customers); "Start a route" on the Routes page and on Dispatch (pick a master route, date, crew); the one-off route stays
+- [ ] Switch the New route drawer to the shared `place-search.ts` helper (the master route drawer uses it; the New route drawer still has its own copy, left alone to avoid a clash with the accessibility PR)
+- [ ] Show "Master route" on trip details, and filter Dispatch by master route
+- [ ] Customer page: show and change which master route a customer's address rides
+- [ ] Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`
+
 ## Phase 2: availability and interruptions
 
 - [ ] Dated unavailability for drivers and vehicles; computed availability per date
