@@ -266,6 +266,41 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     expect(plain).toEqual([]);
   });
 
+  it('names every text input for a screen reader', () => {
+    // A placeholder is not a name: it goes away when typing and many readers skip it.
+    const NAMED =
+      /aria-label|ariaLabel|aria-labelledby|ariaLabelledBy|\[attr\.aria|\[id\]|\[attr\.id\]/;
+    const unnamed = offenders((source) =>
+      openingTags(source.text, 'input')
+        .filter((tag) => !/type="(hidden|checkbox|radio|file)"/.test(tag) && !NAMED.test(tag))
+        .filter((tag) => {
+          // Or it has a visible <label for> / lpg-form-field for= with its id.
+          const id = /\sid="([^"]+)"/.exec(tag)?.[1];
+          return !id || !new RegExp(`\\bfor="${id}"`).test(source.text);
+        })
+        .map(oneLine),
+    );
+
+    expect(unnamed).toEqual([]);
+  });
+
+  it('labels a dropdown through lpg-form-field, not a <label for> aimed at it', () => {
+    // A PrimeNG select is a <span role="combobox">: a label cannot name it, so a
+    // screen reader reads the placeholder instead. lpg-form-field names it by
+    // reference (aria-labelledby).
+    const aimedAtDropdown = offenders((source) => {
+      const labelled = new Set(
+        [...source.text.matchAll(/<label\b[^>]*?\bfor="([^"]+)"/g)].map((match) => match[1]),
+      );
+      return ['p-select', 'lpg-search-select', 'p-cascadeselect', 'p-treeselect']
+        .flatMap((tag) => openingTags(source.text, tag))
+        .filter((tag) => labelled.has(/\sinputId="([^"]+)"/.exec(tag)?.[1] ?? '\u0000'))
+        .map(oneLine);
+    });
+
+    expect(aimedAtDropdown).toEqual([]);
+  });
+
   it('has theme tokens for every PrimeNG component it imports', () => {
     // The preset carries Aura's tokens only for the components in use, and a
     // component without its tokens renders unstyled. Imports that are not

@@ -102,6 +102,7 @@ const ROLE_OPTIONS = ASSIGNABLE_STAFF_ROLES.map((value) => ({ label: roleLabel(v
               <input
                 pInputText
                 type="text"
+                aria-label="Search users"
                 placeholder="Search users..."
                 class="w-full"
                 [value]="searchQuery()"

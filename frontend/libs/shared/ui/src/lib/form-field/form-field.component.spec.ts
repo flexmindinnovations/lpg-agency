@@ -176,3 +176,56 @@ describe('FormFieldComponent', () => {
     expect(validateForSubmit(form)).toBe(true);
   });
 });
+
+/** PrimeNG's select is a <span role="combobox">, which `<label for>` cannot name. */
+@Component({
+  standalone: true,
+  imports: [FormFieldComponent],
+  template: `
+    <lpg-form-field label="Branch" for="branch_pick">
+      <span
+        id="branch_pick"
+        role="combobox"
+        tabindex="0"
+        aria-controls="branch_list"
+        aria-expanded="false"
+        aria-label="Select a branch"
+        >Select a branch</span
+      >
+    </lpg-form-field>
+    <lpg-form-field label="Code" for="code_box">
+      <input id="code_box" />
+    </lpg-form-field>
+  `,
+})
+class MixedControlsComponent {}
+
+describe('FormFieldComponent label association', () => {
+  function render() {
+    const fixture = TestBed.createComponent(MixedControlsComponent);
+    fixture.detectChanges();
+    // `afterEveryRender` flips the label once it has seen the control; render again.
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('keeps a real <label for> for an input', () => {
+    const el = render();
+    const field = el.querySelectorAll('lpg-form-field')[1];
+    expect(field.querySelector('label')?.getAttribute('for')).toBe('code_box');
+    expect(field.querySelector('input')?.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it('names a combobox span by reference instead of pointing a label at it', () => {
+    const el = render();
+    const field = el.querySelectorAll('lpg-form-field')[0];
+    const label = field.querySelector('.lpg-field__label') as HTMLElement;
+    expect(field.querySelector('label')).toBeNull();
+    expect(label.tagName).toBe('SPAN');
+    expect(label.id).toBe('branch_pick-label');
+    expect(label.textContent).toContain('Branch');
+    expect(field.querySelector('#branch_pick')?.getAttribute('aria-labelledby')).toBe(
+      'branch_pick-label',
+    );
+  });
+});

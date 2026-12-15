@@ -78,7 +78,13 @@
                 <div class="tdt-band-row__field">
                   <label [for]="'band_max_days_' + row.index">Max days</label>
                   @if (row.isLast) {
-                  <input pInputText [value]="'No limit (catch-all)'" disabled [fluid]="true" />
+                  <input
+                    pInputText
+                    [id]="'band_max_days_' + row.index"
+                    [value]="'No limit (catch-all)'"
+                    disabled
+                    [fluid]="true"
+                  />
                   } @else {
                   <p-inputnumber
                     [inputId]="'band_max_days_' + row.index"

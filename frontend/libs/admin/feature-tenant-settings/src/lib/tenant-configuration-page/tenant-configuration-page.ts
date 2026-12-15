@@ -259,6 +259,7 @@ class ConfigKeyCell {
               <input
                 pInputText
                 type="text"
+                aria-label="Search configuration"
                 placeholder="Search configuration..."
                 class="w-full"
                 [value]="searchQuery()"

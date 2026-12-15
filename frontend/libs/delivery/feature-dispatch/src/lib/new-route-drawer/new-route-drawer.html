@@ -17,8 +17,7 @@
         <lpg-section-card heading="1. The road">
           @if (!byHand()) {
           <div class="route-fields">
-            <div class="route-field">
-              <label for="route_start">Start</label>
+            <lpg-form-field label="Start" for="route_start">
               <lpg-search-select
                 inputId="route_start"
                 [search]="search"
@@ -31,9 +30,8 @@
                 (ngModelChange)="start.set($event)"
                 name="route_start"
               />
-            </div>
-            <div class="route-field">
-              <label for="route_end">End</label>
+            </lpg-form-field>
+            <lpg-form-field label="End" for="route_end">
               <lpg-search-select
                 inputId="route_end"
                 [search]="search"
@@ -46,7 +44,7 @@
                 (ngModelChange)="end.set($event)"
                 name="route_end"
               />
-            </div>
+            </lpg-form-field>
           </div>
           <p class="route-credit">{{ attribution() }}</p>
           } @else {
@@ -174,8 +172,11 @@
 
         <lpg-section-card heading="3. Who can join">
           <div class="route-fields">
-            <div class="route-field">
-              <label for="route_corridor">Distance from the road (km)</label>
+            <lpg-form-field
+              label="Distance from the road (km)"
+              for="route_corridor"
+              hint="An order this close to the road, or closer, joins the route."
+            >
               <p-inputnumber
                 inputId="route_corridor"
                 name="route_corridor"
@@ -188,12 +189,12 @@
                 (ngModelChange)="corridorKm.set($event ?? 3)"
                 [fluid]="true"
               />
-              <small class="route-hint"
-                >An order this close to the road, or closer, joins the route.</small
-              >
-            </div>
-            <div class="route-field">
-              <label for="route_cutoff">Orders close at</label>
+            </lpg-form-field>
+            <lpg-form-field
+              label="Orders close at"
+              for="route_cutoff"
+              hint="India time. A later order moves to the next day, and the customer is told."
+            >
               <p-datepicker
                 inputId="route_cutoff"
                 name="route_cutoff"
@@ -206,12 +207,17 @@
                 (ngModelChange)="cutoffTime.set($event)"
                 [fluid]="true"
               />
-              <small class="route-hint"
-                >India time. A later order moves to the next day, and the customer is told.</small
-              >
-            </div>
-            <div class="route-field route-field--wide">
-              <label for="route_pincodes">Pincodes this route also covers</label>
+            </lpg-form-field>
+            <lpg-form-field
+              class="route-field--wide"
+              label="Pincodes this route also covers"
+              for="route_pincodes"
+              [hint]="
+                pincodes().invalid.length > 0
+                  ? ''
+                  : 'Orders for these pincodes join even when they are off the road.'
+              "
+            >
               <input
                 pInputText
                 id="route_pincodes"
@@ -227,12 +233,8 @@
               <small class="route-hint route-hint--error" role="alert"
                 >Not a pincode: {{ pincodes().invalid.join(', ') }}. Use six digits.</small
               >
-              } @else {
-              <small class="route-hint"
-                >Orders for these pincodes join even when they are off the road.</small
-              >
               }
-            </div>
+            </lpg-form-field>
           </div>
         </lpg-section-card>
       </div>

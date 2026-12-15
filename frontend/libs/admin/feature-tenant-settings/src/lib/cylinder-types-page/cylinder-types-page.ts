@@ -157,6 +157,7 @@ type CylinderRow = CylinderTypeResponse & {
               <input
                 pInputText
                 type="text"
+                aria-label="Search cylinder types"
                 placeholder="Search cylinders..."
                 class="w-full"
                 [value]="searchQuery()"
