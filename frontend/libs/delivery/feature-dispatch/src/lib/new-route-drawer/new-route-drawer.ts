@@ -20,7 +20,12 @@ import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
-import { DrawerA11yDirective, SearchSelect, SectionCardComponent } from '@lpg/shared/ui';
+import {
+  DrawerA11yDirective,
+  FormFieldComponent,
+  SearchSelect,
+  SectionCardComponent,
+} from '@lpg/shared/ui';
 import {
   DeliveryService,
   errorMessageFor,
@@ -107,6 +112,7 @@ export function cutoffInstant(day: Date, time: Date | null): string | null {
     DatePicker,
     Drawer,
     DrawerA11yDirective,
+    FormFieldComponent,
     InputNumber,
     InputText,
     Message,

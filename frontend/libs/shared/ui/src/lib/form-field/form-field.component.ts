@@ -1,11 +1,14 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterEveryRender,
   computed,
   effect,
   inject,
   input,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -46,6 +49,9 @@ export function validateForSubmit(form: AbstractControl, scope?: HTMLElement | n
   return false;
 }
 
+/** Elements a `<label for>` can name. Anything else is named by reference instead. */
+const LABELABLE = new Set(['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'METER', 'OUTPUT', 'PROGRESS']);
+
 /**
  * Forms that were reset after their last submit. `reset()` on a form group
  * leaves the form directive's `submitted` flag set, and a form inside a drawer
@@ -78,18 +84,30 @@ const resetSinceSubmit = new WeakSet<object>();
 @Component({
   selector: 'lpg-form-field',
   standalone: true,
-  imports: [],
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <ng-template #labelText>
+      {{ label() }}
+      @if (isRequired()) {
+        <span class="lpg-field__req" aria-hidden="true">*</span>
+      } @else if (optional()) {
+        <span class="lpg-field__optional">(Optional)</span>
+      }
+    </ng-template>
+
     <div class="lpg-field" [class.lpg-field--invalid]="showError()">
-      <label class="lpg-field__label" [attr.for]="for()">
-        {{ label() }}
-        @if (isRequired()) {
-          <span class="lpg-field__req" aria-hidden="true">*</span>
-        } @else if (optional()) {
-          <span class="lpg-field__optional">(Optional)</span>
-        }
-      </label>
+      @if (namedByReference()) {
+        <!-- The control is not a form element (PrimeNG's select is a span with role=combobox),
+             so <label for> cannot name it: the control points back with aria-labelledby. -->
+        <span class="lpg-field__label" [attr.id]="labelId()">
+          <ng-container [ngTemplateOutlet]="labelText" />
+        </span>
+      } @else {
+        <label class="lpg-field__label" [attr.for]="for()">
+          <ng-container [ngTemplateOutlet]="labelText" />
+        </label>
+      }
 
       <ng-content />
 
@@ -199,6 +217,9 @@ export class FormFieldComponent {
     initialValue: null,
   });
 
+  /** True while the control this field labels is not something `<label for>` can name. */
+  protected readonly namedByReference = signal(false);
+  protected readonly labelId = computed(() => (this.for() ? `${this.for()}-label` : null));
   protected readonly errorId = computed(() => (this.for() ? `${this.for()}-error` : null));
   protected readonly hintId = computed(() => (this.for() ? `${this.for()}-hint` : null));
 
@@ -231,6 +252,18 @@ export class FormFieldComponent {
   });
 
   constructor() {
+    // The projected control may appear late (inside an @if) or be re-created by
+    // its component, so look again after every render.
+    afterEveryRender(() => {
+      const target = this.controlElement();
+      const byReference = !!target && !LABELABLE.has(target.tagName);
+      if (byReference !== this.namedByReference()) this.namedByReference.set(byReference);
+      const labelId = this.labelId();
+      if (byReference && target && labelId && target.getAttribute('aria-labelledby') !== labelId) {
+        target.setAttribute('aria-labelledby', labelId);
+      }
+    });
+
     this.formDirective?.ngSubmit
       .pipe(takeUntilDestroyed())
       .subscribe(() => resetSinceSubmit.delete(this.formDirective as object));
@@ -242,15 +275,20 @@ export class FormFieldComponent {
       const invalid = this.showError();
       const describedBy = invalid ? this.errorId() : this.hint() ? this.hintId() : null;
       if (!id) return;
-      const target = this.host.nativeElement.querySelector<HTMLElement>(
-        `[id="${id.replace(/"/g, '\\"')}"]`,
-      );
+      const target = this.controlElement();
       if (!target) return;
       if (invalid) target.setAttribute('aria-invalid', 'true');
       else target.removeAttribute('aria-invalid');
       if (describedBy) target.setAttribute('aria-describedby', describedBy);
       else target.removeAttribute('aria-describedby');
     });
+  }
+
+  /** The projected element whose `id` is `for`, if it is there yet. */
+  private controlElement(): HTMLElement | null {
+    const id = this.for();
+    if (!id) return null;
+    return this.host.nativeElement.querySelector<HTMLElement>(`[id="${id.replace(/"/g, '\\"')}"]`);
   }
 
   protected readonly isRequired = computed(() => {
