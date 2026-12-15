@@ -85,4 +85,63 @@ describe('FeatureDispatch with modules switched off', () => {
 
     expect(http.match((r) => r.url.includes('/route-management'))).toHaveLength(0);
   });
+
+  describe('adding orders to a planned route by hand', () => {
+    type Opener = {
+      openAddOrdersToRoute: (route: { id: string }) => void;
+      openAddOrderToRoute: (order: { id: string }) => void;
+      showAddOrders: () => boolean;
+      addOrdersRouteId: () => string | null;
+      addOrdersOrderId: () => string | null;
+      plannedRouteChoices: () => { id: string; label: string }[];
+      showRouteDetail: { set: (open: boolean) => void; (): boolean };
+      routes: { set: (routes: unknown[]) => void };
+    };
+
+    it('from a trip, opens the drawer on that route', () => {
+      const { component } = open([]);
+      const page = component as unknown as Opener;
+      page.showRouteDetail.set(true);
+
+      page.openAddOrdersToRoute({ id: 'route-1' });
+
+      expect(page.showAddOrders()).toBe(true);
+      expect(page.addOrdersRouteId()).toBe('route-1');
+      expect(page.addOrdersOrderId()).toBeNull();
+      expect(page.showRouteDetail()).toBe(false);
+    });
+
+    it('from an Unrouted card, opens the drawer on that order with no route chosen', () => {
+      const { component } = open([]);
+      const page = component as unknown as Opener;
+
+      page.openAddOrderToRoute({ id: 'order-1' });
+
+      expect(page.showAddOrders()).toBe(true);
+      expect(page.addOrdersOrderId()).toBe('order-1');
+      expect(page.addOrdersRouteId()).toBeNull();
+    });
+
+    it('offers only planned routes, named by number and road', () => {
+      const { component } = open([]);
+      const page = component as unknown as Opener;
+      const route = (id: string, status: string) => ({
+        id,
+        status,
+        branch_id: 'b1',
+        driver_id: 'd1',
+        plan: {
+          number: `RT-${id}`,
+          start: { label: 'Kondapur, Ward 107, Hyderabad, Telangana, 500084, India' },
+          end: { label: 'Gachibowli, Hyderabad' },
+        },
+      });
+
+      page.routes.set([route('1', 'planned'), route('2', 'loaded'), route('3', 'in_progress')]);
+
+      expect(page.plannedRouteChoices().map((r) => r.label)).toEqual([
+        'RT-1 · Kondapur → Gachibowli',
+      ]);
+    });
+  });
 });

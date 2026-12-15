@@ -1,0 +1,84 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width)]"
+  header="Add orders to a route"
+>
+  <ng-template #content>
+    <form (ngSubmit)="save()" class="dialog-form">
+      <div class="dialog-form__fields">
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        }
+        <lpg-section-card heading="1. Route">
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            ariaLabel="Route"
+            inputId="add_orders_route"
+            name="add_orders_route"
+            [options]="routeChoices()"
+            optionLabel="label"
+            optionValue="id"
+            placeholder="Select a route"
+            [ngModel]="routeId()"
+            (ngModelChange)="routeId.set($event)"
+            [fluid]="true"
+            appendTo="body"
+          />
+          <p class="add-orders__hint">
+            The van is not loaded yet. Load &amp; dispatch later takes these orders with it.
+          </p>
+        </lpg-section-card>
+
+        <lpg-section-card heading="2. Orders">
+          <div class="add-orders__list">
+            @if (candidates().length > 0) {
+            <div class="add-orders__row add-orders__row--all">
+              <p-checkbox
+                [binary]="true"
+                inputId="add_orders_all"
+                name="add_orders_all"
+                [ngModel]="allPicked()"
+                (ngModelChange)="toggleAll($event)"
+              />
+              <label for="add_orders_all">Select all ({{ candidates().length }})</label>
+            </div>
+            } @for (order of candidates(); track order.id) {
+            <div class="add-orders__row">
+              <p-checkbox
+                [binary]="true"
+                [inputId]="'add_orders_' + order.id"
+                [name]="'add_orders_' + order.id"
+                [ngModel]="isPicked(order.id)"
+                (ngModelChange)="toggle(order.id, $event)"
+              />
+              <label class="add-orders__info" [for]="'add_orders_' + order.id">
+                <span class="add-orders__number">{{ order.number }} · {{ order.customer }}</span>
+                <span class="add-orders__addr">{{ order.address }}</span>
+              </label>
+              <span class="add-orders__meta">
+                <span>{{ order.cylinders }}</span>
+                <span>{{ order.day }}</span>
+              </span>
+            </div>
+            } @empty {
+            <p class="add-orders__hint add-orders__empty">{{ emptyHint() }}</p>
+            }
+          </div>
+        </lpg-section-card>
+      </div>
+
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="visible.set(false)">
+          Cancel
+        </button>
+        <button pButton type="submit" [disabled]="saving() || pickedCount() === 0">
+          @if (saving()) {<i class="pi pi-spin pi-spinner"></i> } Add {{ pickedCount() }} {{
+          pickedCount() === 1 ? 'order' : 'orders' }}
+        </button>
+      </div>
+    </form>
+  </ng-template>
+</p-drawer>
