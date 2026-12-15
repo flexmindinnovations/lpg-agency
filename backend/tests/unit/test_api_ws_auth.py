@@ -101,6 +101,5 @@ def test_outgoing_http_calls_never_log_a_map_provider_key() -> None:
 
     configure_logging()
     record = logging.LogRecord("httpx", logging.INFO, __file__, 1, line, None, None)
-    for flt in logging.getLogger("httpx").filters:
-        flt.filter(record)
+    logging.getLogger("httpx").filter(record)
     assert "pk.abc123" not in record.getMessage()
