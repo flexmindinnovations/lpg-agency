@@ -183,6 +183,20 @@
                   @if (order.payable_amount ?? order.total_amount) { ₹{{ order.payable_amount ??
                   order.total_amount }} }
                 </span>
+                @if (hasRouteManagement() && plannedRouteChoices().length > 0) {
+                <button
+                  *lpgHasPermission="'routes:manage'"
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  [text]="true"
+                  (click)="openAddOrderToRoute(order); $event.stopPropagation()"
+                  (keydown.enter)="$event.stopPropagation()"
+                  (keydown.space)="$event.stopPropagation()"
+                >
+                  <span>Add to route</span>
+                </button>
+                }
                 <span class="jira-card__action-hint">
                   <span>Plan Trip</span>
                   <i class="pi pi-arrow-right" aria-hidden="true"></i>
@@ -613,6 +627,17 @@
           <i class="pi pi-copy"></i>
           <span>Copy to another day</span>
         </button>
+        } @if (hasRouteManagement() && canLoadAndDispatch()) {
+        <button
+          *lpgHasPermission="'routes:manage'"
+          pButton
+          type="button"
+          severity="secondary"
+          (click)="openAddOrdersToRoute(route)"
+        >
+          <i class="pi pi-plus"></i>
+          <span>Add orders</span>
+        </button>
         } @if (canLoadAndDispatch()) {
         <button pButton type="button" (click)="openTripSheetFor(route)">
           <i class="pi pi-send"></i>
@@ -933,6 +958,14 @@
   [drivers]="driverOptions()"
   [vehicles]="vehicleOptions()"
   (copied)="onRouteCopied($event)"
+/>
+<lpg-add-orders-drawer
+  [(visible)]="showAddOrders"
+  [routes]="plannedRouteChoices()"
+  [orders]="unroutedOrderChoices()"
+  [presetRouteId]="addOrdersRouteId()"
+  [presetOrderId]="addOrdersOrderId()"
+  (added)="onOrdersAdded($event)"
 />
 <lpg-addresses-to-fix-drawer
   [(visible)]="showAddressesToFix"

@@ -27,6 +27,8 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Dashboard: the Dispatch board is the Trips board (route cards show number, road and cutoff; the WAITING column is Unrouted), create-route drawer with the search box, route cutoff time in Tenant Configuration, the order page swaps Send out for Open Dispatch
 - [x] Dashboard: a "Copy to another day" button for a route
 - [x] Customer app: route and day before departure; driver, van and live position after (the tracking read model names the crew only once the van has left, for orders on a planned route)
+- [x] Dashboard: add orders to a planned route by hand, without loading the van (a drawer from the trip's details and from an Unrouted card; uses the existing assign-order call)
+- [ ] Move an order from one route to another (needs a rule for releasing its stock on the first van; the assign call refuses an order already on a route)
 - [ ] Notifications: "driver assigned" moves to departure
 - [ ] E2E: confirm an order, see it mapped, load and depart, deliver
 - [ ] Docs: ADR-083 status, `knowledge/12-current-status.md`, `planning/current_phase.md`

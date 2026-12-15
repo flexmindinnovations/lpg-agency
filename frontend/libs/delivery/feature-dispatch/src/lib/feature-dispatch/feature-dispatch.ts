@@ -13,6 +13,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  LOCALE_ID,
   OnInit,
   computed,
   inject,
@@ -25,7 +26,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
@@ -37,6 +38,11 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { DatePicker } from 'primeng/datepicker';
+import {
+  AddOrdersDrawer,
+  type OrderChoice,
+  type RouteChoice,
+} from '../add-orders-drawer/add-orders-drawer';
 import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
@@ -154,6 +160,11 @@ function toDateOnlyString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** A place name from the map search is a whole address; a list wants its first part. */
+function firstPart(place: string): string {
+  return place.split(',')[0].trim();
+}
+
 @Component({
   selector: 'lpg-feature-dispatch',
   standalone: true,
@@ -180,6 +191,7 @@ function toDateOnlyString(date: Date): string {
     RouterLink,
     NewRouteDrawer,
     CopyRouteDrawer,
+    AddOrdersDrawer,
     AddressesToFixDrawer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -201,8 +213,12 @@ export class FeatureDispatch implements OnInit {
   );
   protected readonly showNewRoute = signal(false);
   protected readonly showCopyRoute = signal(false);
+  protected readonly showAddOrders = signal(false);
+  protected readonly addOrdersRouteId = signal<string | null>(null);
+  protected readonly addOrdersOrderId = signal<string | null>(null);
   protected readonly showAddressesToFix = signal(false);
   protected readonly addressesToFixCount = signal(0);
+  private readonly locale = inject(LOCALE_ID);
   private readonly deliveryService = inject(DeliveryService);
   private readonly orderService = inject(OrderService);
   private readonly branchService = inject(AdminBranchService);
@@ -265,10 +281,63 @@ export class FeatureDispatch implements OnInit {
   protected readonly shortId = shortId;
 
   /** The route's start and end as one line, for its card. */
-  protected routeRoad(route: RouteResponse): string | null {
+  protected routeRoad(
+    route: RouteResponse,
+    shorten: (place: string) => string = (p) => p,
+  ): string | null {
     const plan = route.plan;
     if (!plan) return null;
-    return `${plan.start.label || 'Start'} → ${plan.end.label || 'End'}`;
+    return `${shorten(plan.start.label || 'Start')} → ${shorten(plan.end.label || 'End')}`;
+  }
+
+  /** Routes an order can still be added to by hand: planned, van not loaded. */
+  protected readonly plannedRouteChoices = computed<RouteChoice[]>(() =>
+    this.routes()
+      .filter((route) => route.status === 'planned')
+      .map((route) => ({
+        id: route.id,
+        branchId: route.branch_id,
+        label: [
+          route.plan?.number,
+          this.routeRoad(route, firstPart),
+          this.driverNameById().get(route.driver_id),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+  );
+
+  protected readonly unroutedOrderChoices = computed<OrderChoice[]>(() =>
+    this.unassignedOrders().map((order) => ({
+      id: order.id,
+      branchId: order.branch_id,
+      number: order.order_number ?? shortId(order.id),
+      customer: this.orderCustomerName(order),
+      address: order.delivery_address.address_line,
+      cylinders: this.orderCylinders(order),
+      day: formatDate(order.requested_date, 'mediumDate', this.locale),
+    })),
+  );
+
+  /** From a trip: that route is chosen, the admin ticks the orders. */
+  protected openAddOrdersToRoute(route: RouteResponse): void {
+    this.addOrdersRouteId.set(route.id);
+    this.addOrdersOrderId.set(null);
+    this.showRouteDetail.set(false);
+    this.showAddOrders.set(true);
+  }
+
+  /** From an Unrouted card: that order is ticked, the admin chooses the route. */
+  protected openAddOrderToRoute(order: OrderResponse): void {
+    this.addOrdersRouteId.set(null);
+    this.addOrdersOrderId.set(order.id);
+    this.showAddOrders.set(true);
+  }
+
+  protected onOrdersAdded(count: number): void {
+    this.refreshAfterMutation(
+      count === 1 ? '1 order added to the route.' : `${count} orders added to the route.`,
+    );
   }
 
   protected onRouteCopied(route: RouteResponse): void {
