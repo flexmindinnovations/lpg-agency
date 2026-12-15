@@ -75,6 +75,7 @@ import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/s
               <input
                 pInputText
                 type="text"
+                aria-label="Search branches"
                 placeholder="Search branches..."
                 class="w-full"
                 [value]="searchQuery()"

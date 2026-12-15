@@ -438,6 +438,7 @@
           [ngModel]="lookupCode()"
           (ngModelChange)="lookupCode.set($event)"
           (keydown.enter)="performLookup()"
+          aria-label="Barcode or cylinder code"
           placeholder="Scan barcode or type code..."
           class="lookup-input"
           autofocus

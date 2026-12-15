@@ -80,6 +80,7 @@ import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/s
               <input
                 pInputText
                 type="text"
+                aria-label="Search godowns"
                 placeholder="Search godowns..."
                 class="w-full"
                 [value]="searchQuery()"
