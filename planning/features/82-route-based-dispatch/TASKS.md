@@ -6,8 +6,8 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 
 - [x] Owner approves the plan and the open decisions (2026-12-14)
 - [x] Map provider chosen: LocationIQ free plan first (Google optional, self-hosted Photon and OSRM later)
-- [ ] Owner supplies the platform LocationIQ key as backend configuration (never in the repo or the web bundle)
-- [ ] Confirm with a live call that search-as-you-type is included in the free plan; tell the owner if it is not
+- [x] Owner supplies the platform LocationIQ key as backend configuration (never in the repo or the web bundle) (2026-12-15: in the main checkout's `backend/.env`)
+- [x] Confirm with a live call that search-as-you-type is included in the free plan; tell the owner if it is not (2026-12-15: live Autocomplete and Directions calls answered 200 with the shared key)
 
 ## Phase 1: routes that customers map to
 

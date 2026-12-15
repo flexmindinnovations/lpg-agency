@@ -55,6 +55,33 @@ describe('SearchSelect', () => {
     expect(element.querySelector('p-autocomplete')).toBeNull();
   });
 
+  it('keeps the list no wider than the field, so a long address cannot push it off the drawer', () => {
+    let notify: () => void = () => undefined;
+    class FakeResizeObserver {
+      constructor(callback: () => void) {
+        notify = callback;
+      }
+      observe = jest.fn();
+      disconnect = jest.fn();
+    }
+    (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;
+    try {
+      const { fixture } = setup();
+      const field = fixture.nativeElement as HTMLElement;
+      field.getBoundingClientRect = () => ({ width: 260 }) as DOMRect;
+
+      notify();
+
+      expect(
+        (fixture.componentInstance as unknown as { panelStyle: () => unknown }).panelStyle(),
+      ).toEqual({
+        'max-width': '260px',
+      });
+    } finally {
+      delete (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver;
+    }
+  });
+
   it('says on its search box what it can search by', () => {
     const { fixture, select } = setup();
 

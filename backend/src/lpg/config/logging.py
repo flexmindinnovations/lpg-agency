@@ -55,15 +55,23 @@ def _redact_sensitive(_logger: object, _method_name: str, event_dict: EventDict)
 #: Credentials that can ride in a URL query string. Matched as
 #: `name=value` so the value (up to `&`, whitespace or a quote) is replaced.
 _QUERY_SECRET = re.compile(
-    r"(?P<key>[?&](?:access_token|refresh_token|token|ticket|otp|code)=)[^&\s\"']+",
+    r"(?P<key>[?&](?:access_token|refresh_token|token|ticket|otp|code|key|api_key|apikey)=)[^&\s\"']+",
     re.IGNORECASE,
 )
 
-#: Server loggers that print request lines with the raw query string —
+#: Loggers that print request lines with the raw query string —
 #: uvicorn's access log, its WebSocket handshake lines (logged on
-#: `uvicorn.error`: `"WebSocket /api/v1/ws?token=..." [accepted]`), and
-#: gunicorn's own access log.
-_REQUEST_LINE_LOGGERS = ("uvicorn.access", "uvicorn.error", "gunicorn.access", "gunicorn.error")
+#: `uvicorn.error`: `"WebSocket /api/v1/ws?token=..." [accepted]`), gunicorn's
+#: own access log, and the outgoing HTTP client (`httpx` logs every call it
+#: makes at INFO, including a map provider's `?key=...`).
+_REQUEST_LINE_LOGGERS = (
+    "uvicorn.access",
+    "uvicorn.error",
+    "gunicorn.access",
+    "gunicorn.error",
+    "httpx",
+    "httpcore",
+)
 
 
 def redact_query_secrets(text: str) -> str:

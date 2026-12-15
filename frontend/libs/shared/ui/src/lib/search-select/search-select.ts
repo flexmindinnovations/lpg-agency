@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   forwardRef,
   inject,
@@ -54,6 +57,7 @@ const TYPING_PAUSE_MS = 300;
       [loading]="loading()"
       [placeholder]="placeholder()"
       [pt]="searchBox()"
+      [panelStyle]="panelStyle()"
       [disabled]="disabled()"
       [emptyMessage]="message()"
       [emptyFilterMessage]="message()"
@@ -78,7 +82,11 @@ const TYPING_PAUSE_MS = 300;
       :host {
         display: block;
       }
+      /* The list is as wide as the field and a long name wraps, so a place with
+         a long address never pushes it past the drawer or off the screen. */
       .search-select__option {
+        white-space: normal;
+        overflow-wrap: anywhere;
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
@@ -142,9 +150,13 @@ export class SearchSelect<T extends SearchSelectItem> implements ControlValueAcc
     pcFilter: { root: { placeholder: this.searchHint(), 'aria-label': this.searchHint() } },
   }));
 
+  /** The list may not grow wider than the field it opens from. */
+  protected readonly panelStyle = signal<Record<string, string>>({});
+
   private readonly queries = new Subject<string>();
 
   constructor() {
+    this.capPanelAtFieldWidth();
     inject(FilterService).register(SERVER_MATCH, () => true);
     this.queries
       .pipe(
@@ -164,6 +176,23 @@ export class SearchSelect<T extends SearchSelectItem> implements ControlValueAcc
         this.failed.set(failed);
         this.loading.set(false);
       });
+  }
+
+  /**
+   * Set before the list opens: PrimeNG places an overlay by its width, and a
+   * list sized to its longest line is pushed to the screen's left edge.
+   */
+  private capPanelAtFieldWidth(): void {
+    const field = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() =>
+        this.panelStyle.set({ 'max-width': `${field.getBoundingClientRect().width}px` }),
+      );
+      observer.observe(field);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
   }
 
   protected ask(query: string): void {
