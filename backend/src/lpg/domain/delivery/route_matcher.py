@@ -133,10 +133,14 @@ class RouteMatcher:
         now: datetime,
     ) -> RouteMatch | None:
         open_routes = [c for c in candidates if not _past_cutoff(c, now)]
+        # A trip of a master route takes the customers linked to the route and
+        # the orders staff add by hand; it does not also gather orders by the
+        # road or by pincode. Those two rules are for one-off routes.
+        one_off = [c for c in open_routes if not _is_master_trip(c)]
         return (
             self._fixed(order, open_routes)
-            or self._on_path(order, open_routes)
-            or self._by_pincode(order, open_routes)
+            or self._on_path(order, one_off)
+            or self._by_pincode(order, one_off)
         )
 
     @staticmethod
@@ -184,6 +188,10 @@ class RouteMatcher:
             return None
         best = min(listing, key=lambda r: (-r.room, str(r.route_id)))
         return RouteMatch(best.route_id, "pincode")
+
+
+def _is_master_trip(candidate: RouteCandidate) -> bool:
+    return candidate.plan is not None and candidate.plan.master_route_id is not None
 
 
 def _past_cutoff(candidate: RouteCandidate, now: datetime) -> bool:
