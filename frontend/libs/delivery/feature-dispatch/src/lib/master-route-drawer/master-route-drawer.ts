@@ -26,7 +26,6 @@ import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/s
 import {
   CustomerService,
   DeliveryService,
-  errorMessageFor,
   type BranchResponse,
   type CheckMasterRouteCustomersRequest,
   type CustomerResponse,
@@ -35,7 +34,12 @@ import {
   type MasterRouteRequest,
   type MasterRouteResponse,
 } from '@lpg/shared/data-access';
-import { customerSearchFor, memberAddress, memberColumns } from '../master-route-members';
+import {
+  customerSearchFor,
+  masterRouteError,
+  memberAddress,
+  memberColumns,
+} from '../master-route-members';
 import {
   EMPTY_LANDMARK,
   MIN_SEARCH_LENGTH,
@@ -115,6 +119,11 @@ export class MasterRouteDrawer {
 
   protected readonly maxNameLength = MAX_NAME_LENGTH;
   protected readonly attribution = signal('Search by LocationIQ.com');
+
+  /** The name to call this route in a message. */
+  private routeName(): string {
+    return this.master()?.name ?? this.name().trim();
+  }
 
   protected readonly editing = computed(() => this.master() !== null);
   protected readonly title = computed(() =>
@@ -263,7 +272,7 @@ export class MasterRouteDrawer {
       },
       error: (error: unknown) => {
         this.saving.set(false);
-        this.error.set(errorMessageFor(error));
+        this.error.set(masterRouteError(error, this.routeName()));
       },
     });
   }
@@ -313,7 +322,7 @@ export class MasterRouteDrawer {
       },
       error: (error: unknown) => {
         this.membersBusy.set(false);
-        this.error.set(errorMessageFor(error));
+        this.error.set(masterRouteError(error, this.routeName()));
       },
     });
   }
@@ -365,7 +374,7 @@ export class MasterRouteDrawer {
         this.members.set(detail.members);
         this.membersLoaded.set(true);
       },
-      error: (error: unknown) => this.error.set(errorMessageFor(error)),
+      error: (error: unknown) => this.error.set(masterRouteError(error, this.routeName())),
     });
   }
 }

@@ -52,6 +52,10 @@ class SqlAlchemyMasterRouteRepository:
             )
             self._write(model, master)
             self._uow.session.add(model)
+            # Written now, not at commit: the session inserts rows in table
+            # order, not foreign-key order, so a customer link added in the same
+            # transaction would otherwise be inserted before its route exists.
+            await self._uow.session.flush()
         else:
             self._write(model, master)
             model.version = master.version

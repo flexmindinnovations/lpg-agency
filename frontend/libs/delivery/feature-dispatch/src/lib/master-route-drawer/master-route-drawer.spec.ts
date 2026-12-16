@@ -1,8 +1,9 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
   ApiConfiguration,
+  problemDetailsInterceptor,
   type BranchResponse,
   type CustomerResponse,
   type MasterRouteMemberResponse,
@@ -81,7 +82,7 @@ describe('MasterRouteDrawer', () => {
     TestBed.configureTestingModule({
       imports: [MasterRouteDrawer],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([problemDetailsInterceptor])),
         provideHttpClientTesting(),
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
       ],
@@ -143,6 +144,22 @@ describe('MasterRouteDrawer', () => {
         via_points: [],
         address_ids: [],
       });
+    });
+
+    it('names the route, not its id, when the server cannot find it', () => {
+      const { form, http } = open(EXISTING);
+      http.expectOne(`${API}/m1`).flush(
+        {
+          error_code: 'RESOURCE_NOT_FOUND',
+          title: 'Not found',
+          detail: 'No master route visible with id 9cfffeab-f5e2-49f8-9c59-7798ca595a69.',
+          status: 404,
+        },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      expect(form.error()).toContain('"Pune - Lonavala" could not be found');
+      expect(form.error()).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
     });
 
     it('says why a name is refused', () => {

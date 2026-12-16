@@ -1,8 +1,12 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { ApiConfiguration, type CustomerResponse } from '@lpg/shared/data-access';
+import {
+  ApiConfiguration,
+  problemDetailsInterceptor,
+  type CustomerResponse,
+} from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { MasterRouteDetailDrawer } from './master-route-detail-drawer';
 
@@ -71,7 +75,7 @@ describe('MasterRouteDetailDrawer', () => {
     TestBed.configureTestingModule({
       imports: [MasterRouteDetailDrawer],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([problemDetailsInterceptor])),
         provideHttpClientTesting(),
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
         {
@@ -191,6 +195,25 @@ describe('MasterRouteDetailDrawer', () => {
       expect(form.error()).toBeTruthy();
       expect(form.locating()).toBeNull();
     });
+  });
+
+  it('names the route, not its id, when the server cannot find it', () => {
+    const { form, http } = open();
+    form.onCustomerPicked(CUSTOMER);
+
+    form.addCustomer();
+    http.expectOne(`${API}/m1/members`).flush(
+      {
+        error_code: 'RESOURCE_NOT_FOUND',
+        title: 'Not found',
+        detail: 'No master route visible with id 9cfffeab-f5e2-49f8-9c59-7798ca595a69.',
+        status: 404,
+      },
+      { status: 404, statusText: 'Not Found' },
+    );
+
+    expect(form.error()).toContain('"Pune - Lonavala" could not be found');
+    expect(form.error()).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
   });
 
   it('says why an address cannot be added', () => {
