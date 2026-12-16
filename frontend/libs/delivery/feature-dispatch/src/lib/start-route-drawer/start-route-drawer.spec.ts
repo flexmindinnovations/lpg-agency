@@ -67,6 +67,10 @@ interface Form {
   error: () => string | null;
   onMasterChange: (id: string | null) => void;
   planOneOff: () => void;
+  extraChoices: () => { id: string; label: string }[];
+  extraOrders: () => { number: string }[];
+  addExtra: (orderId: string | null) => void;
+  removeExtra: (orderId: string) => void;
   isCollapsed: (addressId: string) => boolean;
   toggle: (addressId: string) => void;
   members: () => unknown[] | null;
@@ -193,6 +197,108 @@ describe('StartRouteDrawer', () => {
       expect(fixture.nativeElement.ownerDocument.body.textContent).toContain(
         '0 of 3 customers on Pune - Lonavala have 0 orders',
       );
+    });
+  });
+
+  describe('orders added by hand', () => {
+    const ASSIGN = 'http://test/api/v1/routes/r1/assign-order';
+
+    function openWithExtras() {
+      const opened = open(
+        [master()],
+        [
+          waiting('1', 'a1', '2026-12-16'), // a customer of the route: joins by itself
+          waiting('4', 'a9', '2026-12-16'),
+          waiting('5', 'a8', '2026-12-18'),
+        ],
+      );
+      opened.http.expectOne(`${API}/m1`).flush({ master_route: master(), members: MEMBERS });
+      opened.fixture.detectChanges();
+      return opened;
+    }
+
+    it('offers only the waiting orders that would not join by themselves', () => {
+      const { form } = openWithExtras();
+
+      expect(form.extraChoices().map((choice) => choice.id)).toEqual(['4', '5']);
+    });
+
+    it('moves an order from the choices to the list, and back when it is removed', () => {
+      const { form } = openWithExtras();
+
+      form.addExtra('4');
+      expect(form.extraOrders().map((o) => o.number)).toEqual(['ORD-4']);
+      expect(form.extraChoices().map((choice) => choice.id)).toEqual(['5']);
+
+      form.removeExtra('4');
+      expect(form.extraOrders()).toEqual([]);
+      expect(form.extraChoices().map((choice) => choice.id)).toEqual(['4', '5']);
+    });
+
+    it('puts the added orders on the trip right after starting it', () => {
+      const { fixture, form, http } = openWithExtras();
+      const started = jest.fn();
+      const missed = jest.fn();
+      fixture.componentInstance.started.subscribe(started);
+      fixture.componentInstance.extraOrdersMissed.subscribe(missed);
+      form.driverId.set('d1');
+      form.vehicleId.set('v1');
+      form.addExtra('4');
+      form.addExtra('5');
+
+      form.save();
+      http.expectOne(`${API}/m1/start`).flush({ id: 'r1' });
+      const first = http.expectOne(ASSIGN);
+      expect(first.request.body).toEqual({ order_id: '4' });
+      expect(started).not.toHaveBeenCalled(); // not before every order is on
+      first.flush({ id: 'r1' });
+      const second = http.expectOne(ASSIGN);
+      expect(second.request.body).toEqual({ order_id: '5' });
+      second.flush({ id: 'r1' });
+
+      expect(started).toHaveBeenCalledTimes(1);
+      expect(missed).not.toHaveBeenCalled();
+      expect(form.visible()).toBe(false);
+    });
+
+    it('keeps the trip and says how many went on when the server refuses one', () => {
+      const { fixture, form, http } = openWithExtras();
+      const started = jest.fn();
+      const missed = jest.fn();
+      fixture.componentInstance.started.subscribe(started);
+      fixture.componentInstance.extraOrdersMissed.subscribe(missed);
+      form.driverId.set('d1');
+      form.vehicleId.set('v1');
+      form.addExtra('4');
+      form.addExtra('5');
+
+      form.save();
+      http.expectOne(`${API}/m1/start`).flush({ id: 'r1' });
+      http.expectOne(ASSIGN).flush({ id: 'r1' });
+      http
+        .expectOne(ASSIGN)
+        .flush(
+          { error_code: 'X', title: 'Refused', detail: 'Already on a trip.', status: 409 },
+          { status: 409, statusText: 'Conflict' },
+        );
+
+      expect(started).toHaveBeenCalledTimes(1);
+      expect(missed).toHaveBeenCalledTimes(1);
+      expect(missed.mock.calls[0][0]).toContain('only 1 of the 2 orders');
+    });
+
+    it('starts with no orders added when none were picked', () => {
+      const { fixture, form, http } = openWithExtras();
+      const started = jest.fn();
+      fixture.componentInstance.started.subscribe(started);
+      form.driverId.set('d1');
+      form.vehicleId.set('v1');
+
+      form.save();
+      http.expectOne(`${API}/m1/start`).flush({ id: 'r1' });
+
+      http.expectNone(ASSIGN);
+      expect(started).toHaveBeenCalledTimes(1);
     });
   });
 

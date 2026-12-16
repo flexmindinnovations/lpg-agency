@@ -945,6 +945,7 @@
   [defaultDate]="filterDate()"
   (started)="onRouteStarted($event)"
   (orderOpened)="openOrderPreview($event)"
+  (extraOrdersMissed)="errorMessage.set($event)"
   (oneOff)="showNewRoute.set(true)"
 />
 <lpg-new-route-drawer

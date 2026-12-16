@@ -10,17 +10,21 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { concatMap, from } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
 import { Drawer } from 'primeng/drawer';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
+import { Tooltip } from 'primeng/tooltip';
 import { DrawerA11yDirective, FormFieldComponent, SectionCardComponent } from '@lpg/shared/ui';
 import type { OrderChoice } from '../add-orders-drawer/add-orders-drawer';
 import {
   DeliveryService,
   errorMessageFor,
+  toAppError,
   type MasterRouteMemberResponse,
   type MasterRouteResponse,
   type RouteResponse,
@@ -69,6 +73,7 @@ function dateOnly(date: Date): string {
     Message,
     Select,
     SectionCardComponent,
+    Tooltip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start-route-drawer.html',
@@ -90,6 +95,8 @@ export class StartRouteDrawer {
   readonly started = output<RouteResponse>();
   /** The admin clicked an order number to see it; the page shows it in the order dialog. */
   readonly orderOpened = output<string>();
+  /** Orders the admin added by hand that the trip could not take; the page says so. */
+  readonly extraOrdersMissed = output<string>();
   /** The admin chose a road typed by hand instead of a saved route. */
   readonly oneOff = output<void>();
 
@@ -100,6 +107,8 @@ export class StartRouteDrawer {
   /** The chosen route's customers; null until they have loaded. */
   protected readonly members = signal<MasterRouteMemberResponse[] | null>(null);
   protected readonly membersError = signal<string | null>(null);
+  /** Orders added by hand, in the order they were picked. */
+  private readonly extraIds = signal<string[]>([]);
   /** Customers whose orders are folded away; everyone starts open. */
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   protected readonly saving = signal(false);
@@ -128,6 +137,23 @@ export class StartRouteDrawer {
       }))
       .filter((row) => row.orders.length > 0);
   });
+  /** Waiting orders that will not join by themselves and have not been picked yet. */
+  protected readonly extraChoices = computed(() => {
+    const listed = new Set(
+      this.customersWithOrders().flatMap((row) => row.orders.map((o) => o.id)),
+    );
+    const picked = new Set(this.extraIds());
+    return this.orders()
+      .filter((o) => !listed.has(o.id) && !picked.has(o.id))
+      .map((o) => ({
+        id: o.id,
+        label: [o.number, o.customer, o.cylinders, o.day].filter(Boolean).join(' · '),
+      }));
+  });
+  protected readonly extraOrders = computed(() => {
+    const byId = new Map(this.orders().map((o) => [o.id, o]));
+    return this.extraIds().flatMap((id) => byId.get(id) ?? []);
+  });
   protected readonly orderCount = computed(() =>
     this.customersWithOrders().reduce((sum, row) => sum + row.orders.length, 0),
   );
@@ -145,6 +171,15 @@ export class StartRouteDrawer {
       if (!this.visible()) return;
       this.reset();
     });
+  }
+
+  protected addExtra(orderId: string | null): void {
+    if (orderId === null || this.extraIds().includes(orderId)) return;
+    this.extraIds.set([...this.extraIds(), orderId]);
+  }
+
+  protected removeExtra(orderId: string): void {
+    this.extraIds.set(this.extraIds().filter((id) => id !== orderId));
   }
 
   protected isCollapsed(addressId: string): boolean {
@@ -194,11 +229,7 @@ export class StartRouteDrawer {
     this.saving.set(true);
     this.error.set(null);
     this.delivery.startMasterRoute(master.id, request).subscribe({
-      next: (route) => {
-        this.saving.set(false);
-        this.visible.set(false);
-        this.started.emit(route);
-      },
+      next: (route) => this.addExtraOrders(route),
       error: (error: unknown) => {
         this.saving.set(false);
         this.error.set(errorMessageFor(error));
@@ -206,9 +237,44 @@ export class StartRouteDrawer {
     });
   }
 
+  /**
+   * The trip exists now; put the orders picked by hand on it, one at a time
+   * (each is its own transaction on the server, as in the Add orders drawer).
+   * The first one the server refuses stops the rest, and the trip stays.
+   */
+  private addExtraOrders(route: RouteResponse): void {
+    const ids = this.extraIds();
+    const finish = (missed: string | null): void => {
+      this.saving.set(false);
+      this.visible.set(false);
+      this.started.emit(route);
+      if (missed !== null) this.extraOrdersMissed.emit(missed);
+    };
+    if (ids.length === 0) {
+      finish(null);
+      return;
+    }
+    let done = 0;
+    from(ids)
+      .pipe(concatMap((orderId) => this.delivery.assignOrderToRoute(route.id, orderId)))
+      .subscribe({
+        next: () => (done += 1),
+        complete: () => finish(null),
+        error: (error: unknown) => {
+          const reason = errorMessageFor(
+            error instanceof HttpErrorResponse ? toAppError(error) : error,
+          );
+          finish(
+            `The trip is started, but only ${done} of the ${ids.length} orders you added went on it: ${reason}`,
+          );
+        },
+      });
+  }
+
   private reset(): void {
     const masters = this.masters();
     this.onMasterChange(masters.length === 1 ? (masters[0]?.id ?? null) : null);
+    this.extraIds.set([]);
     this.driverId.set(null);
     this.vehicleId.set(null);
     this.day.set(this.defaultDate() ?? new Date());
