@@ -924,7 +924,8 @@
             </div>
             @if (orderById().get(stop.order_id); as order) {
             <span class="stop-card__failure">
-              {{ order.delivery_address.address_line }} · {{ orderCylinders(order) }}
+              @if (order.customer?.full_name; as customer) {<strong>{{ customer }}</strong> · } {{
+              order.delivery_address.address_line }} · {{ orderCylinders(order) }}
             </span>
             } @if (stop.failure_reason) {
             <span class="stop-card__failure">{{ stop.failure_reason }}</span>
