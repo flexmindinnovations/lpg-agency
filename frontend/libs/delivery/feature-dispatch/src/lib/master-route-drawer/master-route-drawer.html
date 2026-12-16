@@ -7,7 +7,7 @@
 >
   <ng-template #content>
     <form (ngSubmit)="save()" class="dialog-form">
-      <div class="dialog-form__fields">
+      <div class="dialog-form__fields" #fields>
         @if (error(); as msg) {
         <p-message severity="error">{{ msg }}</p-message>
         } @if (searchNote(); as note) {
@@ -86,7 +86,6 @@
               />
             </lpg-form-field>
           </div>
-          <p class="route-credit">{{ attribution() }}</p>
           } @else {
           <p class="route-credit">
             Type a landmark for each end, for example Kondhwa in Pune. The map position is optional;
