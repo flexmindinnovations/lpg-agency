@@ -87,16 +87,46 @@
           <ul class="start-orders" aria-label="Customers and their orders">
             @for (row of customersWithOrders(); track row.addressId) {
             <li class="start-orders__row">
-              <span class="start-orders__customer">{{ row.customer }}</span>
-              <span class="start-orders__address">{{ row.address }}</span>
-              <ul class="start-orders__list">
+              <button
+                type="button"
+                class="start-orders__toggle"
+                [attr.aria-expanded]="!isCollapsed(row.addressId)"
+                [attr.aria-controls]="'start_orders_' + row.addressId"
+                (click)="toggle(row.addressId)"
+              >
+                <i
+                  class="pi"
+                  [class.pi-chevron-down]="!isCollapsed(row.addressId)"
+                  [class.pi-chevron-right]="isCollapsed(row.addressId)"
+                  aria-hidden="true"
+                ></i>
+                <span class="start-orders__who">
+                  <span class="start-orders__customer">{{ row.customer }}</span>
+                  <span class="start-orders__address">{{ row.address }}</span>
+                </span>
+                <span class="start-orders__count"
+                  >{{ row.orders.length }} {{ row.orders.length === 1 ? 'order' : 'orders' }}</span
+                >
+              </button>
+              @if (!isCollapsed(row.addressId)) {
+              <ul class="start-orders__list" [id]="'start_orders_' + row.addressId">
                 @for (order of row.orders; track order.id) {
                 <li>
-                  <strong>{{ order.number }}</strong>@if (order.cylinders) { · {{ order.cylinders
-                  }}}
+                  <button
+                    type="button"
+                    class="start-orders__order"
+                    [attr.aria-label]="'Show order ' + order.number"
+                    (click)="orderOpened.emit(order.id)"
+                  >
+                    {{ order.number }}
+                  </button>
+                  @if (order.cylinders) {
+                  <span class="start-orders__cylinders">{{ order.cylinders }}</span>
+                  }
                 </li>
                 }
               </ul>
+              }
             </li>
             }
           </ul>

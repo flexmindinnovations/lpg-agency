@@ -52,6 +52,7 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Delete a master route no trip was ever started from (ADR-084 amendment 2026-12-17)
 - [x] One "Start a trip" button on Dispatch (was Start a route, New route and New trip); a one-off road is a choice inside it
 - [x] Start a trip lists the chosen route's customers that have an order for the day, with those orders (the ones that join the trip when it starts)
+- [x] Start a trip: each customer folds away; an order number opens the shared order quick-view dialog (also used by the invoice drawer)
 - [ ] One-off road drawer still asks for "Who can join" (distance, pincodes); decide whether trips on a one-off road should drop that, as master routes did in #247
 - [ ] Show "Master route" on trip details, and filter Dispatch by master route
 - [ ] Customer page: show and change which master route a customer's address rides

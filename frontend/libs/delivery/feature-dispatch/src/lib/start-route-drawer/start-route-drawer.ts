@@ -88,6 +88,8 @@ export class StartRouteDrawer {
   readonly defaultDate = input<Date | null>(null);
 
   readonly started = output<RouteResponse>();
+  /** The admin clicked an order number to see it; the page shows it in the order dialog. */
+  readonly orderOpened = output<string>();
   /** The admin chose a road typed by hand instead of a saved route. */
   readonly oneOff = output<void>();
 
@@ -98,6 +100,8 @@ export class StartRouteDrawer {
   /** The chosen route's customers; null until they have loaded. */
   protected readonly members = signal<MasterRouteMemberResponse[] | null>(null);
   protected readonly membersError = signal<string | null>(null);
+  /** Customers whose orders are folded away; everyone starts open. */
+  private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -143,6 +147,16 @@ export class StartRouteDrawer {
     });
   }
 
+  protected isCollapsed(addressId: string): boolean {
+    return this.collapsed().has(addressId);
+  }
+
+  protected toggle(addressId: string): void {
+    const next = new Set(this.collapsed());
+    if (!next.delete(addressId)) next.add(addressId);
+    this.collapsed.set(next);
+  }
+
   protected planOneOff(): void {
     this.visible.set(false);
     this.oneOff.emit();
@@ -156,6 +170,7 @@ export class StartRouteDrawer {
   private loadMembers(masterId: string | null): void {
     this.members.set(null);
     this.membersError.set(null);
+    this.collapsed.set(new Set());
     if (masterId === null) return;
     this.delivery.getMasterRoute(masterId).subscribe({
       // A reply for a route the admin has since left is not this form's.
