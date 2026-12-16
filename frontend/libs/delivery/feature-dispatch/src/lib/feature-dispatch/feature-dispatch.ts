@@ -49,6 +49,7 @@ import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fi
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
 import { firstPart } from '../place-search';
+import { crewForOrder } from './trip-crew';
 import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
@@ -634,6 +635,8 @@ export class FeatureDispatch implements OnInit {
   protected readonly tripBranchId = signal<string | null>(null);
   protected readonly tripDriverId = signal<string | null>(null);
   protected readonly tripVehicleId = signal<string | null>(null);
+  /** Says where a pre-filled driver and van came from; null when nothing was filled in. */
+  protected readonly tripCrewNote = signal<string | null>(null);
   protected readonly tripDate = signal<Date>(new Date());
   protected readonly tripWarehouseId = signal<string | null>(null);
   protected readonly tripOrderIds = signal<ReadonlySet<string>>(new Set());
@@ -762,8 +765,31 @@ export class FeatureDispatch implements OnInit {
     this.tripSpares.set({});
     this.tripError.set(null);
     this.vanStock.set(new Map());
+    this.tripCrewNote.set(null);
+    if (preselectOrder) this.fillCrewFor(preselectOrder);
     this.onTripWarehouseChange(this.defaultTripWarehouseId());
     this.showTripSheet.set(true);
+  }
+
+  /** Driver and van of the master route that serves the order, when one is free. */
+  private fillCrewFor(order: OrderResponse): void {
+    const busy = this.busyOnTrip();
+    const crew = crewForOrder(
+      order,
+      this.masterRoutes(),
+      ({ driverId, vehicleId }) =>
+        !busy.drivers.has(driverId) &&
+        !busy.vehicles.has(vehicleId) &&
+        this.drivers().some((d) => d.id === driverId) &&
+        this.vehicles().some((v) => v.id === vehicleId),
+    );
+    if (!crew) return;
+    this.tripDriverId.set(crew.driverId);
+    this.tripVehicleId.set(crew.vehicleId);
+    this.loadVanStock(crew.vehicleId);
+    this.tripCrewNote.set(
+      `Driver and van are the usual crew of ${crew.routeName}. Change them if needed.`,
+    );
   }
 
   protected openTripSheetFor(route: RouteResponse): void {

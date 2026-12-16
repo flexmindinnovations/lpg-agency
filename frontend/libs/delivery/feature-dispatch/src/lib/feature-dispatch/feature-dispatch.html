@@ -403,6 +403,8 @@
               [fluid]="true"
               [appendTo]="'body'"
             />
+            } @if (tripCrewNote(); as note) {
+            <p class="empty-hint trip-grid__note">{{ note }}</p>
             }
           </div>
           }
