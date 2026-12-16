@@ -11,6 +11,7 @@ import {
   untracked,
   viewChild,
   afterNextRender,
+  DestroyRef,
   Injector,
   type ElementRef,
 } from '@angular/core';
@@ -59,6 +60,8 @@ import {
 } from '../place-search';
 
 const MAX_NAME_LENGTH = 120;
+/** How long the table takes to draw its rows after the customers change. */
+const SCROLL_AFTER_GRID_MS = 350;
 
 /**
  * Keep a master route: a name, the road an agency drives again and again, and
@@ -92,6 +95,7 @@ export class MasterRouteDrawer {
   private readonly delivery = inject(DeliveryService);
   private readonly customers = inject(CustomerService);
   private readonly injector = inject(Injector);
+  private pendingScroll: ReturnType<typeof setTimeout> | undefined;
   /** The scrolling part of the form, so a customer just added can be brought into view. */
   private readonly fields = viewChild<ElementRef<HTMLElement>>('fields');
 
@@ -205,6 +209,7 @@ export class MasterRouteDrawer {
   ];
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.pendingScroll));
     // Every time the drawer opens it starts clean, or from the master route being changed.
     effect(() => {
       if (!this.visible()) return;
@@ -282,21 +287,25 @@ export class MasterRouteDrawer {
     });
   }
 
-  /** After a customer is added, scroll down so the list shows them without a manual scroll. */
+  /**
+   * After a customer is added, scroll down so the list shows them without a
+   * manual scroll. The table draws its rows a moment after the form updates and
+   * the form grows with them, so the scroll is repeated once they are drawn.
+   */
   private showNewestMembers(): void {
-    afterNextRender(
-      () => {
-        const fields = this.fields()?.nativeElement;
-        if (!fields) return;
-        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        if (typeof fields.scrollTo === 'function') {
-          fields.scrollTo({ top: fields.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
-        } else {
-          fields.scrollTop = fields.scrollHeight;
-        }
-      },
-      { injector: this.injector },
-    );
+    afterNextRender(() => this.scrollToEnd(true), { injector: this.injector });
+    this.pendingScroll = setTimeout(() => this.scrollToEnd(false), SCROLL_AFTER_GRID_MS);
+  }
+
+  private scrollToEnd(smooth: boolean): void {
+    const fields = this.fields()?.nativeElement;
+    if (!fields) return;
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (typeof fields.scrollTo === 'function') {
+      fields.scrollTo({ top: fields.scrollHeight, behavior: smooth && !calm ? 'smooth' : 'auto' });
+    } else {
+      fields.scrollTop = fields.scrollHeight;
+    }
   }
 
   private removeMember(member: MasterRouteMemberResponse): void {

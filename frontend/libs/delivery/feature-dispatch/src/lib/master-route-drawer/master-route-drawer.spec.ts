@@ -312,6 +312,28 @@ describe('MasterRouteDrawer', () => {
       expect(fields.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
     });
 
+    it('scrolls again once the table has drawn its rows and the form has grown', () => {
+      jest.useFakeTimers();
+      try {
+        const { fixture, form, http } = open();
+        fill(form);
+        fixture.detectChanges();
+        const fields = (
+          fixture.componentInstance as unknown as { fields: () => { nativeElement: HTMLElement } }
+        ).fields().nativeElement;
+        fields.scrollTo = jest.fn();
+
+        pickAsha(form, http, [member('a1', 'inside', 0.4)]);
+        fixture.detectChanges();
+        (fields.scrollTo as jest.Mock).mockClear();
+        jest.advanceTimersByTime(400);
+
+        expect(fields.scrollTo).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('can ask before the road is chosen, and then nothing is checked', () => {
       const { form, http } = open();
 
