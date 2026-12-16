@@ -395,7 +395,7 @@ async def create_master_route(
     if request.branch_id is None:
         msg = "Choose the branch this master route belongs to."
         raise ValidationError(msg, errors={"branch_id": [msg]})
-    master = await CreateMasterRouteUseCase(
+    summary = await CreateMasterRouteUseCase(
         masters, drivers, vehicles, uow, path_port=paths
     ).execute(
         CreateMasterRouteCommand(
@@ -406,8 +406,7 @@ async def create_master_route(
             address_ids=None if request.address_ids is None else tuple(request.address_ids),
         )
     )
-    detail = await GetMasterRouteUseCase(masters).execute(master.id)
-    return _master_response(detail.summary)
+    return _master_response(summary)
 
 
 @router.get(
@@ -444,7 +443,7 @@ async def update_master_route(
     uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     paths: Annotated[RoutePathPort, Depends(get_route_path)],
 ) -> MasterRouteResponse:
-    master = await UpdateMasterRouteUseCase(
+    summary = await UpdateMasterRouteUseCase(
         masters, drivers, vehicles, uow, path_port=paths
     ).execute(
         UpdateMasterRouteCommand(
@@ -454,8 +453,7 @@ async def update_master_route(
             changed_by=_actor(principal),
         )
     )
-    detail = await GetMasterRouteUseCase(masters).execute(master.id)
-    return _master_response(detail.summary)
+    return _master_response(summary)
 
 
 @router.put(
@@ -470,11 +468,10 @@ async def set_master_route_active(
     masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
     uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ) -> MasterRouteResponse:
-    await SetMasterRouteActiveUseCase(masters, uow).execute(
+    summary = await SetMasterRouteActiveUseCase(masters, uow).execute(
         master_route_id, active=request.is_active
     )
-    detail = await GetMasterRouteUseCase(masters).execute(master_route_id)
-    return _master_response(detail.summary)
+    return _master_response(summary)
 
 
 @router.post(

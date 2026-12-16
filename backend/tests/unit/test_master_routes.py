@@ -261,9 +261,11 @@ class TestCreateAndUpdate:
         masters, uow = FakeMasters(), FakeUnitOfWork()
         line = [START, GeoPoint(18.6, 73.7), END]
 
-        master = await _create_use_case(masters, paths=FakePaths(line), uow=uow).execute(
-            CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
-        )
+        master = (
+            await _create_use_case(masters, paths=FakePaths(line), uow=uow).execute(
+                CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
+            )
+        ).master
 
         assert masters.masters[master.id] is master
         assert master.path == tuple(line)
@@ -272,9 +274,11 @@ class TestCreateAndUpdate:
 
     async def test_it_is_saved_on_the_straight_line_when_no_road_could_be_drawn(self) -> None:
         masters = FakeMasters()
-        master = await _create_use_case(masters, paths=FakePaths(None)).execute(
-            CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
-        )
+        master = (
+            await _create_use_case(masters, paths=FakePaths(None)).execute(
+                CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
+            )
+        ).master
         assert master.path == ()
 
     async def test_two_master_routes_cannot_share_a_name_even_in_other_case(self) -> None:
@@ -306,9 +310,11 @@ class TestCreateAndUpdate:
 
     async def test_an_edit_keeps_the_road_when_only_the_rules_change(self) -> None:
         masters, paths = FakeMasters(), FakePaths([START, END])
-        master = await _create_use_case(masters, paths=paths).execute(
-            CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
-        )
+        master = (
+            await _create_use_case(masters, paths=paths).execute(
+                CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
+            )
+        ).master
         crew = FakeCrew()
         update = UpdateMasterRouteUseCase(
             cast("Any", masters),
@@ -332,9 +338,11 @@ class TestCreateAndUpdate:
 
     async def test_editing_does_not_clash_with_its_own_name(self) -> None:
         masters = FakeMasters()
-        master = await _create_use_case(masters).execute(
-            CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
-        )
+        master = (
+            await _create_use_case(masters).execute(
+                CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
+            )
+        ).master
         crew = FakeCrew()
         await UpdateMasterRouteUseCase(
             cast("Any", masters),
@@ -359,8 +367,8 @@ class TestCreateAndUpdate:
         await masters.save(master)
         use_case = SetMasterRouteActiveUseCase(cast("Any", masters), cast("Any", uow))
 
-        assert (await use_case.execute(master.id, active=False)).is_active is False
-        assert (await use_case.execute(master.id, active=True)).is_active is True
+        assert (await use_case.execute(master.id, active=False)).master.is_active is False
+        assert (await use_case.execute(master.id, active=True)).master.is_active is True
 
 
 def _update_command(master_route_id: uuid.UUID, **changes: Any) -> Any:
@@ -382,20 +390,98 @@ def _update_use_case(masters: FakeMasters, uow: FakeUnitOfWork | None = None) ->
     )
 
 
+class _NoReadsAfterCommit(FakeMasters):
+    """After the commit the tenant is no longer set on the connection and
+    row-level security hides every row, so nothing may be read from then on."""
+
+    def __init__(self, uow: FakeUnitOfWork) -> None:
+        super().__init__()
+        self._uow = uow
+
+    def _check(self) -> None:
+        assert self._uow.commits == 0, "read after the commit: row-level security would hide it"
+
+    async def get_by_id(self, master_route_id: uuid.UUID) -> MasterRoute | None:
+        self._check()
+        return await super().get_by_id(master_route_id)
+
+    async def list_members(self, master_route_id: uuid.UUID) -> list[MasterRouteMember]:
+        self._check()
+        return await super().list_members(master_route_id)
+
+    async def trip_counts_on(self, master_route_ids: Any, day: date) -> dict[uuid.UUID, int]:
+        self._check()
+        return await super().trip_counts_on(master_route_ids, day)
+
+
+def _create(**kwargs: Any) -> CreateMasterRouteCommand:
+    return CreateMasterRouteCommand(
+        tenant_id=TENANT, branch_id=BRANCH, details=_details(), **kwargs
+    )
+
+
+class TestTheAnswerIsReadBeforeTheCommit:
+    async def test_create_answers_with_its_customer_count(self) -> None:
+        uow = FakeUnitOfWork()
+        masters = _NoReadsAfterCommit(uow)
+        a = masters.add_address(_member())
+
+        summary = await _create_use_case(masters, uow=uow).execute(
+            CreateMasterRouteCommand(
+                tenant_id=TENANT, branch_id=BRANCH, details=_details(), address_ids=(a.address_id,)
+            )
+        )
+
+        assert summary.member_count == 1
+        assert uow.commits == 1
+
+    async def test_update_answers_with_its_customer_count(self) -> None:
+        uow = FakeUnitOfWork()
+        masters = _NoReadsAfterCommit(uow)
+        a = masters.add_address(_member())
+        master = (
+            await _create_use_case(masters).execute(_create(address_ids=(a.address_id,)))
+        ).master
+        uow.commits = 0
+
+        summary = await _update_use_case(masters, uow=uow).execute(
+            UpdateMasterRouteCommand(
+                master_route_id=master.id, details=_details(name="Renamed"), address_ids=()
+            )
+        )
+
+        assert summary.master.name == "Renamed"
+        assert summary.member_count == 0
+
+    async def test_switching_off_answers_without_reading_again(self) -> None:
+        uow = FakeUnitOfWork()
+        masters = _NoReadsAfterCommit(uow)
+        master = (await _create_use_case(masters).execute(_create())).master
+        uow.commits = 0
+
+        summary = await SetMasterRouteActiveUseCase(cast("Any", masters), cast("Any", uow)).execute(
+            master.id, active=False
+        )
+
+        assert summary.master.is_active is False
+
+
 class TestSavingCustomersWithTheRoute:
     async def test_a_new_master_route_takes_its_customers_in_one_save(self) -> None:
         masters, uow = FakeMasters(), FakeUnitOfWork()
         a = masters.add_address(_member())
         b = masters.add_address(_member())
 
-        master = await _create_use_case(masters, uow=uow).execute(
-            CreateMasterRouteCommand(
-                tenant_id=TENANT,
-                branch_id=BRANCH,
-                details=_details(),
-                address_ids=(a.address_id, b.address_id),
+        master = (
+            await _create_use_case(masters, uow=uow).execute(
+                CreateMasterRouteCommand(
+                    tenant_id=TENANT,
+                    branch_id=BRANCH,
+                    details=_details(),
+                    address_ids=(a.address_id, b.address_id),
+                )
             )
-        )
+        ).master
 
         assert masters.members == {a.address_id: master.id, b.address_id: master.id}
         assert uow.commits == 1
@@ -519,11 +605,13 @@ class TestLandmarks:
         masters = FakeMasters()
         paths = FakePaths([START, END])
 
-        master = await _create_use_case(masters, paths=paths).execute(
-            CreateMasterRouteCommand(
-                tenant_id=TENANT, branch_id=BRANCH, details=_details(start=self.LANDMARK)
+        master = (
+            await _create_use_case(masters, paths=paths).execute(
+                CreateMasterRouteCommand(
+                    tenant_id=TENANT, branch_id=BRANCH, details=_details(start=self.LANDMARK)
+                )
             )
-        )
+        ).master
 
         assert master.start == self.LANDMARK
         assert master.path == ()
