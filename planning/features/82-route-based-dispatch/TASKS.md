@@ -50,6 +50,8 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Start and End as a landmark (place + city, standard label, optional pasted position) when place search is down; "Find on map" in the details; migration `e5b9c3d7f104`
 - [ ] Run `test_master_route_persistence.py` and migration `e5b9c3d7f104` against a database (CI does the tests; nobody has applied the migration)
 - [x] Delete a master route no trip was ever started from (ADR-084 amendment 2026-12-17)
+- [x] One "Start a trip" button on Dispatch (was Start a route, New route and New trip); a one-off road is a choice inside it
+- [ ] One-off road drawer still asks for "Who can join" (distance, pincodes); decide whether trips on a one-off road should drop that, as master routes did in #247
 - [ ] Show "Master route" on trip details, and filter Dispatch by master route
 - [ ] Customer page: show and change which master route a customer's address rides
 - [ ] Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`

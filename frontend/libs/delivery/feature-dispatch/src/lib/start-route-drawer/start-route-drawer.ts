@@ -39,7 +39,8 @@ function dateOnly(date: Date): string {
 }
 
 /**
- * The admin's daily step: start a master route for a day. The trip copies the
+ * The one place to start a trip: a saved master route for a day, or (through
+ * `oneOff`) a road typed by hand. The admin's daily step: start a master route for a day. The trip copies the
  * master route's road; the day's driver and van are chosen here. Orders close
  * at the agency's usual time.
  */
@@ -74,6 +75,8 @@ export class StartRouteDrawer {
   readonly defaultDate = input<Date | null>(null);
 
   readonly started = output<RouteResponse>();
+  /** The admin chose a road typed by hand instead of a saved route. */
+  readonly oneOff = output<void>();
 
   protected readonly masterId = signal<string | null>(null);
   protected readonly day = signal<Date>(new Date());
@@ -105,6 +108,11 @@ export class StartRouteDrawer {
       if (!this.visible()) return;
       this.reset();
     });
+  }
+
+  protected planOneOff(): void {
+    this.visible.set(false);
+    this.oneOff.emit();
   }
 
   protected onMasterChange(masterId: string | null): void {
