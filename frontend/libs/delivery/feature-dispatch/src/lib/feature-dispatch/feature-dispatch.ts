@@ -4,7 +4,9 @@ import {
   HeaderTitlePortalDirective,
   PageActionsDirective,
   PageHeaderComponent,
+  PreviewDialog,
   StatusChipCell,
+  orderPreviewData,
   shortId,
   SectionCardComponent,
 } from '@lpg/shared/ui';
@@ -170,6 +172,7 @@ type TripAction = 'cancel' | 'optimize' | 'reconcile';
   selector: 'lpg-feature-dispatch',
   standalone: true,
   imports: [
+    PreviewDialog,
     SectionCardComponent,
     PageActionsDirective,
     HeaderTitlePortalDirective,
@@ -554,6 +557,19 @@ export class FeatureDispatch implements OnInit {
     return this.cylinderTypeNameById().get(cylinderTypeId) ?? shortId(cylinderTypeId);
   }
 
+  /** A quick view of an order in the shared dialog, without leaving the board or the drawer. */
+  protected openOrderPreview(orderId: string): void {
+    const dialog = this.orderPreviewDialog();
+    dialog.open();
+    this.orderService.getOrder(orderId).subscribe({
+      next: (order) => dialog.showData(orderPreviewData(order, (id) => this.cylinderTypeName(id))),
+      error: (err) => {
+        dialog.close();
+        this.errorMessage.set(errorMessageFor(err));
+      },
+    });
+  }
+
   /** "2 × 14.2 kg, 1 × 19 kg" — what a cash memo carries, at a glance. */
   protected orderCylinders(order: OrderResponse): string {
     return order.lines
@@ -611,6 +627,7 @@ export class FeatureDispatch implements OnInit {
   // ---------------------------------------------------------------------------
 
   protected readonly showTripSheet = signal(false);
+  protected readonly orderPreviewDialog = viewChild.required<PreviewDialog>('orderPreviewDialog');
   protected readonly newTripTrigger = viewChild<ElementRef<HTMLButtonElement>>('newTripTriggerEl');
   /** The trip being loaded; null while it's a new one not yet created. */
   protected readonly tripRoute = signal<RouteResponse | null>(null);

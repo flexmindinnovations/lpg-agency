@@ -67,6 +67,8 @@ interface Form {
   error: () => string | null;
   onMasterChange: (id: string | null) => void;
   planOneOff: () => void;
+  isCollapsed: (addressId: string) => boolean;
+  toggle: (addressId: string) => void;
   members: () => unknown[] | null;
   customersWithOrders: () => { customer: string; orders: { number: string }[] }[];
   orderCount: () => number;
@@ -145,6 +147,44 @@ describe('StartRouteDrawer', () => {
       form.day.set(new Date(2026, 11, 17));
 
       expect(form.customersWithOrders().map((row) => row.customer)).toEqual(['Rao Stores']);
+    });
+
+    it('folds a customer away and opens it again', () => {
+      const { form } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
+      expect(form.isCollapsed('a1')).toBe(false);
+
+      form.toggle('a1');
+      expect(form.isCollapsed('a1')).toBe(true);
+      expect(form.isCollapsed('a2')).toBe(false);
+
+      form.toggle('a1');
+      expect(form.isCollapsed('a1')).toBe(false);
+    });
+
+    it('shows each order number as a button that asks the page to open that order', () => {
+      const { fixture } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
+      const opened = jest.fn();
+      fixture.componentInstance.orderOpened.subscribe(opened);
+
+      const button = fixture.nativeElement.ownerDocument.body.querySelector(
+        '.start-orders__order',
+      ) as HTMLButtonElement;
+      button.click();
+
+      expect(button.textContent?.trim()).toBe('ORD-1');
+      expect(opened).toHaveBeenCalledWith('1');
+    });
+
+    it('hides the orders of a folded customer and says so to a screen reader', () => {
+      const { fixture, form } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
+      form.toggle('a1');
+      fixture.detectChanges();
+      const body = fixture.nativeElement.ownerDocument.body as HTMLElement;
+
+      expect(body.querySelector('.start-orders__order')).toBeNull();
+      expect(body.querySelector('.start-orders__toggle')?.getAttribute('aria-expanded')).toBe(
+        'false',
+      );
     });
 
     it('says when nobody has an order yet', () => {

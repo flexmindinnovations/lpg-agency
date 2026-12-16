@@ -548,6 +548,8 @@
   </ng-template>
 </p-drawer>
 
+<lpg-preview-dialog #orderPreviewDialog header="Order" />
+
 <!-- Trip Detail Drawer -->
 <p-drawer
   [(visible)]="showRouteDetail"
@@ -942,6 +944,7 @@
   [orders]="unroutedOrderChoices()"
   [defaultDate]="filterDate()"
   (started)="onRouteStarted($event)"
+  (orderOpened)="openOrderPreview($event)"
   (oneOff)="showNewRoute.set(true)"
 />
 <lpg-new-route-drawer

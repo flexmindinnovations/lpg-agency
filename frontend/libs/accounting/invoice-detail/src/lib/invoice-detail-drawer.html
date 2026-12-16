@@ -353,74 +353,7 @@
 
 <lpg-preview-dialog #customerPreviewDialog header="Customer" />
 
-<p-dialog
-  [visible]="showOrderPreview()"
-  (visibleChange)="!$event && showOrderPreview.set(false)"
-  header="Order"
-  [modal]="true"
-  [dismissableMask]="true"
-  [style]="{ width: '32rem' }"
->
-  @if (orderPreviewLoading()) {
-  <p class="preview-loading">Loading…</p>
-  } @else if (orderPreview(); as o) {
-  <div class="preview-content">
-    <div class="preview-header">
-      <h3>{{ o.order_number ?? o.id }}</h3>
-      <p-tag [value]="toSentenceCase(o.status)" [severity]="orderStatusSeverity(o.status)" />
-    </div>
-    <div class="preview-grid">
-      <div class="info-item">
-        <span class="info-label">Requested Date</span>
-        <span class="info-value">{{ o.requested_date | lpgDate }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">Booking Source</span>
-        <span class="info-value">{{ bookingSourceLabel(o.booking_source) }}</span>
-      </div>
-      <div class="info-item">
-        <span class="info-label">Payment Method</span>
-        <span class="info-value"
-          >{{ o.payment_method_preference ? toSentenceCase(o.payment_method_preference) : '—'
-          }}</span
-        >
-      </div>
-      <div class="info-item">
-        <span class="info-label">Total Amount</span>
-        <span class="info-value"
-          >{{ o.total_amount ? (o.total_amount | currency:'INR') : '—' }}</span
-        >
-      </div>
-      <div class="info-item info-item--wide">
-        <span class="info-label">Delivery Address</span>
-        <span class="info-value">{{ o.delivery_address.address_line }}</span>
-      </div>
-    </div>
-
-    <lpg-section-card heading="Line Items">
-      <div class="line-list">
-        @for (line of o.lines; track line.id) {
-        <div class="line-item">
-          <div class="line-info">
-            <span class="line-name"
-              >{{ cylinderTypeNameById().get(line.cylinder_type_id) ?? 'Cylinder Type ' +
-              line.cylinder_type_id }}</span
-            >
-            <span class="line-qty"
-              >Ordered {{ line.quantity_ordered }} &middot; Delivered {{ line.quantity_delivered
-              }}</span
-            >
-          </div>
-          <span class="line-total"
-            >{{ line.unit_price ? (line.unit_price | currency:'INR') : '—' }}</span
-          >
-        </div>
-        }
-      </div>
-    </lpg-section-card>
-  </div>
-  }
-</p-dialog>
+<lpg-preview-dialog #orderPreviewDialog header="Order" />
 
 <p-drawer
   [visible]="paymentDrawerVisible()"
