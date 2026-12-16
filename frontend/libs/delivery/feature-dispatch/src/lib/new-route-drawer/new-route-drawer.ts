@@ -9,10 +9,8 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { Observable, catchError, map, of, tap } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
 import { Drawer } from 'primeng/drawer';
@@ -29,22 +27,19 @@ import {
 import {
   DeliveryService,
   errorMessageFor,
-  isAppError,
-  toAppError,
   type BranchResponse,
   type CreateRouteRequest,
-  type GeoPointSchema,
   type RouteResponse,
 } from '@lpg/shared/data-access';
-
-/** A place picked from the search, or typed by hand. */
-export interface PlaceChoice {
-  readonly id: string;
-  readonly label: string;
-  readonly latitude: number;
-  readonly longitude: number;
-  readonly pincode: string | null;
-}
+import {
+  EMPTY_TYPED_PLACE,
+  geoPointOf,
+  MIN_SEARCH_LENGTH,
+  placeSearchFor,
+  typedPoint,
+  type PlaceChoice,
+  type TypedPlace,
+} from '../place-search';
 
 /** A driver or van the office can pick; `disabled` when already on a trip. */
 export interface CrewOption {
@@ -53,22 +48,11 @@ export interface CrewOption {
   readonly disabled: boolean;
 }
 
-/** What the search box needs before it asks the server. */
-export const MIN_SEARCH_LENGTH = 3;
 /** India time, where every agency's day starts and ends. */
 const INDIA_OFFSET = '+05:30';
 const DEFAULT_CORRIDOR_KM = 3;
 const MAX_CORRIDOR_KM = 25;
 const PINCODE = /^[1-9][0-9]{5}$/;
-
-/** The server says no more searches today, or the map service is down. */
-const SEARCH_BLOCKED_CODES = new Set(['PLACE_SEARCH_LIMIT_REACHED', 'PLACE_SEARCH_UNAVAILABLE']);
-
-/** The error's code, whether the HTTP pipeline already made an `AppError` of it or not. */
-function appErrorCode(error: unknown): string | null {
-  if (error instanceof HttpErrorResponse) return toAppError(error).errorCode;
-  return isAppError(error) ? error.errorCode : null;
-}
 
 function dateOnly(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -151,24 +135,8 @@ export class NewRouteDrawer {
   /** Staff type the places in when the map service can't be asked. */
   protected readonly byHand = signal(false);
   protected readonly searchNote = signal<string | null>(null);
-  protected readonly manualStart = signal<{
-    label: string;
-    latitude: number | null;
-    longitude: number | null;
-  }>({
-    label: '',
-    latitude: null,
-    longitude: null,
-  });
-  protected readonly manualEnd = signal<{
-    label: string;
-    latitude: number | null;
-    longitude: number | null;
-  }>({
-    label: '',
-    latitude: null,
-    longitude: null,
-  });
+  protected readonly manualStart = signal<TypedPlace>(EMPTY_TYPED_PLACE);
+  protected readonly manualEnd = signal<TypedPlace>(EMPTY_TYPED_PLACE);
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -180,8 +148,16 @@ export class NewRouteDrawer {
   protected readonly pincodes = computed(() => parsePincodes(this.pincodeText()));
   protected readonly singleBranch = computed(() => this.branches().length === 1);
 
-  protected readonly startPoint = computed(() => this.pointOf(this.start(), this.manualStart()));
-  protected readonly endPoint = computed(() => this.pointOf(this.end(), this.manualEnd()));
+  protected readonly startPoint = computed(() =>
+    !this.byHand() && this.start() !== null
+      ? geoPointOf(this.start() as PlaceChoice)
+      : typedPoint(this.manualStart()),
+  );
+  protected readonly endPoint = computed(() =>
+    !this.byHand() && this.end() !== null
+      ? geoPointOf(this.end() as PlaceChoice)
+      : typedPoint(this.manualEnd()),
+  );
 
   protected readonly canSave = computed(
     () =>
@@ -205,36 +181,14 @@ export class NewRouteDrawer {
   }
 
   /** The search the two place boxes share; shorter than three letters asks nothing. */
-  protected readonly search = (query: string): Observable<readonly PlaceChoice[]> => {
-    if (query.trim().length < MIN_SEARCH_LENGTH) return of([]);
-    return this.delivery.searchPlaces(query.trim()).pipe(
-      tap((response) => {
-        this.searchNote.set(null);
-        if (response.attribution) this.attribution.set(response.attribution);
-      }),
-      map((response) =>
-        response.items.map((item) => ({
-          id: `${item.latitude},${item.longitude}`,
-          label: item.label,
-          latitude: item.latitude,
-          longitude: item.longitude,
-          pincode: item.pincode ?? null,
-        })),
-      ),
-      catchError((error: unknown) => {
-        const code = appErrorCode(error);
-        if (code !== null && SEARCH_BLOCKED_CODES.has(code)) {
-          this.byHand.set(true);
-          this.searchNote.set(
-            code === 'PLACE_SEARCH_LIMIT_REACHED'
-              ? "Today's place searches are used up. Type the start and end by hand."
-              : 'Place search is not available right now. Type the start and end by hand.',
-          );
-        }
-        return of([]);
-      }),
-    );
-  };
+  protected readonly search = placeSearchFor(this.delivery, {
+    onAttribution: (text) => this.attribution.set(text),
+    onWorking: () => this.searchNote.set(null),
+    onBlocked: (note) => {
+      this.byHand.set(true);
+      this.searchNote.set(note);
+    },
+  });
 
   protected readonly placeLabel = (place: PlaceChoice): string => place.label;
   protected readonly placeDetail = (place: PlaceChoice): string => place.pincode ?? '';
@@ -249,7 +203,7 @@ export class NewRouteDrawer {
 
   protected onManualChange(
     which: 'start' | 'end',
-    field: 'label' | 'latitude' | 'longitude',
+    field: keyof TypedPlace,
     value: string | number | null,
   ): void {
     const target = which === 'start' ? this.manualStart : this.manualEnd;
@@ -290,23 +244,6 @@ export class NewRouteDrawer {
     });
   }
 
-  private pointOf(
-    place: PlaceChoice | null,
-    typed: { label: string; latitude: number | null; longitude: number | null },
-  ): GeoPointSchema | null {
-    if (!this.byHand() && place !== null) {
-      return { latitude: place.latitude, longitude: place.longitude, label: place.label };
-    }
-    const { latitude, longitude, label } = typed;
-    const valid =
-      latitude !== null &&
-      longitude !== null &&
-      Math.abs(latitude) <= 90 &&
-      Math.abs(longitude) <= 180 &&
-      label.trim() !== '';
-    return valid ? { latitude, longitude, label: label.trim() } : null;
-  }
-
   private reset(): void {
     const branches = this.branches();
     this.branchId.set(
@@ -322,8 +259,8 @@ export class NewRouteDrawer {
     this.pincodeText.set('');
     this.byHand.set(false);
     this.searchNote.set(null);
-    this.manualStart.set({ label: '', latitude: null, longitude: null });
-    this.manualEnd.set({ label: '', latitude: null, longitude: null });
+    this.manualStart.set(EMPTY_TYPED_PLACE);
+    this.manualEnd.set(EMPTY_TYPED_PLACE);
     this.error.set(null);
     this.saving.set(false);
   }

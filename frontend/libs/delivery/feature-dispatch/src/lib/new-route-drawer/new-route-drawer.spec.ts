@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { ApiConfiguration, type BranchResponse } from '@lpg/shared/data-access';
-import { cutoffInstant, NewRouteDrawer, parsePincodes, type PlaceChoice } from './new-route-drawer';
+import type { PlaceChoice } from '../place-search';
+import { cutoffInstant, NewRouteDrawer, parsePincodes } from './new-route-drawer';
 
 const API = 'http://test/api/v1/route-management';
 
