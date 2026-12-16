@@ -297,6 +297,14 @@ class MasterRouteRepository(Protocol):
         """Trips (not cancelled) of each master route on one India business day."""
         ...
 
+    async def trip_count(self, master_route_id: uuid.UUID) -> int:
+        """Every trip ever started from this master route, whatever its day or state."""
+        ...
+
+    async def delete(self, master_route_id: uuid.UUID) -> None:
+        """Remove the master route; its customer links go with it."""
+        ...
+
     async def list_members(self, master_route_id: uuid.UUID) -> list[MasterRouteMember]: ...
 
     async def find_addresses(self, address_ids: Sequence[uuid.UUID]) -> list[MasterRouteMember]:

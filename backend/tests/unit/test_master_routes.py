@@ -18,6 +18,7 @@ from lpg.application.delivery.master_routes import (
     AddMasterRouteMembersUseCase,
     CreateMasterRouteCommand,
     CreateMasterRouteUseCase,
+    DeleteMasterRouteUseCase,
     FindCustomerAddressesUseCase,
     GetMasterRouteUseCase,
     ListMasterRoutesUseCase,
@@ -84,6 +85,7 @@ class FakeMasters:
         self.masters: dict[uuid.UUID, MasterRoute] = {}
         self.addresses: dict[uuid.UUID, MasterRouteMember] = {}
         self.members: dict[uuid.UUID, uuid.UUID] = {}  # address -> master
+        self.trips: dict[uuid.UUID, int] = {}  # master -> trips ever started
 
     def next_id(self) -> uuid.UUID:
         return uuid.uuid4()
@@ -115,6 +117,13 @@ class FakeMasters:
 
     async def trip_counts_on(self, master_route_ids: Any, day: date) -> dict[uuid.UUID, int]:
         return {}
+
+    async def trip_count(self, master_route_id: uuid.UUID) -> int:
+        return self.trips.get(master_route_id, 0)
+
+    async def delete(self, master_route_id: uuid.UUID) -> None:
+        self.masters.pop(master_route_id, None)
+        self.members = {a: m for a, m in self.members.items() if m != master_route_id}
 
     async def list_members(self, master_route_id: uuid.UUID) -> list[MasterRouteMember]:
         return [self.addresses[a] for a, m in self.members.items() if m == master_route_id]
@@ -388,6 +397,41 @@ def _update_use_case(masters: FakeMasters, uow: FakeUnitOfWork | None = None) ->
         cast("Any", crew),
         cast("Any", uow or FakeUnitOfWork()),
     )
+
+
+class TestDeleting:
+    async def test_a_master_route_with_no_trips_is_deleted_with_its_customers(self) -> None:
+        masters, uow = FakeMasters(), FakeUnitOfWork()
+        a = masters.add_address(_member())
+        master = (
+            await _create_use_case(masters).execute(_create(address_ids=(a.address_id,)))
+        ).master
+
+        await DeleteMasterRouteUseCase(cast("Any", masters), cast("Any", uow)).execute(master.id)
+
+        assert master.id not in masters.masters
+        assert masters.members == {}
+        assert uow.commits == 1
+
+    async def test_a_master_route_with_trips_cannot_be_deleted(self) -> None:
+        masters, uow = FakeMasters(), FakeUnitOfWork()
+        master = (await _create_use_case(masters).execute(_create())).master
+        masters.trips[master.id] = 2
+
+        with pytest.raises(ConflictError, match="2 trips started from it") as raised:
+            await DeleteMasterRouteUseCase(cast("Any", masters), cast("Any", uow)).execute(
+                master.id
+            )
+
+        assert master.name in str(raised.value)
+        assert master.id in masters.masters
+        assert uow.commits == 0
+
+    async def test_a_master_route_that_is_not_there_is_not_found(self) -> None:
+        with pytest.raises(NotFoundError):
+            await DeleteMasterRouteUseCase(
+                cast("Any", FakeMasters()), cast("Any", FakeUnitOfWork())
+            ).execute(uuid.uuid4())
 
 
 class _NoReadsAfterCommit(FakeMasters):

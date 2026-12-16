@@ -2019,6 +2019,8 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 - **Where an unlocated point is allowed.** Only on a master route and the trips started from it. A one-off route still needs both ends on the map, and a trip with an unlocated end has no driving path (`_path_for` skips routing).
 - Migration `e5b9c3d7f104` makes the master route's four coordinate columns nullable, adds `ck_master_route_points`, and relaxes `ck_route_plan_complete` on `delivery.route`. Its downgrade refuses to run while landmark rows exist, rather than deleting them.
 
+**Amendment (2026-12-17, owner): delete.** "Never deleted" is relaxed. A master route **no trip was ever started from** (any day or state) can be deleted: `DELETE /route-management/master-routes/{id}` (`routes:manage`, 204), with a confirmation in the dashboard; its customer links go with it (`ON DELETE CASCADE`), so those addresses are free to join another route. Migration `a2d7c4e9b186` grants the application role DELETE on `delivery.master_route` (it had SELECT, INSERT and UPDATE only). A master route with trips cannot be deleted (409, naming the route and the trip count): a trip remembers its master route, and the database would otherwise set that link to null and lose it. It can only be switched off.
+
 ---
 
 ## Deferred Decisions

@@ -129,6 +129,18 @@ class SqlAlchemyMasterRouteRepository:
         )
         return {row[0]: row[1] for row in rows.all()}
 
+    async def trip_count(self, master_route_id: uuid.UUID) -> int:
+        found = await self._uow.session.scalar(
+            select(func.count(RouteModel.id)).where(RouteModel.master_route_id == master_route_id)
+        )
+        return int(found or 0)
+
+    async def delete(self, master_route_id: uuid.UUID) -> None:
+        # The customer links are removed by the database (ON DELETE CASCADE).
+        await self._uow.session.execute(
+            delete(MasterRouteModel).where(MasterRouteModel.id == master_route_id)
+        )
+
     async def list_members(self, master_route_id: uuid.UUID) -> list[MasterRouteMember]:
         stmt = (
             _member_select()

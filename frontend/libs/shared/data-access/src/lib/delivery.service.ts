@@ -33,6 +33,7 @@ import { createMasterRouteApiV1RouteManagementMasterRoutesPost } from './generat
 import { getMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdGet } from './generated/fn/route-management/get-master-route-api-v-1-route-management-master-routes-master-route-id-get';
 import { updateMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdPut } from './generated/fn/route-management/update-master-route-api-v-1-route-management-master-routes-master-route-id-put';
 import { setMasterRouteActiveApiV1RouteManagementMasterRoutesMasterRouteIdActivePut } from './generated/fn/route-management/set-master-route-active-api-v-1-route-management-master-routes-master-route-id-active-put';
+import { deleteMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdDelete } from './generated/fn/route-management/delete-master-route-api-v-1-route-management-master-routes-master-route-id-delete';
 import { addMasterRouteMembersApiV1RouteManagementMasterRoutesMasterRouteIdMembersPost } from './generated/fn/route-management/add-master-route-members-api-v-1-route-management-master-routes-master-route-id-members-post';
 import { removeMasterRouteMemberApiV1RouteManagementMasterRoutesMasterRouteIdMembersAddressIdDelete } from './generated/fn/route-management/remove-master-route-member-api-v-1-route-management-master-routes-master-route-id-members-address-id-delete';
 import { startMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdStartPost } from './generated/fn/route-management/start-master-route-api-v-1-route-management-master-routes-master-route-id-start-post';
@@ -382,6 +383,15 @@ export class DeliveryService {
       this.config.rootUrl,
       { master_route_id: masterRouteId, body: { is_active: isActive } },
     ).pipe(map((res) => res.body));
+  }
+
+  /** Deletes a master route no trip was ever started from (the server refuses otherwise). */
+  deleteMasterRoute(masterRouteId: string): Observable<void> {
+    return deleteMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdDelete(
+      this.http,
+      this.config.rootUrl,
+      { master_route_id: masterRouteId },
+    ).pipe(map(() => undefined));
   }
 
   /** Every address of a customer, or just `addressIds`, always rides the master route. */

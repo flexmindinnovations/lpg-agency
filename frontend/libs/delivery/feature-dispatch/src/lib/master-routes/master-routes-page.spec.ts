@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ApiConfiguration, problemDetailsInterceptor } from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { MasterRoutesPage } from './master-routes-page';
@@ -42,6 +42,7 @@ interface Page {
   searchQuery: { set: (value: string) => void };
   errorMessage: () => string | null;
   setActive: (id: string, isActive: boolean) => void;
+  confirmDelete: (master: { id: string; name: string }) => void;
 }
 
 describe('MasterRoutesPage', () => {
@@ -53,6 +54,7 @@ describe('MasterRoutesPage', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         MessageService,
+        ConfirmationService,
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
         {
           provide: PERMISSION_CHECKER,
@@ -95,7 +97,7 @@ describe('MasterRoutesPage', () => {
     expect(page.rows().map((r) => r.id)).toEqual(['m2']);
   });
 
-  it('has one Actions column with edit and switch off, and does not start trips', () => {
+  it('has one Actions column with edit, switch off and delete, and does not start trips', () => {
     const { page, http } = open();
     list(http, [ROUTE]);
 
@@ -105,6 +107,7 @@ describe('MasterRoutesPage', () => {
     expect(items.map((a) => (typeof a.text === 'function' ? 'toggle' : a.text))).toEqual([
       'Edit',
       'toggle',
+      'Delete',
     ]);
   });
 
@@ -154,5 +157,49 @@ describe('MasterRoutesPage', () => {
     expect(page.errorMessage()).toContain('"Pune - Lonavala" could not be found');
     expect(page.errorMessage()).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
     list(http, []);
+  });
+
+  describe('deleting', () => {
+    it('asks first, then deletes and refreshes the list', () => {
+      const { page, http } = open();
+      list(http, [ROUTE]);
+      const confirmation = TestBed.inject(ConfirmationService);
+      const ask = jest.spyOn(confirmation, 'confirm');
+
+      page.confirmDelete(ROUTE);
+      expect(ask).toHaveBeenCalledTimes(1);
+      http.expectNone((r) => r.method === 'DELETE');
+
+      ask.mock.calls[0]?.[0].accept?.();
+      http
+        .expectOne(
+          (r) => r.method === 'DELETE' && r.url === `${API}/route-management/master-routes/m1`,
+        )
+        .flush(null, { status: 204, statusText: 'No Content' });
+      list(http, []);
+    });
+
+    it('says so, in words, when trips were started from the route', () => {
+      const { page, http } = open();
+      list(http, [ROUTE]);
+      const ask = jest.spyOn(TestBed.inject(ConfirmationService), 'confirm');
+
+      page.confirmDelete(ROUTE);
+      ask.mock.calls[0]?.[0].accept?.();
+      http
+        .expectOne((r) => r.method === 'DELETE')
+        .flush(
+          {
+            error_code: 'CONFLICT',
+            title: 'Conflict',
+            detail:
+              '"Pune - Lonavala" has had 2 trips started from it, so it cannot be deleted. Switch it off instead.',
+            status: 409,
+          },
+          { status: 409, statusText: 'Conflict' },
+        );
+
+      expect(page.errorMessage()).toContain('Switch it off instead');
+    });
   });
 });
