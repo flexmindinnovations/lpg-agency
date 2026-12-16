@@ -4,18 +4,37 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime, time
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _PINCODE = r"^[1-9][0-9]{5}$"
 
 
 class GeoPointSchema(BaseModel):
+    """A named place. A landmark typed while place search was down has a name
+    and no coordinates yet; a one-off route still needs both."""
+
     model_config = ConfigDict(from_attributes=True)
 
-    latitude: float = Field(ge=-90, le=90)
-    longitude: float = Field(ge=-180, le=180)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     label: str = Field(default="", max_length=200)
+
+    @field_validator("label")
+    @classmethod
+    def _tidy_label(cls, value: str) -> str:
+        return " ".join(value.split())
+
+    @model_validator(mode="after")
+    def _position_or_name(self) -> GeoPointSchema:
+        if (self.latitude is None) != (self.longitude is None):
+            msg = "Give both latitude and longitude, or neither."
+            raise ValueError(msg)
+        if self.latitude is None and not self.label:
+            msg = "A place with no map position needs a name."
+            raise ValueError(msg)
+        return self
 
 
 class PlaceSuggestionResponse(BaseModel):
@@ -137,6 +156,9 @@ class MasterRouteRequest(BaseModel):
     cutoff_time: time | None = None
     default_driver_id: uuid.UUID | None = None
     default_vehicle_id: uuid.UUID | None = None
+    #: The delivery addresses that ride this route. On create they are added;
+    #: on edit this is the whole list (omitted = leave them as they are).
+    address_ids: list[uuid.UUID] | None = Field(default=None, max_length=500)
 
     @field_validator("covered_pincodes")
     @classmethod
@@ -182,6 +204,29 @@ class MasterRouteMemberResponse(BaseModel):
     area: str | None = None
     city: str | None = None
     pincode: str | None = None
+    #: Where the address sits against the road between Start and End:
+    #: inside / outside (more than 3 km away) / unchecked (no map pin on the
+    #: address, or the route's ends are not on the map yet).
+    range_status: Literal["inside", "outside", "unchecked"] = "unchecked"
+    #: Distance from the road in km; omitted when unchecked.
+    distance_km: float | None = None
+
+
+class CheckMasterRouteCustomersRequest(BaseModel):
+    """Which of these customers' addresses are on the road a master route is
+    about to have? Nothing is saved. Without a Start and an End (not chosen
+    yet) every address is `unchecked`."""
+
+    start: GeoPointSchema | None = None
+    end: GeoPointSchema | None = None
+    via_points: list[GeoPointSchema] = Field(default_factory=list, max_length=20)
+    #: Every address of each of these customers is looked at.
+    customer_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
+    address_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+
+
+class CheckMasterRouteCustomersResponse(BaseModel):
+    items: list[MasterRouteMemberResponse]
 
 
 class MasterRouteDetailResponse(BaseModel):

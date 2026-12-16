@@ -260,6 +260,88 @@ class TestRoundTrip:
             await _save(database, agency, _master(agency, name="pune - satara"))
 
 
+class TestLandmarks:
+    """A Start or End typed while place search was down has a name and no pin."""
+
+    async def test_a_master_route_can_start_at_a_landmark(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        landmark = GeoPoint(None, None, "Kondhwa, Pune")
+        master = _master(agency, start=landmark, via_points=(), path=())
+        await _save(database, agency, master)
+
+        loaded = await _load(database, agency.tenant_id, master.id)
+
+        assert loaded is not None
+        assert loaded.start == landmark
+        assert loaded.start.located is False
+        assert loaded.end == END
+
+    async def test_a_trip_can_start_at_a_landmark(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        landmark = GeoPoint(None, None, "Kondhwa, Pune")
+        master = _master(agency, start=landmark, via_points=(), path=())
+        await _save(database, agency, master)
+        route = Route(
+            route_id=uuid.uuid4(),
+            tenant_id=agency.tenant_id,
+            branch_id=agency.branch_id,
+            driver_id=agency.driver_id,
+            vehicle_id=agency.vehicle_id,
+            route_date=datetime(2026, 12, 16, 3, 0, tzinfo=UTC),
+            plan=RoutePlan(
+                number="RT-20261216-02", start=landmark, end=END, master_route_id=master.id
+            ),
+        )
+        context = RequestTenantContext(tenant_id=agency.tenant_id)
+        async for session in database.open_session(tenant_id=agency.tenant_id):
+            async with SqlAlchemyUnitOfWork(session, context) as uow:
+                await SqlAlchemyRouteRepository(uow).save(route)
+                await uow.commit()
+        async for session in database.open_session(tenant_id=agency.tenant_id):
+            async with SqlAlchemyUnitOfWork(session, context) as uow:
+                loaded = await SqlAlchemyRouteRepository(uow).get_by_id(route.id)
+
+        assert loaded is not None
+        assert loaded.plan is not None
+        assert loaded.plan.start == landmark
+        assert loaded.plan.master_route_id == master.id
+
+    async def test_the_database_refuses_a_point_with_neither_a_pin_nor_a_name(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        master = _master(agency)
+        await _save(database, agency, master)
+
+        with pytest.raises(IntegrityError):
+            async with admin_engine.begin() as connection:
+                await connection.execute(
+                    text(
+                        "UPDATE delivery.master_route SET start_latitude = NULL, "
+                        "start_longitude = NULL, start_label = NULL WHERE id = :id"
+                    ),
+                    {"id": master.id},
+                )
+
+    async def test_the_database_refuses_half_a_pin(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        master = _master(agency)
+        await _save(database, agency, master)
+
+        with pytest.raises(IntegrityError):
+            async with admin_engine.begin() as connection:
+                await connection.execute(
+                    text("UPDATE delivery.master_route SET start_longitude = NULL WHERE id = :id"),
+                    {"id": master.id},
+                )
+
+
 class TestStandingCustomers:
     async def test_addresses_are_added_listed_and_removed(
         self, database: Database, admin_engine: AsyncEngine
@@ -282,6 +364,7 @@ class TestStandingCustomers:
         members, counts, riding = await _in_tenant(database, agency.tenant_id, read)
         assert {m.address_id for m in members} == set(agency.address_ids)
         assert members[0].customer_name == "Asha Gas Stores"
+        assert all(m.latitude is None and m.longitude is None for m in members)
         assert counts == {master.id: 2}
         assert riding == master.id
 
@@ -351,6 +434,36 @@ class TestTripsRememberTheirMasterRoute:
             )
 
         assert await _in_tenant(database, agency.tenant_id, count) == ({master.id: 1}, {})
+
+
+class TestAddressPins:
+    async def test_an_addresss_map_pin_comes_back_with_the_member(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        master = _master(agency)
+        await _save(database, agency, master)
+        async with admin_engine.begin() as connection:
+            await connection.execute(
+                text(
+                    "UPDATE customer.customer_address SET latitude = 18.5, longitude = 73.9 "
+                    "WHERE id = :id"
+                ),
+                {"id": agency.address_ids[0]},
+            )
+
+        async def add_and_read(
+            repo: SqlAlchemyMasterRouteRepository, _uow: object
+        ) -> dict[uuid.UUID, tuple[float | None, float | None]]:
+            await repo.add_members(master.id, agency.tenant_id, agency.address_ids, added_by=None)
+            return {
+                m.address_id: (m.latitude, m.longitude) for m in await repo.list_members(master.id)
+            }
+
+        pins = await _in_tenant(database, agency.tenant_id, add_and_read)
+
+        assert pins[agency.address_ids[0]] == (pytest.approx(18.5), pytest.approx(73.9))
+        assert pins[agency.address_ids[1]] == (None, None)
 
 
 class TestTenantIsolation:

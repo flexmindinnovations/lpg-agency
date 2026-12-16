@@ -125,6 +125,9 @@ class MasterRoute(AggregateRoot):
         if line and len(line) < 2:
             msg = "A path needs at least two points."
             raise InvariantViolation(msg)
+        if not all(p.located for p in (*via, *line)):
+            msg = "Via points and the road path need map positions."
+            raise InvariantViolation(msg)
         pincodes = frozenset(covered_pincodes)
         for pincode in pincodes:
             if len(pincode) != 6 or not pincode.isdigit():
