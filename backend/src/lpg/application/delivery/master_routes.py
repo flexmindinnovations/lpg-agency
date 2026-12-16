@@ -132,11 +132,6 @@ class _MasterRouteWriter:
         line = await self._path_port.path(points)
         return tuple(line) if line else ()
 
-    async def commit(self, master: MasterRoute) -> MasterRoute:
-        await self._masters.save(master)
-        await self._unit_of_work.commit()
-        return master
-
     async def commit_with_members(
         self,
         master: MasterRoute,
@@ -144,14 +139,15 @@ class _MasterRouteWriter:
         *,
         tenant_id: uuid.UUID,
         by: uuid.UUID | None,
-    ) -> MasterRoute:
+    ) -> MasterRouteSummary:
         """Save the route and, in the same transaction, make the addresses that
-        ride it exactly `address_ids` (None leaves them alone)."""
+        ride it exactly `address_ids` (None leaves them alone). Returns the route
+        as the list shows it, read before the commit: after it the tenant is no
+        longer set on the connection and row-level security hides the row."""
         await self._masters.save(master)
         if address_ids is not None:
             await _set_members(self._masters, master, tenant_id, address_ids, by=by)
-        await self._unit_of_work.commit()
-        return master
+        return await _commit_summary(self._masters, self._unit_of_work, master)
 
 
 class CreateMasterRouteUseCase:
@@ -167,7 +163,7 @@ class CreateMasterRouteUseCase:
         self._masters = masters
         self._writer = _MasterRouteWriter(masters, drivers, vehicles, unit_of_work, path_port)
 
-    async def execute(self, command: CreateMasterRouteCommand) -> MasterRoute:
+    async def execute(self, command: CreateMasterRouteCommand) -> MasterRouteSummary:
         details = command.details
         await self._writer.check(details, except_id=None)
         master = MasterRoute(
@@ -203,7 +199,7 @@ class UpdateMasterRouteUseCase:
         self._masters = masters
         self._writer = _MasterRouteWriter(masters, drivers, vehicles, unit_of_work, path_port)
 
-    async def execute(self, command: UpdateMasterRouteCommand) -> MasterRoute:
+    async def execute(self, command: UpdateMasterRouteCommand) -> MasterRouteSummary:
         master = await _get(self._masters, command.master_route_id)
         details = command.details
         await self._writer.check(details, except_id=master.id)
@@ -238,12 +234,11 @@ class SetMasterRouteActiveUseCase:
         self._masters = masters
         self._unit_of_work = unit_of_work
 
-    async def execute(self, master_route_id: uuid.UUID, *, active: bool) -> MasterRoute:
+    async def execute(self, master_route_id: uuid.UUID, *, active: bool) -> MasterRouteSummary:
         master = await _get(self._masters, master_route_id)
         master.activate() if active else master.deactivate()
         await self._masters.save(master)
-        await self._unit_of_work.commit()
-        return master
+        return await _commit_summary(self._masters, self._unit_of_work, master)
 
 
 # ---------------------------------------------------------------------------
@@ -501,6 +496,17 @@ class GetMasterRouteUseCase:
         return MasterRouteDetail(
             MasterRouteSummary(master, len(members), trips.get(master.id, 0)), members
         )
+
+
+async def _commit_summary(
+    masters: MasterRouteRepository, unit_of_work: UnitOfWork, master: MasterRoute
+) -> MasterRouteSummary:
+    """Read how the route looks in the list, then commit (see `commit_with_members`)."""
+    members = await masters.list_members(master.id)
+    trips = await masters.trip_counts_on([master.id], business_day(datetime.now(UTC)))
+    summary = MasterRouteSummary(master, len(members), trips.get(master.id, 0))
+    await unit_of_work.commit()
+    return summary
 
 
 async def _get(masters: MasterRouteRepository, master_route_id: uuid.UUID) -> MasterRoute:
