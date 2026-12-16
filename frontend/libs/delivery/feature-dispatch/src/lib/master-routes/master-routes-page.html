@@ -75,6 +75,8 @@
 <lpg-master-route-detail-drawer
   [(visible)]="showDetail"
   [masterRouteId]="detailId()"
+  [masterRouteName]="detailName()"
+  (notFound)="load()"
   (editRequested)="editFromDetail($event)"
   (activeChangeRequested)="setActive($event.id, $event.isActive)"
   (membersChanged)="load()"

@@ -29,13 +29,13 @@ import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/s
 import {
   CustomerService,
   DeliveryService,
-  errorMessageFor,
+  isAppError,
   type CustomerAddressResponse,
   type CustomerResponse,
   type MasterRouteDetailResponse,
   type MasterRouteMemberResponse,
 } from '@lpg/shared/data-access';
-import { memberAddress, memberColumns } from '../master-route-members';
+import { masterRouteError, memberAddress, memberColumns } from '../master-route-members';
 import { isLocated } from '../place-search';
 
 function addressText(address: CustomerAddressResponse): string {
@@ -84,6 +84,10 @@ export class MasterRouteDetailDrawer {
 
   readonly visible = model(false);
   readonly masterRouteId = input<string | null>(null);
+  /** The route's name as the list shows it, for messages before its details have loaded. */
+  readonly masterRouteName = input<string | null>(null);
+  /** Raised when the route is not found, so the page can refresh its list. */
+  readonly notFound = output<void>();
 
   readonly editRequested = output<string>();
   readonly activeChangeRequested = output<{ id: string; isActive: boolean }>();
@@ -187,7 +191,7 @@ export class MasterRouteDetailDrawer {
         },
         error: (error: unknown) => {
           this.locating.set(null);
-          this.error.set(errorMessageFor(error));
+          this.fail(error);
         },
       });
   }
@@ -216,7 +220,7 @@ export class MasterRouteDetailDrawer {
         },
         error: (error: unknown) => {
           this.adding.set(false);
-          this.error.set(errorMessageFor(error));
+          this.fail(error);
         },
       });
   }
@@ -230,8 +234,13 @@ export class MasterRouteDetailDrawer {
         this.load(id);
         this.membersChanged.emit();
       },
-      error: (error: unknown) => this.error.set(errorMessageFor(error)),
+      error: (error: unknown) => this.fail(error),
     });
+  }
+
+  private fail(error: unknown): void {
+    this.error.set(masterRouteError(error, this.master()?.name ?? this.masterRouteName()));
+    if (isAppError(error) && error.errorCode === 'RESOURCE_NOT_FOUND') this.notFound.emit();
   }
 
   private load(id: string): void {
@@ -243,7 +252,7 @@ export class MasterRouteDetailDrawer {
       },
       error: (error: unknown) => {
         this.loading.set(false);
-        this.error.set(errorMessageFor(error));
+        this.fail(error);
       },
     });
   }

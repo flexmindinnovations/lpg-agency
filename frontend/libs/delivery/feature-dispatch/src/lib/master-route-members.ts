@@ -1,5 +1,6 @@
 import { map } from 'rxjs';
 import { StatusChipCell, customerFacts, type ChipSeverity } from '@lpg/shared/ui';
+import { errorMessageFor, isAppError } from '@lpg/shared/data-access';
 import type { DataGridColumn } from '@lpg/shared/ui/data-grid';
 import {
   type CustomerResponse,
@@ -18,6 +19,17 @@ export const RANGE_SEVERITY: Record<string, ChipSeverity> = {
   outside: 'warn',
   unchecked: 'secondary',
 };
+
+/**
+ * What to tell the admin when a master route call fails. A route that cannot
+ * be found is named by its name, never by the id the server reports.
+ */
+export function masterRouteError(error: unknown, name: string | null | undefined): string {
+  if (isAppError(error) && error.errorCode === 'RESOURCE_NOT_FOUND') {
+    return `${name ? `"${name}"` : 'This master route'} could not be found. It may have been removed; the list has been refreshed.`;
+  }
+  return errorMessageFor(error);
+}
 
 /** "12 Market Road, Talegaon, Pune". */
 export function memberAddress(member: MasterRouteMemberResponse): string {

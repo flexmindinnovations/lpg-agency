@@ -1,10 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { ApiConfiguration } from '@lpg/shared/data-access';
+import { ApiConfiguration, problemDetailsInterceptor } from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { MasterRoutesPage } from './master-routes-page';
 
@@ -41,6 +41,7 @@ interface Page {
   }[];
   searchQuery: { set: (value: string) => void };
   errorMessage: () => string | null;
+  setActive: (id: string, isActive: boolean) => void;
 }
 
 describe('MasterRoutesPage', () => {
@@ -48,7 +49,7 @@ describe('MasterRoutesPage', () => {
     TestBed.configureTestingModule({
       imports: [MasterRoutesPage],
       providers: [
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([problemDetailsInterceptor])),
         provideHttpClientTesting(),
         provideRouter([]),
         MessageService,
@@ -131,5 +132,27 @@ describe('MasterRoutesPage', () => {
       );
 
     expect(page.errorMessage()).toBeTruthy();
+  });
+
+  it('names the route, not its id, when switching it off finds it gone, then refreshes', () => {
+    const { page, http } = open();
+    list(http, [ROUTE]);
+
+    page.setActive('m1', false);
+    http
+      .expectOne((r) => r.url === `${API}/route-management/master-routes/m1/active`)
+      .flush(
+        {
+          error_code: 'RESOURCE_NOT_FOUND',
+          title: 'Not found',
+          detail: 'No master route visible with id 9cfffeab-f5e2-49f8-9c59-7798ca595a69.',
+          status: 404,
+        },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+    expect(page.errorMessage()).toContain('"Pune - Lonavala" could not be found');
+    expect(page.errorMessage()).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
+    list(http, []);
   });
 });

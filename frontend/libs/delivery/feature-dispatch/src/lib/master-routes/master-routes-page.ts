@@ -27,11 +27,13 @@ import {
   DeliveryService,
   NotifyService,
   errorMessageFor,
+  isAppError,
   type BranchResponse,
   type MasterRouteResponse,
 } from '@lpg/shared/data-access';
 import { MasterRouteDetailDrawer } from '../master-route-detail-drawer/master-route-detail-drawer';
 import { MasterRouteDrawer } from '../master-route-drawer/master-route-drawer';
+import { masterRouteError } from '../master-route-members';
 
 /** A master route as a table row. */
 interface MasterRouteRow extends MasterRouteResponse {
@@ -93,6 +95,9 @@ export class MasterRoutesPage implements OnInit {
   protected readonly editing = signal<MasterRouteResponse | null>(null);
   protected readonly showDetail = signal(false);
   protected readonly detailId = signal<string | null>(null);
+  protected readonly detailName = computed(
+    () => this.masters().find((m) => m.id === this.detailId())?.name ?? null,
+  );
 
   protected readonly singleBranch = computed(() => this.branches().length <= 1);
 
@@ -217,7 +222,16 @@ export class MasterRoutesPage implements OnInit {
         this.showDetail.set(false);
         this.load();
       },
-      error: (error: unknown) => this.errorMessage.set(errorMessageFor(error)),
+      error: (error: unknown) => this.failed(error, id),
     });
+  }
+
+  /** A route that is gone is named, not shown by id, and the list is refreshed. */
+  protected failed(error: unknown, id: string): void {
+    this.errorMessage.set(masterRouteError(error, this.masters().find((m) => m.id === id)?.name));
+    if (isAppError(error) && error.errorCode === 'RESOURCE_NOT_FOUND') {
+      this.showDetail.set(false);
+      this.load();
+    }
   }
 }
