@@ -436,6 +436,27 @@ class TestTripsRememberTheirMasterRoute:
         assert await _in_tenant(database, agency.tenant_id, count) == ({master.id: 1}, {})
 
 
+class TestSavingWithCustomers:
+    async def test_a_new_master_route_and_its_customers_are_saved_in_one_transaction(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        # The session inserts rows in table order, not foreign-key order: the
+        # customer links must not be written before the route they point at.
+        agency = await _seed(admin_engine)
+        master = _master(agency)
+
+        async def save_both(repo: SqlAlchemyMasterRouteRepository, _uow: object) -> None:
+            await repo.save(master)
+            await repo.add_members(master.id, agency.tenant_id, agency.address_ids, added_by=None)
+
+        await _in_tenant(database, agency.tenant_id, save_both)
+
+        async def members(repo: SqlAlchemyMasterRouteRepository, _uow: object) -> set[uuid.UUID]:
+            return {m.address_id for m in await repo.list_members(master.id)}
+
+        assert await _in_tenant(database, agency.tenant_id, members) == set(agency.address_ids)
+
+
 class TestAddressPins:
     async def test_an_addresss_map_pin_comes_back_with_the_member(
         self, database: Database, admin_engine: AsyncEngine
