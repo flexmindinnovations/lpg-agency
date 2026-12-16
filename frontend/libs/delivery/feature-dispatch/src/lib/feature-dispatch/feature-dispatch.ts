@@ -46,6 +46,7 @@ import {
 import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
+import { firstPart } from '../place-search';
 import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
@@ -160,11 +161,6 @@ function toDateOnlyString(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
-}
-
-/** A place name from the map search is a whole address; a list wants its first part. */
-function firstPart(place: string): string {
-  return place.split(',')[0].trim();
 }
 
 @Component({
