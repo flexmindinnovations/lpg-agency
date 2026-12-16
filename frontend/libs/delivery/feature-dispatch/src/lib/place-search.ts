@@ -145,7 +145,8 @@ export function typedPoint(typed: TypedPlace): GeoPointSchema | null {
 
 export interface PlaceSearchHooks {
   /** The map provider's credit, to show next to the results. */
-  readonly onAttribution: (text: string) => void;
+  /** Optional: a screen that shows the map provider's credit takes it here. */
+  readonly onAttribution?: (text: string) => void;
   /** The search worked, so an earlier "unavailable" note is stale. */
   readonly onWorking: () => void;
   /** Searches are used up or the service is down: staff type the places in. */
@@ -162,7 +163,7 @@ export function placeSearchFor(
     return delivery.searchPlaces(query.trim()).pipe(
       tap((response) => {
         hooks.onWorking();
-        if (response.attribution) hooks.onAttribution(response.attribution);
+        if (response.attribution) hooks.onAttribution?.(response.attribution);
       }),
       map((response) =>
         response.items.map((item) => ({

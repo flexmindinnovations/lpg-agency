@@ -9,6 +9,10 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
+  afterNextRender,
+  Injector,
+  type ElementRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
@@ -87,6 +91,9 @@ const MAX_NAME_LENGTH = 120;
 export class MasterRouteDrawer {
   private readonly delivery = inject(DeliveryService);
   private readonly customers = inject(CustomerService);
+  private readonly injector = inject(Injector);
+  /** The scrolling part of the form, so a customer just added can be brought into view. */
+  private readonly fields = viewChild<ElementRef<HTMLElement>>('fields');
 
   readonly visible = model(false);
   readonly branches = input.required<BranchResponse[]>();
@@ -118,7 +125,6 @@ export class MasterRouteDrawer {
   protected readonly error = signal<string | null>(null);
 
   protected readonly maxNameLength = MAX_NAME_LENGTH;
-  protected readonly attribution = signal('Search by LocationIQ.com');
 
   /** The name to call this route in a message. */
   private routeName(): string {
@@ -212,7 +218,6 @@ export class MasterRouteDrawer {
   }
 
   protected readonly search = placeSearchFor(this.delivery, {
-    onAttribution: (text) => this.attribution.set(text),
     onWorking: () => this.searchNote.set(null),
     onBlocked: (note) => {
       this.byHand.set(true);
@@ -277,6 +282,23 @@ export class MasterRouteDrawer {
     });
   }
 
+  /** After a customer is added, scroll down so the list shows them without a manual scroll. */
+  private showNewestMembers(): void {
+    afterNextRender(
+      () => {
+        const fields = this.fields()?.nativeElement;
+        if (!fields) return;
+        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (typeof fields.scrollTo === 'function') {
+          fields.scrollTo({ top: fields.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
+        } else {
+          fields.scrollTop = fields.scrollHeight;
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
   private removeMember(member: MasterRouteMemberResponse): void {
     this.members.update((all) => all.filter((m) => m.address_id !== member.address_id));
   }
@@ -319,6 +341,7 @@ export class MasterRouteDrawer {
       next: ({ items }) => {
         this.membersBusy.set(false);
         this.members.update((current) => this.merged(current, items, mode));
+        if (mode === 'add') this.showNewestMembers();
       },
       error: (error: unknown) => {
         this.membersBusy.set(false);
