@@ -88,46 +88,65 @@
           </div>
           <p class="route-credit">{{ attribution() }}</p>
           } @else {
+          <p class="route-credit">
+            Type a landmark for each end, for example Kondhwa in Pune. The map position is optional;
+            without it the place can be found on the map later, from the route's details.
+          </p>
           <div class="route-fields">
             @for (which of ['start', 'end']; track which) {
             <fieldset class="route-manual">
               <legend>{{ which === 'start' ? 'Start' : 'End' }}</legend>
-              <input
-                pInputText
-                type="text"
-                [attr.aria-label]="(which === 'start' ? 'Start' : 'End') + ' name'"
-                placeholder="Name of the place"
-                [name]="'manual_' + which + '_label'"
-                [ngModel]="(which === 'start' ? manualStart() : manualEnd()).label"
-                (ngModelChange)="onManualChange($any(which), 'label', $event)"
-                [fluid]="true"
-              />
-              <p-inputnumber
-                [ariaLabel]="(which === 'start' ? 'Start' : 'End') + ' latitude'"
-                placeholder="Latitude"
-                mode="decimal"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="6"
-                [min]="-90"
-                [max]="90"
-                [name]="'manual_' + which + '_lat'"
-                [ngModel]="(which === 'start' ? manualStart() : manualEnd()).latitude"
-                (ngModelChange)="onManualChange($any(which), 'latitude', $event)"
-                [fluid]="true"
-              />
-              <p-inputnumber
-                [ariaLabel]="(which === 'start' ? 'Start' : 'End') + ' longitude'"
-                placeholder="Longitude"
-                mode="decimal"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="6"
-                [min]="-180"
-                [max]="180"
-                [name]="'manual_' + which + '_lon'"
-                [ngModel]="(which === 'start' ? manualStart() : manualEnd()).longitude"
-                (ngModelChange)="onManualChange($any(which), 'longitude', $event)"
-                [fluid]="true"
-              />
+              <lpg-form-field
+                label="Place or landmark"
+                [for]="'landmark_' + which + '_place'"
+                hint="For example Kondhwa"
+              >
+                <input
+                  pInputText
+                  type="text"
+                  autocomplete="off"
+                  [id]="'landmark_' + which + '_place'"
+                  [name]="'landmark_' + which + '_place'"
+                  maxlength="100"
+                  [ngModel]="(which === 'start' ? startLandmark() : endLandmark()).place"
+                  (ngModelChange)="onLandmarkChange($any(which), 'place', $event)"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <lpg-form-field label="City (optional)" [for]="'landmark_' + which + '_city'">
+                <input
+                  pInputText
+                  type="text"
+                  autocomplete="off"
+                  [id]="'landmark_' + which + '_city'"
+                  [name]="'landmark_' + which + '_city'"
+                  maxlength="80"
+                  [ngModel]="(which === 'start' ? startLandmark() : endLandmark()).city"
+                  (ngModelChange)="onLandmarkChange($any(which), 'city', $event)"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <lpg-form-field
+                label="Map position (optional)"
+                [for]="'landmark_' + which + '_pin'"
+                [hint]="
+                  (which === 'start' ? startPinInvalid() : endPinInvalid())
+                    ? 'Paste it as latitude, longitude, for example 18.5204, 73.8567.'
+                    : 'Paste it from a map: 18.5204, 73.8567'
+                "
+              >
+                <input
+                  pInputText
+                  type="text"
+                  autocomplete="off"
+                  [id]="'landmark_' + which + '_pin'"
+                  [name]="'landmark_' + which + '_pin'"
+                  [attr.aria-invalid]="(which === 'start' ? startPinInvalid() : endPinInvalid())"
+                  [ngModel]="(which === 'start' ? startLandmark() : endLandmark()).coordinates"
+                  (ngModelChange)="onLandmarkChange($any(which), 'coordinates', $event)"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
             </fieldset>
             }
           </div>
@@ -138,10 +157,43 @@
             severity="secondary"
             size="small"
             class="route-hand-toggle"
-            (click)="byHand.set(!byHand())"
+            (click)="toggleByHand()"
           >
-            {{ byHand() ? 'Search for places instead' : 'Type the places by hand' }}
+            {{ byHand() ? 'Search for places instead' : "Can't find it? Type a landmark" }}
           </button>
+        </lpg-section-card>
+
+        <lpg-section-card heading="3. Customers on this route">
+          <p class="route-credit">
+            Optional. Their confirmed orders go on this route's trip for the day first. You can also
+            add or remove customers later, from the route's details.
+          </p>
+          <lpg-form-field label="Add a customer" for="master_customer">
+            <lpg-search-select
+              inputId="master_customer"
+              [search]="customerSearch.search"
+              [itemLabel]="customerSearch.itemLabel"
+              [itemDetail]="customerSearch.itemDetail"
+              placeholder="Select a customer"
+              searchHint="Name, phone or consumer no."
+              noMatchMessage="No customers match"
+              [ngModel]="customerPick()"
+              (ngModelChange)="onCustomerPicked($event)"
+              name="master_customer"
+            />
+          </lpg-form-field>
+          @if (offTheRoadText(); as text) {
+          <p-message severity="warn">{{ text }}</p-message>
+          } @if (notCheckedText(); as text) {
+          <p-message severity="info">{{ text }}</p-message>
+          } @if (members().length > 0) {
+          <lpg-data-grid
+            [rows]="members()"
+            [columns]="memberColumns"
+            [loading]="membersBusy()"
+            ariaLabel="Customers on this route"
+          />
+          }
         </lpg-section-card>
       </div>
 

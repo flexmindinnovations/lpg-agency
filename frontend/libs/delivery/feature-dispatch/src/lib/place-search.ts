@@ -37,14 +37,94 @@ function appErrorCode(error: unknown): string | null {
   return isAppError(error) ? error.errorCode : null;
 }
 
-export function placeChoiceOf(point: GeoPointSchema): PlaceChoice {
+/** A saved point as a search choice; null for a landmark not on the map yet. */
+export function placeChoiceOf(point: GeoPointSchema): PlaceChoice | null {
+  const { latitude, longitude } = point;
+  if (
+    latitude === null ||
+    latitude === undefined ||
+    longitude === null ||
+    longitude === undefined
+  ) {
+    return null;
+  }
   return {
-    id: `${point.latitude},${point.longitude}`,
+    id: `${latitude},${longitude}`,
     label: point.label ?? '',
-    latitude: point.latitude,
-    longitude: point.longitude,
+    latitude,
+    longitude,
     pincode: null,
   };
+}
+
+/**
+ * A Start or End typed as a landmark ("Kondhwa", "Pune") when place search
+ * cannot be used. The map position is optional: pasted from a map, it lets the
+ * route be checked against its customers at once; left out, the place can be
+ * found on the map later from the route's details.
+ */
+export interface Landmark {
+  readonly place: string;
+  readonly city: string;
+  readonly coordinates: string;
+}
+
+export const EMPTY_LANDMARK: Landmark = { place: '', city: '', coordinates: '' };
+
+/** "18.5204, 73.8567" (as a map copies it), with a comma, space or semicolon between. */
+export function parseCoordinates(
+  text: string,
+): { readonly latitude: number; readonly longitude: number } | null {
+  const parts = text
+    .trim()
+    .split(/[\s,;]+/)
+    .filter((part) => part !== '');
+  if (parts.length !== 2) return null;
+  const [latitude, longitude] = parts.map(Number) as [number, number];
+  const valid =
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180;
+  return valid ? { latitude, longitude } : null;
+}
+
+/** The name every screen shows for a landmark: "Kondhwa, Pune", spaces tidied. */
+export function landmarkLabel(landmark: Landmark): string {
+  return [landmark.place, landmark.city]
+    .map((part) => part.trim().replace(/\s+/g, ' '))
+    .filter((part) => part !== '')
+    .join(', ');
+}
+
+/** True when map position text was typed but is not a latitude and longitude. */
+export function coordinatesInvalid(landmark: Landmark): boolean {
+  const text = landmark.coordinates.trim();
+  return text !== '' && parseCoordinates(text) === null;
+}
+
+/** The landmark as a route point; null until it has a name and a usable position (or none). */
+export function landmarkPoint(landmark: Landmark): GeoPointSchema | null {
+  const label = landmarkLabel(landmark);
+  if (label === '' || coordinatesInvalid(landmark)) return null;
+  const position = parseCoordinates(landmark.coordinates);
+  return position === null ? { label } : { ...position, label };
+}
+
+/** A saved point as the landmark fields, to change it. */
+export function landmarkOf(point: GeoPointSchema): Landmark {
+  const { latitude, longitude } = point;
+  const located = typeof latitude === 'number' && typeof longitude === 'number';
+  return {
+    place: point.label ?? '',
+    city: '',
+    coordinates: located ? `${latitude}, ${longitude}` : '',
+  };
+}
+
+/** True when the point is on the map (has its latitude and longitude). */
+export function isLocated(point: GeoPointSchema): boolean {
+  return typeof point.latitude === 'number' && typeof point.longitude === 'number';
 }
 
 export function geoPointOf(place: PlaceChoice): GeoPointSchema {

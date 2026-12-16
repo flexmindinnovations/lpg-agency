@@ -44,6 +44,8 @@ export type { ChangeCylinderStatusRequest } from './models/change-cylinder-statu
 export type { ChangeEmployeeStatusRequest } from './models/change-employee-status-request';
 export type { ChangeMyPasswordRequest } from './models/change-my-password-request';
 export type { ChannelSetting } from './models/channel-setting';
+export type { CheckMasterRouteCustomersRequest } from './models/check-master-route-customers-request';
+export type { CheckMasterRouteCustomersResponse } from './models/check-master-route-customers-response';
 export type { ClassifyCylinderTypeForGstRequest } from './models/classify-cylinder-type-for-gst-request';
 export type { CollectedEmptyRequest } from './models/collected-empty-request';
 export type { CollectedEmptyResponse } from './models/collected-empty-response';

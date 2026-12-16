@@ -54,10 +54,20 @@ interface Form {
   onCustomerPicked: (customer: CustomerResponse | null) => void;
   togglePick: (id: string, checked: boolean) => void;
   addCustomer: () => void;
+  findOnMap: (which: 'start' | 'end') => void;
+  locating: () => 'start' | 'end' | null;
 }
 
+const PLACES = 'http://test/api/v1/route-management/places';
+
+/** The same route with its Start typed as a landmark, not yet on the map. */
+const UNLOCATED = {
+  ...DETAIL,
+  master_route: { ...DETAIL.master_route, start: { label: 'Kondhwa, Pune' } },
+};
+
 describe('MasterRouteDetailDrawer', () => {
-  function open() {
+  function open(detail: unknown = DETAIL) {
     TestBed.configureTestingModule({
       imports: [MasterRouteDetailDrawer],
       providers: [
@@ -75,7 +85,7 @@ describe('MasterRouteDetailDrawer', () => {
     fixture.componentRef.setInput('visible', true);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne((req) => req.url === `${API}/m1`).flush(DETAIL);
+    http.expectOne((req) => req.url === `${API}/m1`).flush(detail);
     fixture.detectChanges();
     return { fixture, form: fixture.componentInstance as unknown as Form, http };
   }
@@ -122,6 +132,65 @@ describe('MasterRouteDetailDrawer', () => {
     form.addCustomer();
 
     http.expectNone(`${API}/m1/members`);
+  });
+
+  describe('a Start or End that is not on the map yet', () => {
+    it('is looked up by its name and saved with the position found, keeping its name', () => {
+      const { fixture, form, http } = open(UNLOCATED);
+      const changed = jest.fn();
+      fixture.componentInstance.membersChanged.subscribe(changed);
+
+      form.findOnMap('start');
+
+      expect(form.locating()).toBe('start');
+      const search = http.expectOne((req) => req.url === PLACES);
+      expect(search.request.params.get('q')).toBe('Kondhwa, Pune');
+      search.flush({
+        items: [{ label: 'Kondhwa, Pune, Maharashtra', latitude: 18.46, longitude: 73.89 }],
+      });
+      const save = http.expectOne(`${API}/m1`);
+      expect(save.request.method).toBe('PUT');
+      expect(save.request.body.start).toEqual({
+        latitude: 18.46,
+        longitude: 73.89,
+        label: 'Kondhwa, Pune',
+      });
+      expect(save.request.body.end).toEqual(DETAIL.master_route.end);
+      save.flush(DETAIL.master_route);
+      http.expectOne((req) => req.url === `${API}/m1`).flush(DETAIL);
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(form.locating()).toBeNull();
+    });
+
+    it('says so, and saves nothing, when the map finds no such place', () => {
+      const { form, http } = open(UNLOCATED);
+
+      form.findOnMap('start');
+      http.expectOne((req) => req.url === PLACES).flush({ items: [] });
+
+      expect(form.error()).toContain('Kondhwa, Pune');
+      expect(form.locating()).toBeNull();
+    });
+
+    it('says so when place search cannot be used today', () => {
+      const { form, http } = open(UNLOCATED);
+
+      form.findOnMap('start');
+      http
+        .expectOne((req) => req.url === PLACES)
+        .flush(
+          {
+            error_code: 'PLACE_SEARCH_LIMIT_REACHED',
+            title: 'Limit',
+            detail: 'No more searches today.',
+            status: 429,
+          },
+          { status: 429, statusText: 'Too many' },
+        );
+
+      expect(form.error()).toBeTruthy();
+      expect(form.locating()).toBeNull();
+    });
   });
 
   it('says why an address cannot be added', () => {

@@ -7,7 +7,9 @@ export interface MasterRouteMemberResponse {
   city?: (string | null);
   customer_id: string;
   customer_name: string;
+  distance_km?: (number | null);
   line_1: string;
   phone_number: string;
   pincode?: (string | null);
+  range_status?: 'inside' | 'outside' | 'unchecked';
 }

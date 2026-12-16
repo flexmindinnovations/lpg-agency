@@ -28,6 +28,7 @@ import { copyRouteApiV1RouteManagementRoutesRouteIdCopyPost } from './generated/
 import { searchPlacesApiV1RouteManagementPlacesGet } from './generated/fn/route-management/search-places-api-v-1-route-management-places-get';
 import { addressesNeedingLocationApiV1RouteManagementAddressesNeedingLocationGet } from './generated/fn/route-management/addresses-needing-location-api-v-1-route-management-addresses-needing-location-get';
 import { listMasterRoutesApiV1RouteManagementMasterRoutesGet } from './generated/fn/route-management/list-master-routes-api-v-1-route-management-master-routes-get';
+import { checkMasterRouteCustomersApiV1RouteManagementMasterRoutesCheckCustomersPost } from './generated/fn/route-management/check-master-route-customers-api-v-1-route-management-master-routes-check-customers-post';
 import { createMasterRouteApiV1RouteManagementMasterRoutesPost } from './generated/fn/route-management/create-master-route-api-v-1-route-management-master-routes-post';
 import { getMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdGet } from './generated/fn/route-management/get-master-route-api-v-1-route-management-master-routes-master-route-id-get';
 import { updateMasterRouteApiV1RouteManagementMasterRoutesMasterRouteIdPut } from './generated/fn/route-management/update-master-route-api-v-1-route-management-master-routes-master-route-id-put';
@@ -61,6 +62,8 @@ import type { MasterRouteResponse } from './generated/models/master-route-respon
 import type { MasterRouteListResponse } from './generated/models/master-route-list-response';
 import type { MasterRouteDetailResponse } from './generated/models/master-route-detail-response';
 import type { MasterRouteMemberResponse } from './generated/models/master-route-member-response';
+import type { CheckMasterRouteCustomersRequest } from './generated/models/check-master-route-customers-request';
+import type { CheckMasterRouteCustomersResponse } from './generated/models/check-master-route-customers-response';
 import type { StartMasterRouteRequest } from './generated/models/start-master-route-request';
 import type { PlaceSearchResponse } from './generated/models/place-search-response';
 import type { AddressNeedingLocationPageResponse } from './generated/models/address-needing-location-page-response';
@@ -341,6 +344,17 @@ export class DeliveryService {
       this.http,
       this.config.rootUrl,
       { master_route_id: masterRouteId, day },
+    ).pipe(map((res) => res.body));
+  }
+
+  /** The addresses behind these customers, each marked inside or outside the road. Saves nothing. */
+  checkMasterRouteCustomers(
+    request: CheckMasterRouteCustomersRequest,
+  ): Observable<CheckMasterRouteCustomersResponse> {
+    return checkMasterRouteCustomersApiV1RouteManagementMasterRoutesCheckCustomersPost(
+      this.http,
+      this.config.rootUrl,
+      { body: request },
     ).pipe(map((res) => res.body));
   }
 

@@ -13,8 +13,26 @@
         } @if (master(); as route) {
         <lpg-section-card heading="Details">
           <lpg-detail-list>
-            <lpg-detail-item label="From">{{ route.start.label || 'Not named' }}</lpg-detail-item>
-            <lpg-detail-item label="To">{{ route.end.label || 'Not named' }}</lpg-detail-item>
+            @for (end of [{ key: 'start', label: 'From' }, { key: 'end', label: 'To' }]; track
+            end.key) {
+            <lpg-detail-item [label]="end.label">
+              {{ $any(route)[end.key].label || 'Not named' }} @if (!isLocated($any(route)[end.key]))
+              {
+              <span class="not-on-map">Not on the map yet</span>
+              <button
+                *lpgHasPermission="'routes:manage'"
+                pButton
+                type="button"
+                size="small"
+                severity="secondary"
+                [disabled]="locating() !== null"
+                (click)="findOnMap($any(end.key))"
+              >
+                @if (locating() === end.key) {<i class="pi pi-spin pi-spinner"></i> } Find on map
+              </button>
+              }
+            </lpg-detail-item>
+            }
             <lpg-detail-item label="Status"
               >{{ route.is_active ? 'On' : 'Switched off' }}</lpg-detail-item
             >

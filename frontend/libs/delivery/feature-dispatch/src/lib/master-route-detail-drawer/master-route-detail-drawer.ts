@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { map } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { Drawer } from 'primeng/drawer';
@@ -35,6 +35,8 @@ import {
   type MasterRouteDetailResponse,
   type MasterRouteMemberResponse,
 } from '@lpg/shared/data-access';
+import { memberAddress, memberColumns } from '../master-route-members';
+import { isLocated } from '../place-search';
 
 function addressText(address: CustomerAddressResponse): string {
   return [address.line_1, address.area, address.city, address.pincode]
@@ -109,20 +111,17 @@ export class MasterRouteDetailDrawer {
   protected readonly customerName = (customer: CustomerResponse) => customer.full_name;
   protected readonly customerFacts = customerFacts;
 
+  protected readonly isLocated = isLocated;
+  /** Which end is being looked up on the map, if any. */
+  protected readonly locating = signal<'start' | 'end' | null>(null);
+
   protected readonly columns: DataGridColumn<MasterRouteMemberResponse>[] = [
-    { field: 'customer_name', header: 'Customer', sortable: true },
-    {
-      field: 'line_1',
-      header: 'Address',
-      valueFormatter: (_value, row) =>
-        [row.line_1, row.area, row.city].filter((part) => !!part).join(', '),
-    },
-    { field: 'pincode', header: 'Pincode', sortable: true, width: 110 },
+    ...memberColumns(),
     rowActionsColumn<MasterRouteMemberResponse>([
       {
         icon: 'pi pi-times',
         text: 'Remove',
-        label: (row) => `Remove ${row.customer_name}, ${row.line_1}, from this route`,
+        label: (row) => `Remove ${row.customer_name}, ${memberAddress(row)}, from this route`,
         severity: 'danger',
         onAction: (row) => this.removeMember(row),
       },
@@ -147,6 +146,50 @@ export class MasterRouteDetailDrawer {
         .filter((address) => !riding.has(address.id))
         .map((address) => ({ id: address.id, text: addressText(address), checked: true })),
     );
+  }
+
+  /**
+   * A Start or End typed as a landmark has no map position until it is found:
+   * look the name up once place search works, and keep the position it gives.
+   */
+  protected findOnMap(which: 'start' | 'end'): void {
+    const route = this.master();
+    if (route === null || this.locating() !== null) return;
+    const label = route[which].label ?? '';
+    this.locating.set(which);
+    this.error.set(null);
+    this.delivery
+      .searchPlaces(label, 1)
+      .pipe(
+        switchMap(({ items }) => {
+          const hit = items[0];
+          if (hit === undefined) return of(null);
+          const found = { latitude: hit.latitude, longitude: hit.longitude, label };
+          return this.delivery.updateMasterRoute(route.id, {
+            name: route.name,
+            start: which === 'start' ? found : route.start,
+            end: which === 'end' ? found : route.end,
+            via_points: route.via_points,
+          });
+        }),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.locating.set(null);
+          if (saved === null) {
+            this.error.set(
+              `No place on the map matches "${label}". Edit the route and paste its map position, or try a fuller name.`,
+            );
+            return;
+          }
+          this.load(route.id);
+          this.membersChanged.emit();
+        },
+        error: (error: unknown) => {
+          this.locating.set(null);
+          this.error.set(errorMessageFor(error));
+        },
+      });
   }
 
   protected togglePick(id: string, checked: boolean): void {
