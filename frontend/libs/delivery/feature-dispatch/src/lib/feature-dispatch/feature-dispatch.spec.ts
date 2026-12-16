@@ -157,4 +157,38 @@ describe('FeatureDispatch with modules switched off', () => {
       ]);
     });
   });
+
+  describe('the buttons in the trip details', () => {
+    type Trip = {
+      selectedRoute: { set: (route: unknown) => void };
+      loading: { set: (busy: boolean) => void };
+      onReconcileRoute: () => void;
+      onCancelRoute: () => void;
+      isRunning: (action: 'cancel' | 'optimize' | 'reconcile') => boolean;
+    };
+
+    it('spins only the button that was clicked, not every button', () => {
+      const { component } = open([]);
+      const page = component as unknown as Trip;
+      page.selectedRoute.set({ id: 'route-1', status: 'completed' });
+
+      page.onReconcileRoute();
+
+      expect(page.isRunning('reconcile')).toBe(true);
+      expect(page.isRunning('cancel')).toBe(false);
+      expect(page.isRunning('optimize')).toBe(false);
+    });
+
+    it('stops spinning when the request ends', () => {
+      const { component } = open([]);
+      const page = component as unknown as Trip;
+      page.selectedRoute.set({ id: 'route-1', status: 'completed' });
+      page.onCancelRoute();
+      expect(page.isRunning('cancel')).toBe(true);
+
+      page.loading.set(false);
+
+      expect(page.isRunning('cancel')).toBe(false);
+    });
+  });
 });

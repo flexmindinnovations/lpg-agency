@@ -19,6 +19,7 @@ function master(overrides: Partial<MasterRouteResponse> = {}): MasterRouteRespon
 }
 
 interface Form {
+  masterChoices: () => { id: string; label: string }[];
   masterId: () => string | null;
   driverId: { (): string | null; set: (value: string | null) => void };
   vehicleId: { (): string | null; set: (value: string | null) => void };
@@ -132,5 +133,18 @@ describe('StartRouteDrawer', () => {
     fixture.detectChanges();
 
     expect(form.error()).toBeTruthy();
+  });
+
+  it('names each route in the list by its name and the first part of its places', () => {
+    const long = master({
+      name: 'Route 1',
+      start: { latitude: 18.49, longitude: 73.88, label: 'Kondhwa Marg, Wanawadi, Pune, India' },
+      end: { latitude: 18.51, longitude: 73.89, label: 'Gurudwara Guru Nanak Darbar, Pune Camp' },
+    });
+    const { form } = open([long]);
+
+    expect(form.masterChoices().map((choice) => choice.label)).toEqual([
+      'Route 1 · Kondhwa Marg to Gurudwara Guru Nanak Darbar',
+    ]);
   });
 });

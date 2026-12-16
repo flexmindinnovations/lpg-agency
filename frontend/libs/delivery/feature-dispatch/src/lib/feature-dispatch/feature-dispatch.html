@@ -660,12 +660,12 @@
           [disabled]="loading()"
           (click)="onCancelRoute()"
         >
-          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-times'"></i>
+          <i [class]="isRunning('cancel') ? 'pi pi-spin pi-spinner' : 'pi pi-times'"></i>
           <span>Cancel trip</span>
         </button>
         } @if (canReconcileRoute()) {
         <button pButton type="button" [disabled]="loading()" (click)="onReconcileRoute()">
-          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-check-square'"></i>
+          <i [class]="isRunning('reconcile') ? 'pi pi-spin pi-spinner' : 'pi pi-check-square'"></i>
           <span>Settle trip</span>
         </button>
         } @if (canDeclareCashHandover()) {
@@ -677,7 +677,7 @@
           [disabled]="loading()"
           (click)="openCashHandoverForm()"
         >
-          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-wallet'"></i>
+          <i class="pi pi-wallet"></i>
           <span>Declare Cash Handover</span>
         </button>
         }
@@ -876,7 +876,7 @@
           pTooltip="Reorder stops for a shorter total distance (AI-estimated)"
           tooltipPosition="top"
         >
-          <i [class]="loading() ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
+          <i [class]="isRunning('optimize') ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'"></i>
           <span>Optimise stop order</span>
         </button>
         }
@@ -904,7 +904,8 @@
             </div>
             @if (orderById().get(stop.order_id); as order) {
             <span class="stop-card__failure">
-              {{ order.delivery_address.address_line }} · {{ orderCylinders(order) }}
+              @if (order.customer?.full_name; as customer) {<strong>{{ customer }}</strong> · } {{
+              order.delivery_address.address_line }} · {{ orderCylinders(order) }}
             </span>
             } @if (stop.failure_reason) {
             <span class="stop-card__failure">{{ stop.failure_reason }}</span>

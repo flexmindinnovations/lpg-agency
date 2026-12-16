@@ -46,6 +46,7 @@ import {
 import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
+import { firstPart } from '../place-search';
 import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
@@ -162,10 +163,8 @@ function toDateOnlyString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-/** A place name from the map search is a whole address; a list wants its first part. */
-function firstPart(place: string): string {
-  return place.split(',')[0].trim();
-}
+/** A button in the trip details that runs a request and shows its own spinner. */
+type TripAction = 'cancel' | 'optimize' | 'reconcile';
 
 @Component({
   selector: 'lpg-feature-dispatch',
@@ -395,6 +394,8 @@ export class FeatureDispatch implements OnInit {
   }
 
   protected readonly loading = signal(false);
+  /** Which trip button started the request that is running; only that button spins. */
+  private readonly runningAction = signal<TripAction | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly infoMessage = signal<string | null>(null);
 
@@ -1150,10 +1151,20 @@ export class FeatureDispatch implements OnInit {
     });
   }
 
+  /** True while `action` is the request in flight, so a page-wide wait does not spin every button. */
+  protected isRunning(action: TripAction): boolean {
+    return this.loading() && this.runningAction() === action;
+  }
+
+  private start(action: TripAction): void {
+    this.runningAction.set(action);
+    this.loading.set(true);
+  }
+
   protected onCancelRoute(): void {
     const route = this.selectedRoute();
     if (!route) return;
-    this.loading.set(true);
+    this.start('cancel');
     this.deliveryService.updateRouteStatus(route.id, 'cancelled').subscribe({
       next: () => {
         this.refreshSelectedRoute();
@@ -1169,7 +1180,7 @@ export class FeatureDispatch implements OnInit {
   protected onOptimizeRoute(): void {
     const route = this.selectedRoute();
     if (!route) return;
-    this.loading.set(true);
+    this.start('optimize');
     this.deliveryService.optimizeRoute(route.id).subscribe({
       next: (result) => {
         this.selectedRoute.set(result.route);
@@ -1190,7 +1201,7 @@ export class FeatureDispatch implements OnInit {
   protected onReconcileRoute(): void {
     const route = this.selectedRoute();
     if (!route) return;
-    this.loading.set(true);
+    this.start('reconcile');
     this.deliveryService.completeRouteReconciliation(route.id).subscribe({
       next: () => {
         this.refreshSelectedRoute();

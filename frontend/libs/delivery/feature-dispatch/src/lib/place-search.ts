@@ -37,6 +37,11 @@ function appErrorCode(error: unknown): string | null {
   return isAppError(error) ? error.errorCode : null;
 }
 
+/** A place name from the map search is a whole address; a list wants its first part. */
+export function firstPart(place: string): string {
+  return place.split(',')[0]?.trim() ?? '';
+}
+
 /** A saved point as a search choice; null for a landmark not on the map yet. */
 export function placeChoiceOf(point: GeoPointSchema): PlaceChoice | null {
   const { latitude, longitude } = point;
