@@ -1,5 +1,5 @@
-import type { MasterRouteResponse } from '@lpg/shared/data-access';
-import { crewForOrder, pincodeOfAddress } from './trip-crew';
+import type { MasterRouteResponse, RouteResponse } from '@lpg/shared/data-access';
+import { crewForOrder, pincodeOfAddress, plannedTripForOrder } from './trip-crew';
 
 const point = { label: 'x', latitude: 18, longitude: 73 };
 
@@ -81,5 +81,47 @@ describe('crewForOrder', () => {
   it('gives nothing for an address with no pincode', () => {
     const noPin = { ...order, delivery_address: { address_line: 'Chakan' } };
     expect(crewForOrder(noPin, [master()], free)).toBeNull();
+  });
+});
+
+describe('plannedTripForOrder', () => {
+  const waiting = { ...order, requested_date: '2026-12-16T00:00:00Z' };
+
+  function trip(over: Partial<RouteResponse> = {}): RouteResponse {
+    return {
+      id: 'r1',
+      branch_id: 'b1',
+      date: '2026-12-16',
+      driver_id: 'd1',
+      vehicle_id: 'v1',
+      status: 'planned',
+      version: 1,
+      tenant_id: 't1',
+      plan: { number: 'RT-1', covered_pincodes: ['410501'] },
+      ...over,
+    } as RouteResponse;
+  }
+
+  it('gives the planned trip of that day that serves the pincode', () => {
+    expect(plannedTripForOrder(waiting, [trip()])?.id).toBe('r1');
+  });
+
+  it('skips a trip that is loaded, on another day or branch, or serves another pincode', () => {
+    expect(plannedTripForOrder(waiting, [trip({ status: 'loaded' })])).toBeNull();
+    expect(plannedTripForOrder(waiting, [trip({ date: '2026-12-17' })])).toBeNull();
+    expect(plannedTripForOrder(waiting, [trip({ branch_id: 'b2' })])).toBeNull();
+    expect(
+      plannedTripForOrder(waiting, [
+        trip({ plan: { number: 'RT-1', covered_pincodes: ['411001'] } } as Partial<RouteResponse>),
+      ]),
+    ).toBeNull();
+  });
+
+  it('picks none when two trips serve the pincode', () => {
+    expect(plannedTripForOrder(waiting, [trip(), trip({ id: 'r2' })])).toBeNull();
+  });
+
+  it('gives nothing for a trip planned the old way, with no plan', () => {
+    expect(plannedTripForOrder(waiting, [trip({ plan: null })])).toBeNull();
   });
 });

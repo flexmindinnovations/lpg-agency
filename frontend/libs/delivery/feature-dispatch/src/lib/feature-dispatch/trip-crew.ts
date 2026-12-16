@@ -1,4 +1,4 @@
-import type { MasterRouteResponse } from '@lpg/shared/data-access';
+import type { MasterRouteResponse, RouteResponse } from '@lpg/shared/data-access';
 
 /** The crew a master route runs with by default. */
 export interface TripCrew {
@@ -47,4 +47,31 @@ export function crewForOrder(
     if (isFree(crew)) crews.set(`${crew.driverId}|${crew.vehicleId}`, crew);
   }
   return crews.size === 1 ? [...crews.values()][0] : null;
+}
+
+/**
+ * The trip already planned for the order's day that serves its pincode: the
+ * order joins it, with that trip's driver and van. Only a trip whose van is
+ * not loaded yet can take more orders. Two such trips are a choice for the
+ * admin, so none is picked then.
+ */
+export function plannedTripForOrder(
+  order: {
+    branch_id: string;
+    requested_date: string;
+    delivery_address: { address_line: string };
+  },
+  routes: readonly RouteResponse[],
+): RouteResponse | null {
+  const pincode = pincodeOfAddress(order.delivery_address.address_line);
+  if (!pincode) return null;
+  const day = order.requested_date.slice(0, 10);
+  const matches = routes.filter(
+    (route) =>
+      route.status === 'planned' &&
+      route.branch_id === order.branch_id &&
+      route.date.slice(0, 10) === day &&
+      (route.plan?.covered_pincodes ?? []).includes(pincode),
+  );
+  return matches.length === 1 ? matches[0] : null;
 }

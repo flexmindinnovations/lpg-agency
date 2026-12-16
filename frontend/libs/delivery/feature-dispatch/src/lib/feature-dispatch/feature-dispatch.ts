@@ -49,7 +49,7 @@ import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fi
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
 import { firstPart } from '../place-search';
-import { crewForOrder } from './trip-crew';
+import { crewForOrder, plannedTripForOrder } from './trip-crew';
 import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
@@ -750,6 +750,21 @@ export class FeatureDispatch implements OnInit {
       this.tripOrderCount() > 0 &&
       !this.tripShort(),
   );
+
+  /**
+   * From an Unrouted card: when a trip for the order's day already serves its
+   * pincode, the order joins it (its driver and van come with it); otherwise
+   * a new trip opens, with the usual crew filled in when one is free.
+   */
+  protected planTripFor(order: OrderResponse): void {
+    const trip = this.hasRouteManagement() ? plannedTripForOrder(order, this.routes()) : null;
+    if (trip) {
+      this.openTripSheetFor(trip);
+      this.tripOrderIds.set(new Set([order.id]));
+      return;
+    }
+    this.openNewTrip(order);
+  }
 
   protected openNewTrip(preselectOrder?: OrderResponse): void {
     const branchId =

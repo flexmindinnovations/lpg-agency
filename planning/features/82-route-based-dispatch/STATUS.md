@@ -93,3 +93,8 @@ Also: a route past its cutoff is skipped by the matcher; moving the order to the
 
 - **Checked:** `nx test` and `nx lint` for feature-dispatch, `nx build dashboard`; faked-API browser check in dark and light (18 checks: filled, two crews, crew busy, note shown only when filled).
 - **Not checked:** against a real backend. Matching is by pincode only; an order served by a route's road but not its pincodes gets no crew.
+
+**2026-12-16 (Plan Trip joins the trip already started):** After a trip is started from a master route its driver and van are "on a trip", so the crew pre-fill above had nothing to fill in. "Plan Trip" on an Unrouted card now first looks for a planned trip (van not loaded) of the order's branch and day that serves its pincode. If there is exactly one, it opens that trip ("Load & dispatch trip") with its driver and van and the order ticked. Otherwise it opens a New trip as before.
+
+- **Checked:** `nx test` and `nx lint` for feature-dispatch (4 new unit tests), `nx build dashboard`; faked-API browser check in dark and light, 8 checks (existing trip opens with its crew and the order ticked; another pincode gives a New trip).
+- **Not checked:** against a real backend. Matching is by pincode only.
