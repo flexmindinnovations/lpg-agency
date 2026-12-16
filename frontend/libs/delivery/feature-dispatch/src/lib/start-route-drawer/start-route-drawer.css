@@ -104,3 +104,30 @@
 .start-fields__wide {
   grid-column: 1 / -1;
 }
+
+.start-extra {
+  margin: var(--spacing-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-extra__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) 0;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.start-extra__who {
+  display: grid;
+  min-width: 0;
+}
+
+.start-extra__detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+}

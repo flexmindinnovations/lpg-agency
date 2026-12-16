@@ -132,6 +132,66 @@
           </ul>
           } }
         </lpg-section-card>
+
+        <lpg-section-card heading="Other orders for this trip">
+          <p class="start-summary">
+            An order from a customer who is not on {{ route.name }} can go on this trip too.
+          </p>
+          <lpg-form-field label="Add an order" for="start_extra">
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="start_extra"
+              name="start_extra"
+              [options]="extraChoices()"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Search by customer or order number"
+              emptyMessage="No other order is waiting"
+              emptyFilterMessage="No waiting order matches"
+              [ngModel]="null"
+              (ngModelChange)="addExtra($event)"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </lpg-form-field>
+          @if (extraOrders().length > 0) {
+          <ul class="start-extra" aria-label="Orders added by hand">
+            @for (order of extraOrders(); track order.id) {
+            <li class="start-extra__row">
+              <span class="start-extra__who">
+                <span class="start-orders__customer">{{ order.customer }}</span>
+                <span class="start-extra__detail">
+                  <button
+                    type="button"
+                    class="start-orders__order"
+                    [attr.aria-label]="'Show order ' + order.number"
+                    (click)="orderOpened.emit(order.id)"
+                  >
+                    {{ order.number }}
+                  </button>
+                  @if (order.cylinders) {
+                  <span class="start-orders__cylinders">{{ order.cylinders }}</span>
+                  }
+                  <span class="start-orders__cylinders">{{ order.day }}</span>
+                </span>
+              </span>
+              <button
+                pButton
+                type="button"
+                severity="danger"
+                [text]="true"
+                pTooltip="Remove"
+                [attr.aria-label]="'Remove order ' + order.number"
+                (click)="removeExtra(order.id)"
+              >
+                <i class="pi pi-times" aria-hidden="true"></i>
+              </button>
+            </li>
+            }
+          </ul>
+          }
+        </lpg-section-card>
         }
 
         <lpg-section-card heading="Driver and van for the day">
