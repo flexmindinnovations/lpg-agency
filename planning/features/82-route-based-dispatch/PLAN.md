@@ -219,7 +219,8 @@ every day, so the admin creates them **once** and starts them each day.
 - **Master route** (new): name, branch, start, end, via points, path, corridor,
   covered pincodes, default cutoff time of day, optional default driver and van
   (suggestions). Created, edited and deactivated on a **Routes** page under
-  Logistics. Never deleted.
+  Logistics. Deleted only if no trip was ever started from it (2026-12-17);
+  otherwise only switched off.
 - **Trip** (the existing `Route`): one day's run of a master route. **Start for
   a date** copies the master's road and rules and takes the day's driver, van and
   cutoff (the master's defaults, each changeable that day). A one-off trip with no

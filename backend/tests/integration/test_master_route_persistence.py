@@ -436,6 +436,60 @@ class TestTripsRememberTheirMasterRoute:
         assert await _in_tenant(database, agency.tenant_id, count) == ({master.id: 1}, {})
 
 
+class TestDeleting:
+    async def test_deleting_a_master_route_removes_it_and_its_customer_links(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        master = _master(agency)
+        await _save(database, agency, master)
+
+        async def add_then_delete(repo: SqlAlchemyMasterRouteRepository, _uow: object) -> None:
+            await repo.add_members(master.id, agency.tenant_id, agency.address_ids, added_by=None)
+            assert await repo.trip_count(master.id) == 0
+            await repo.delete(master.id)
+
+        await _in_tenant(database, agency.tenant_id, add_then_delete)
+
+        assert await _load(database, agency.tenant_id, master.id) is None
+        async with admin_engine.begin() as connection:
+            left = await connection.scalar(
+                text(
+                    "SELECT count(*) FROM delivery.master_route_member WHERE master_route_id = :i"
+                ),
+                {"i": master.id},
+            )
+        assert left == 0
+
+    async def test_a_trip_started_from_the_route_is_counted(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        agency = await _seed(admin_engine)
+        master = _master(agency)
+        await _save(database, agency, master)
+        route = Route(
+            route_id=uuid.uuid4(),
+            tenant_id=agency.tenant_id,
+            branch_id=agency.branch_id,
+            driver_id=agency.driver_id,
+            vehicle_id=agency.vehicle_id,
+            route_date=datetime(2026, 12, 17, 3, 0, tzinfo=UTC),
+            plan=RoutePlan(
+                number="RT-20261217-01", start=START, end=END, master_route_id=master.id
+            ),
+        )
+        context = RequestTenantContext(tenant_id=agency.tenant_id)
+        async for session in database.open_session(tenant_id=agency.tenant_id):
+            async with SqlAlchemyUnitOfWork(session, context) as uow:
+                await SqlAlchemyRouteRepository(uow).save(route)
+                await uow.commit()
+
+        async def count(repo: SqlAlchemyMasterRouteRepository, _uow: object) -> int:
+            return await repo.trip_count(master.id)
+
+        assert await _in_tenant(database, agency.tenant_id, count) == 1
+
+
 class TestSavingWithCustomers:
     async def test_a_new_master_route_and_its_customers_are_saved_in_one_transaction(
         self, database: Database, admin_engine: AsyncEngine

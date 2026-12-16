@@ -27023,6 +27023,43 @@
       }
     },
     "/api/v1/route-management/master-routes/{master_route_id}": {
+      "delete": {
+        "operationId": "delete_master_route_api_v1_route_management_master_routes__master_route_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "master_route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Master Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Trips were started from it: switch it off instead"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete a master route no trip was ever started from",
+        "tags": [
+          "Route management"
+        ]
+      },
       "get": {
         "operationId": "get_master_route_api_v1_route_management_master_routes__master_route_id__get",
         "parameters": [

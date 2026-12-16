@@ -4,6 +4,7 @@
   its road, corridor, pincodes, default cutoff time and suggested crew. The road
   path is drawn by the map service when it can be.
 * `SetMasterRouteActiveUseCase` - retire a master route or bring it back.
+* `DeleteMasterRouteUseCase` - remove a master route no trip was ever started from.
 * `AddMasterRouteMembersUseCase` / `RemoveMasterRouteMemberUseCase` - the delivery
   addresses that always ride it; their orders go to its trip for the day first.
   Create and update can also set the whole list of addresses in one save.
@@ -239,6 +240,27 @@ class SetMasterRouteActiveUseCase:
         master.activate() if active else master.deactivate()
         await self._masters.save(master)
         return await _commit_summary(self._masters, self._unit_of_work, master)
+
+
+class DeleteMasterRouteUseCase:
+    """Remove a master route, but only one no trip was ever started from: a trip
+    remembers its master route, so one with trips can only be switched off."""
+
+    def __init__(self, masters: MasterRouteRepository, unit_of_work: UnitOfWork) -> None:
+        self._masters = masters
+        self._unit_of_work = unit_of_work
+
+    async def execute(self, master_route_id: uuid.UUID) -> None:
+        master = await _get(self._masters, master_route_id)
+        trips = await self._masters.trip_count(master.id)
+        if trips:
+            msg = (
+                f'"{master.name}" has had {trips} trip{"s" if trips != 1 else ""} started '
+                "from it, so it cannot be deleted. Switch it off instead."
+            )
+            raise ConflictError(msg, master_route_id=str(master.id), trips=trips)
+        await self._masters.delete(master.id)
+        await self._unit_of_work.commit()
 
 
 # ---------------------------------------------------------------------------

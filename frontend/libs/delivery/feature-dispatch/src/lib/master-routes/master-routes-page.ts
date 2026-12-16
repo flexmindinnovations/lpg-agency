@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ConfirmationService } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
@@ -82,6 +83,7 @@ export class MasterRoutesPage implements OnInit {
   private readonly delivery = inject(DeliveryService);
   private readonly branchService = inject(AdminBranchService);
   private readonly notify = inject(NotifyService);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly masters = signal<MasterRouteResponse[]>([]);
   protected readonly branches = signal<BranchResponse[]>([]);
@@ -155,6 +157,13 @@ export class MasterRoutesPage implements OnInit {
         severity: (row) => (row.is_active ? 'danger' : 'primary'),
         onAction: (row) => this.setActive(row.id, !row.is_active),
       },
+      {
+        icon: 'pi pi-trash',
+        text: 'Delete',
+        label: (row) => `Delete ${row.name}`,
+        severity: 'danger',
+        onAction: (row) => this.confirmDelete(row),
+      },
     ]),
   ];
 
@@ -208,6 +217,30 @@ export class MasterRoutesPage implements OnInit {
     const master = this.masters().find((m) => m.id === id) ?? null;
     this.showDetail.set(false);
     this.openEditor(master);
+  }
+
+  /** A route no trip was ever started from can go; the server refuses one that has trips. */
+  protected confirmDelete(master: MasterRouteResponse): void {
+    this.confirmation.confirm({
+      header: 'Delete master route?',
+      message: `"${master.name}" and its customer list will be removed. This cannot be undone. A route that trips were started from cannot be deleted; switch it off instead.`,
+      acceptLabel: 'Delete',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => this.delete(master),
+    });
+  }
+
+  private delete(master: MasterRouteResponse): void {
+    this.errorMessage.set(null);
+    this.delivery.deleteMasterRoute(master.id).subscribe({
+      next: () => {
+        this.notify.success(`${master.name} is deleted.`);
+        this.showDetail.set(false);
+        this.load();
+      },
+      error: (error: unknown) => this.failed(error, master.id),
+    });
   }
 
   protected setActive(id: string, isActive: boolean): void {

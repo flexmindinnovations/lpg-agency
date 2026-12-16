@@ -56,6 +56,7 @@ from lpg.application.delivery.master_routes import (
     AddMasterRouteMembersUseCase,
     CreateMasterRouteCommand,
     CreateMasterRouteUseCase,
+    DeleteMasterRouteUseCase,
     FindCustomerAddressesUseCase,
     GetMasterRouteUseCase,
     ListMasterRoutesUseCase,
@@ -472,6 +473,21 @@ async def set_master_route_active(
         master_route_id, active=request.is_active
     )
     return _master_response(summary)
+
+
+@router.delete(
+    "/master-routes/{master_route_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a master route no trip was ever started from",
+    dependencies=[Depends(require_permission("routes:manage"))],
+    responses={409: {"description": "Trips were started from it: switch it off instead"}},
+)
+async def delete_master_route(
+    master_route_id: uuid.UUID,
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+    uow: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> None:
+    await DeleteMasterRouteUseCase(masters, uow).execute(master_route_id)
 
 
 @router.post(
