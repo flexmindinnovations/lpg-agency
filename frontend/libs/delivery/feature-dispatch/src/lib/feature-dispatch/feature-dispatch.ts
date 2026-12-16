@@ -213,6 +213,12 @@ export class FeatureDispatch implements OnInit {
   protected readonly hasRouteManagement = computed(() =>
     this.modules.isEnabled('route_management'),
   );
+  /** Staff who may manage routes start a trip from the board's one button; others plan by order. */
+  protected readonly canManageRoutes = computed(
+    () =>
+      this.hasRouteManagement() &&
+      (this.authService.principal()?.permissions.has('routes:manage') ?? false),
+  );
   protected readonly showNewRoute = signal(false);
   protected readonly showStartRoute = signal(false);
   /** Master routes that can be started today (ADR-084); loaded with the board. */
@@ -367,7 +373,7 @@ export class FeatureDispatch implements OnInit {
     this.loadUnassignedOrders();
   }
 
-  /** The master routes "Start a route" offers; only for staff who may manage routes. */
+  /** The master routes "Start a trip" offers; only for staff who may manage routes. */
   private loadMasterRoutes(): void {
     if (!this.hasRouteManagement()) return;
     if (!this.authService.principal()?.permissions.has('routes:manage')) return;

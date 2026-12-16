@@ -3,7 +3,7 @@
   position="right"
   [modal]="true"
   styleClass="!w-full md:!w-[var(--drawer-width)]"
-  header="Start a route"
+  header="Start a trip"
 >
   <ng-template #content>
     <form (ngSubmit)="save()" class="dialog-form">
@@ -12,7 +12,8 @@
         <p-message severity="error">{{ msg }}</p-message>
         } @if (masters().length === 0) {
         <p-message severity="info"
-          >There is no master route to start. Create one on the Routes page first.</p-message
+          >There is no saved route to start. Create one on the Routes page, or plan a one-off road
+          below.</p-message
         >
         }
         <lpg-section-card heading="Which route, which day">
@@ -33,6 +34,18 @@
                 appendTo="body"
               />
             </lpg-form-field>
+            <p class="start-fields__wide start-oneoff">
+              Not on a saved route?
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                [text]="true"
+                (click)="planOneOff()"
+              >
+                Plan a one-off road
+              </button>
+            </p>
             <lpg-form-field label="Day" for="start_day">
               <p-datepicker
                 inputId="start_day"

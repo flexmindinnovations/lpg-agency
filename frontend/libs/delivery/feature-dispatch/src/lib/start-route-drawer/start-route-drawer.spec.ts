@@ -27,6 +27,8 @@ interface Form {
   canSave: () => boolean;
   error: () => string | null;
   onMasterChange: (id: string | null) => void;
+  planOneOff: () => void;
+  visible: () => boolean;
   save: () => void;
 }
 
@@ -53,6 +55,17 @@ describe('StartRouteDrawer', () => {
     form.day.set(new Date(2026, 11, 16));
     return { fixture, form, http: TestBed.inject(HttpTestingController) };
   }
+
+  it('hands over to the one-off road form, closing itself', () => {
+    const { fixture, form } = open([master()]);
+    const handedOver = jest.fn();
+    fixture.componentInstance.oneOff.subscribe(handedOver);
+
+    form.planOneOff();
+
+    expect(handedOver).toHaveBeenCalledTimes(1);
+    expect(form.visible()).toBe(false);
+  });
 
   it('picks the master route, and leaves the driver and van to choose', () => {
     const { form } = open([master()]);

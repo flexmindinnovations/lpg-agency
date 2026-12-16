@@ -11,8 +11,8 @@ import { FeatureDispatch } from './feature-dispatch';
 const API = 'http://test/api/v1';
 
 describe('FeatureDispatch with modules switched off', () => {
-  function open(off: readonly string[]) {
-    const permissions = new Set(['weighment:record']);
+  function open(off: readonly string[], more: readonly string[] = []) {
+    const permissions = new Set(['weighment:record', ...more]);
     TestBed.configureTestingModule({
       imports: [FeatureDispatch],
       providers: [
@@ -30,6 +30,7 @@ describe('FeatureDispatch with modules switched off', () => {
     const component = fixture.componentInstance as unknown as {
       ngOnInit: () => void;
       onTripWarehouseChange: (id: string) => void;
+      canManageRoutes: () => boolean;
       routeColumns: { header: string; cellRendererParams?: Record<string, unknown> }[];
     };
     component.ngOnInit();
@@ -50,6 +51,18 @@ describe('FeatureDispatch with modules switched off', () => {
     expect(openTrip.text).toBe('Open trip');
     expect(openTrip.icon).toContain('pi-');
     expect(http.match((r) => r.url === `${API}/routes/route-9`)).toHaveLength(1);
+  });
+
+  it('shows the one Start a trip button to staff who manage routes', () => {
+    expect(open([], ['routes:manage']).component.canManageRoutes()).toBe(true);
+  });
+
+  it('shows no Start a trip button to staff who may not manage routes', () => {
+    expect(open([]).component.canManageRoutes()).toBe(false);
+  });
+
+  it('shows no Start a trip button while route management is off', () => {
+    expect(open(['route_management'], ['routes:manage']).component.canManageRoutes()).toBe(false);
   });
 
   it('loads the scales while the Scales module is on', () => {

@@ -12,37 +12,17 @@
   }
 
   <ng-template lpgPageActions>
-    @if (hasRouteManagement()) {
-    <button
-      *lpgHasPermission="'routes:manage'"
-      pButton
-      type="button"
-      (click)="showStartRoute.set(true)"
-    >
+    @if (canManageRoutes()) {
+    <button pButton type="button" (click)="showStartRoute.set(true)">
       <i class="pi pi-play"></i>
-      <span>Start a route</span>
+      <span>Start a trip</span>
     </button>
-    <button
-      *lpgHasPermission="'routes:manage'"
-      pButton
-      type="button"
-      severity="secondary"
-      (click)="showNewRoute.set(true)"
-    >
-      <i class="pi pi-plus"></i>
-      <span>New route</span>
-    </button>
-    }
-    <button
-      #newTripTriggerEl
-      pButton
-      type="button"
-      [severity]="hasRouteManagement() ? 'secondary' : 'primary'"
-      (click)="openNewTrip()"
-    >
+    } @else {
+    <button #newTripTriggerEl pButton type="button" (click)="openNewTrip()">
       <i class="pi pi-plus"></i>
       <span>New trip</span>
     </button>
+    }
   </ng-template>
   <div class="data-toolbar">
     <div class="filters-row data-toolbar__filters">
@@ -961,6 +941,7 @@
   [vehicles]="vehicleOptions()"
   [defaultDate]="filterDate()"
   (started)="onRouteStarted($event)"
+  (oneOff)="showNewRoute.set(true)"
 />
 <lpg-new-route-drawer
   [(visible)]="showNewRoute"

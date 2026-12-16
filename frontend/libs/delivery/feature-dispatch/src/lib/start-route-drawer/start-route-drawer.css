@@ -4,6 +4,15 @@
   gap: var(--spacing-md);
 }
 
+.start-oneoff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
 .start-fields__wide {
   grid-column: 1 / -1;
 }
