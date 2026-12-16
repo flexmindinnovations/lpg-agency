@@ -244,6 +244,19 @@ Routes is a module of its own at `/routes`; starting a route is in Dispatch only
 Owner's answers (2026-12-15): customers are standing members plus that day's
 orders; the master holds the road and rules, the crew is chosen each day.
 
+
+### Customers and landmark ends (owner, 2026-12-16; ADR-084 amendment)
+
+- The form adds customers to the route (any number; every address of a picked
+  customer joins) and saves them with it. An address more than **3 km** (fixed)
+  from the straight line start, via points, end is "off the road": warned, kept.
+  An address with no map pin, or a road with an end not on the map, is "not
+  checked": kept, marked.
+- When place search is down, an end is typed as a **landmark** (place + city,
+  one standard label, optional pasted position). It may have no coordinates;
+  "Find on map" in the details fills them in once search works. Unlocated ends
+  are allowed on master routes and their trips only.
+
 ## What changes
 
 - **Domain:** `Route` gains number, start, end, via points, path, corridor,

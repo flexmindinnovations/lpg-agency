@@ -167,6 +167,7 @@ class CreateRouteUseCase:
 
     async def execute(self, command: CreateRouteCommand, *, now: datetime | None = None) -> Route:
         now = now or datetime.now(UTC)
+        self._check_places(command)
         await self._check_crew(command)
         cutoff_at = await self._cutoff(command, now)
         path = command.path
@@ -243,10 +244,20 @@ class CreateRouteUseCase:
             return None
         return at
 
+    @staticmethod
+    def _check_places(command: CreateRouteCommand) -> None:
+        """A one-off route is matched to orders by its road, so its ends must be
+        on the map; only a trip of a master route may start from a landmark
+        that has not been found on the map yet."""
+        if command.master_route_id is None and not (command.start.located and command.end.located):
+            msg = "Choose the start and the end from the map search, or give their map positions."
+            raise ValidationError(msg, errors={"start": [msg]})
+
     async def _path_for(self, command: CreateRouteCommand) -> list[GeoPoint] | None:
-        if self._path_port is None:
+        points = [command.start, *command.via_points, command.end]
+        if self._path_port is None or not all(p.located for p in points):
             return None
-        return await self._path_port.path([command.start, *command.via_points, command.end])
+        return await self._path_port.path(points)
 
 
 @dataclass(frozen=True, slots=True)

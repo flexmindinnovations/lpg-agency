@@ -1754,6 +1754,75 @@
         "title": "ChannelSetting",
         "type": "object"
       },
+      "CheckMasterRouteCustomersRequest": {
+        "description": "Which of these customers' addresses are on the road a master route is\nabout to have? Nothing is saved. Without a Start and an End (not chosen\nyet) every address is `unchecked`.",
+        "properties": {
+          "address_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Address Ids",
+            "type": "array"
+          },
+          "customer_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Customer Ids",
+            "type": "array"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeoPointSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "via_points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoPointSchema"
+            },
+            "maxItems": 20,
+            "title": "Via Points",
+            "type": "array"
+          }
+        },
+        "title": "CheckMasterRouteCustomersRequest",
+        "type": "object"
+      },
+      "CheckMasterRouteCustomersResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MasterRouteMemberResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CheckMasterRouteCustomersResponse",
+        "type": "object"
+      },
       "ClassifyCylinderTypeForGstRequest": {
         "properties": {
           "gst_rate_percent": {
@@ -4871,6 +4940,7 @@
         "type": "object"
       },
       "GeoPointSchema": {
+        "description": "A named place. A landmark typed while place search was down has a name\nand no coordinates yet; a one-off route still needs both.",
         "properties": {
           "label": {
             "default": "",
@@ -4879,22 +4949,32 @@
             "type": "string"
           },
           "latitude": {
-            "maximum": 90.0,
-            "minimum": -90.0,
-            "title": "Latitude",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
           },
           "longitude": {
-            "maximum": 180.0,
-            "minimum": -180.0,
-            "title": "Longitude",
-            "type": "number"
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
           }
         },
-        "required": [
-          "latitude",
-          "longitude"
-        ],
         "title": "GeoPointSchema",
         "type": "object"
       },
@@ -6899,6 +6979,17 @@
             "title": "Customer Name",
             "type": "string"
           },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
           "line_1": {
             "title": "Line 1",
             "type": "string"
@@ -6917,6 +7008,16 @@
               }
             ],
             "title": "Pincode"
+          },
+          "range_status": {
+            "default": "unchecked",
+            "enum": [
+              "inside",
+              "outside",
+              "unchecked"
+            ],
+            "title": "Range Status",
+            "type": "string"
           }
         },
         "required": [
@@ -6932,6 +7033,22 @@
       "MasterRouteRequest": {
         "description": "Create or edit a master route. Editing sends the whole thing again.",
         "properties": {
+          "address_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Ids"
+          },
           "branch_id": {
             "anyOf": [
               {
@@ -26858,6 +26975,48 @@
           }
         },
         "summary": "Create a master route",
+        "tags": [
+          "Route management"
+        ]
+      }
+    },
+    "/api/v1/route-management/master-routes/check-customers": {
+      "post": {
+        "description": "For the master route form: the addresses behind the customers picked,\neach marked inside or outside the road. Saves nothing.",
+        "operationId": "check_master_route_customers_api_v1_route_management_master_routes_check_customers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckMasterRouteCustomersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckMasterRouteCustomersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Which of these customers' addresses are on the road between Start and End?",
         "tags": [
           "Route management"
         ]

@@ -7,6 +7,7 @@ import { GeoPointSchema } from '../models/geo-point-schema';
  * Create or edit a master route. Editing sends the whole thing again.
  */
 export interface MasterRouteRequest {
+  address_ids?: (Array<string> | null);
   branch_id?: (string | null);
   corridor_km?: (number | null);
   covered_pincodes?: Array<string>;

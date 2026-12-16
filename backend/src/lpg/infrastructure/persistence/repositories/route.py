@@ -473,13 +473,7 @@ def _write_plan(model: RouteModel, plan: RoutePlan | None) -> None:
 def _read_plan(model: RouteModel) -> RoutePlan | None:
     if model.route_number is None:
         return None
-    if (
-        model.start_latitude is None
-        or model.start_longitude is None
-        or model.end_latitude is None
-        or model.end_longitude is None
-        or model.corridor_km is None
-    ):  # the table's CHECK keeps this from happening
+    if model.corridor_km is None:  # the table's CHECK keeps this from happening
         return None
     return RoutePlan(
         number=model.route_number,

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -33,6 +33,8 @@ from lpg.api.v1.schemas.route_management import (
     AddMasterRouteMembersRequest,
     AddressNeedingLocationPageResponse,
     AddressNeedingLocationResponse,
+    CheckMasterRouteCustomersRequest,
+    CheckMasterRouteCustomersResponse,
     CopyRouteRequest,
     CreateRouteRequest,
     GeoPointSchema,
@@ -54,6 +56,7 @@ from lpg.application.delivery.master_routes import (
     AddMasterRouteMembersUseCase,
     CreateMasterRouteCommand,
     CreateMasterRouteUseCase,
+    FindCustomerAddressesUseCase,
     GetMasterRouteUseCase,
     ListMasterRoutesUseCase,
     MasterRouteDetails,
@@ -88,7 +91,13 @@ from lpg.application.delivery.route_management import (
 )
 from lpg.application.identity.ports import AuthenticatedPrincipal
 from lpg.application.tenant.ports import TenantConfigurationRepository
+from lpg.domain.delivery.master_route_range import check_range, road_line
 from lpg.domain.delivery.route_plan import GeoPoint
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from lpg.domain.delivery.master_route import MasterRoute
 
 router = APIRouter(prefix="/route-management", tags=["Route management"])
 
@@ -99,12 +108,8 @@ def _actor(principal: AuthenticatedPrincipal) -> uuid.UUID:
     return principal.user_id
 
 
-def _point(schema: object) -> GeoPoint:
-    return GeoPoint(
-        latitude=schema.latitude,  # type: ignore[attr-defined]
-        longitude=schema.longitude,  # type: ignore[attr-defined]
-        label=schema.label,  # type: ignore[attr-defined]
-    )
+def _point(schema: GeoPointSchema) -> GeoPoint:
+    return GeoPoint(latitude=schema.latitude, longitude=schema.longitude, label=schema.label)
 
 
 def _creator(
@@ -279,6 +284,10 @@ def _details(request: MasterRouteRequest) -> MasterRouteDetails:
     )
 
 
+def _road_of(master: MasterRoute) -> list[GeoPoint]:
+    return road_line(master.start, master.end, master.via_points)
+
+
 def _point_response(point: GeoPoint) -> GeoPointSchema:
     return GeoPointSchema(latitude=point.latitude, longitude=point.longitude, label=point.label)
 
@@ -305,8 +314,14 @@ def _master_response(summary: MasterRouteSummary) -> MasterRouteResponse:
     )
 
 
-def _member_response(member: MasterRouteMember) -> MasterRouteMemberResponse:
+def _member_response(
+    member: MasterRouteMember, road: Sequence[GeoPoint] = ()
+) -> MasterRouteMemberResponse:
+    """The address, and how far it is from `road` (see `road_line`)."""
+    check = check_range(road, member.latitude, member.longitude)
     return MasterRouteMemberResponse(
+        range_status=check.status.value,
+        distance_km=check.distance_km,
         address_id=member.address_id,
         customer_id=member.customer_id,
         customer_name=member.customer_name,
@@ -337,6 +352,31 @@ async def list_master_routes(
 
 
 @router.post(
+    "/master-routes/check-customers",
+    response_model=CheckMasterRouteCustomersResponse,
+    summary="Which of these customers' addresses are on the road between Start and End?",
+    dependencies=[Depends(require_permission("routes:manage"))],
+)
+async def check_master_route_customers(
+    request: CheckMasterRouteCustomersRequest,
+    masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
+) -> CheckMasterRouteCustomersResponse:
+    """For the master route form: the addresses behind the customers picked,
+    each marked inside or outside the road. Saves nothing."""
+    road = (
+        road_line(
+            _point(request.start), _point(request.end), [_point(p) for p in request.via_points]
+        )
+        if request.start is not None and request.end is not None
+        else []
+    )
+    found = await FindCustomerAddressesUseCase(masters).execute(
+        address_ids=request.address_ids, customer_ids=request.customer_ids
+    )
+    return CheckMasterRouteCustomersResponse(items=[_member_response(m, road) for m in found])
+
+
+@router.post(
     "/master-routes",
     response_model=MasterRouteResponse,
     status_code=status.HTTP_201_CREATED,
@@ -363,9 +403,11 @@ async def create_master_route(
             branch_id=request.branch_id,
             details=_details(request),
             created_by=_actor(principal),
+            address_ids=None if request.address_ids is None else tuple(request.address_ids),
         )
     )
-    return _master_response(MasterRouteSummary(master, 0, 0))
+    detail = await GetMasterRouteUseCase(masters).execute(master.id)
+    return _master_response(detail.summary)
 
 
 @router.get(
@@ -382,7 +424,7 @@ async def get_master_route(
     detail = await GetMasterRouteUseCase(masters).execute(master_route_id, day=day)
     return MasterRouteDetailResponse(
         master_route=_master_response(detail.summary),
-        members=[_member_response(m) for m in detail.members],
+        members=[_member_response(m, _road_of(detail.summary.master)) for m in detail.members],
     )
 
 
@@ -395,6 +437,7 @@ async def get_master_route(
 async def update_master_route(
     master_route_id: uuid.UUID,
     request: MasterRouteRequest,
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
     masters: Annotated[MasterRouteRepository, Depends(get_master_route_repository)],
     drivers: Annotated[DriverRepository, Depends(get_driver_repository)],
     vehicles: Annotated[VehicleRepository, Depends(get_vehicle_repository)],
@@ -403,7 +446,14 @@ async def update_master_route(
 ) -> MasterRouteResponse:
     master = await UpdateMasterRouteUseCase(
         masters, drivers, vehicles, uow, path_port=paths
-    ).execute(UpdateMasterRouteCommand(master_route_id=master_route_id, details=_details(request)))
+    ).execute(
+        UpdateMasterRouteCommand(
+            master_route_id=master_route_id,
+            details=_details(request),
+            address_ids=None if request.address_ids is None else tuple(request.address_ids),
+            changed_by=_actor(principal),
+        )
+    )
     detail = await GetMasterRouteUseCase(masters).execute(master.id)
     return _master_response(detail.summary)
 

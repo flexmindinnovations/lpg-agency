@@ -233,6 +233,8 @@ def _member_select() -> Select[Any]:
             CustomerAddressModel.area,
             CustomerAddressModel.city,
             CustomerAddressModel.pincode,
+            CustomerAddressModel.latitude,
+            CustomerAddressModel.longitude,
         )
         .join(CustomerModel, CustomerModel.id == CustomerAddressModel.customer_id)
         .where(CustomerModel.is_deleted.is_(False))
@@ -250,6 +252,8 @@ def _members(result: Result[Any]) -> list[MasterRouteMember]:
             area=row[5],
             city=row[6],
             pincode=row[7],
+            latitude=None if row[8] is None else float(row[8]),
+            longitude=None if row[9] is None else float(row[9]),
         )
         for row in result.all()
     ]

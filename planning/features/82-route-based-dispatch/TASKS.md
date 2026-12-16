@@ -46,6 +46,9 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [x] Simplest master route (2026-12-15): the form is a name and a road; no distance, pincodes or cutoff; a trip of a master route no longer gathers orders by road or pincode (matcher), only linked customers and orders added by hand; the Start drawer has no per-day cutoff
 - [ ] Backend cleanup: drop the now-unused master route fields (`default_driver_id`, `default_vehicle_id`, `corridor_km`, `covered_pincodes`, `cutoff_time`; domain, API, migration) and the unused "trips today" count (`trips_on_day`, `trip_counts_on`, the `day` query)
 - [x] Switch the New route drawer to the shared `place-search.ts` helper (both drawers now share the place type, the search and the typed-place check)
+- [x] Master route form: add customers with the route (`address_ids` on create and update), flag customers more than 3 km from the road (fixed), keep them with a warning; "not checked" when an address has no pin or an end is not on the map
+- [x] Start and End as a landmark (place + city, standard label, optional pasted position) when place search is down; "Find on map" in the details; migration `e5b9c3d7f104`
+- [ ] Run `test_master_route_persistence.py` and migration `e5b9c3d7f104` against a database (CI does the tests; nobody has applied the migration)
 - [ ] Show "Master route" on trip details, and filter Dispatch by master route
 - [ ] Customer page: show and change which master route a customer's address rides
 - [ ] Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`

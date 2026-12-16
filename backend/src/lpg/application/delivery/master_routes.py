@@ -6,6 +6,9 @@
 * `SetMasterRouteActiveUseCase` - retire a master route or bring it back.
 * `AddMasterRouteMembersUseCase` / `RemoveMasterRouteMemberUseCase` - the delivery
   addresses that always ride it; their orders go to its trip for the day first.
+  Create and update can also set the whole list of addresses in one save.
+* `FindCustomerAddressesUseCase` - the addresses behind the customers the admin
+  picked on the form, before it is saved.
 * `StartMasterRouteUseCase` - the admin's daily step: make the day's trip from a
   master route, with the day's driver, van and cutoff.
 * `ListMasterRoutesUseCase` / `GetMasterRouteUseCase` - read them.
@@ -72,12 +75,17 @@ class CreateMasterRouteCommand(Command):
     branch_id: uuid.UUID
     details: MasterRouteDetails
     created_by: uuid.UUID | None = None
+    #: The addresses that ride the route from the start; None = none yet.
+    address_ids: tuple[uuid.UUID, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class UpdateMasterRouteCommand(Command):
     master_route_id: uuid.UUID
     details: MasterRouteDetails
+    #: The whole set of addresses that ride the route; None = leave them as they are.
+    address_ids: tuple[uuid.UUID, ...] | None = None
+    changed_by: uuid.UUID | None = None
 
 
 class _MasterRouteWriter:
@@ -118,13 +126,30 @@ class _MasterRouteWriter:
             raise ValidationError(msg, errors=errors)
 
     async def path_for(self, details: MasterRouteDetails) -> tuple[GeoPoint, ...]:
-        if self._path_port is None:
+        points = [details.start, *details.via_points, details.end]
+        if self._path_port is None or not all(p.located for p in points):
             return ()
-        line = await self._path_port.path([details.start, *details.via_points, details.end])
+        line = await self._path_port.path(points)
         return tuple(line) if line else ()
 
     async def commit(self, master: MasterRoute) -> MasterRoute:
         await self._masters.save(master)
+        await self._unit_of_work.commit()
+        return master
+
+    async def commit_with_members(
+        self,
+        master: MasterRoute,
+        address_ids: Sequence[uuid.UUID] | None,
+        *,
+        tenant_id: uuid.UUID,
+        by: uuid.UUID | None,
+    ) -> MasterRoute:
+        """Save the route and, in the same transaction, make the addresses that
+        ride it exactly `address_ids` (None leaves them alone)."""
+        await self._masters.save(master)
+        if address_ids is not None:
+            await _set_members(self._masters, master, tenant_id, address_ids, by=by)
         await self._unit_of_work.commit()
         return master
 
@@ -160,7 +185,9 @@ class CreateMasterRouteUseCase:
             default_driver_id=details.default_driver_id,
             default_vehicle_id=details.default_vehicle_id,
         )
-        return await self._writer.commit(master)
+        return await self._writer.commit_with_members(
+            master, command.address_ids, tenant_id=command.tenant_id, by=command.created_by
+        )
 
 
 class UpdateMasterRouteUseCase:
@@ -201,7 +228,9 @@ class UpdateMasterRouteUseCase:
             default_driver_id=details.default_driver_id,
             default_vehicle_id=details.default_vehicle_id,
         )
-        return await self._writer.commit(master)
+        return await self._writer.commit_with_members(
+            master, command.address_ids, tenant_id=master.tenant_id, by=command.changed_by
+        )
 
 
 class SetMasterRouteActiveUseCase:
@@ -240,16 +269,7 @@ class AddMasterRouteMembersUseCase:
     async def execute(self, command: AddMasterRouteMembersCommand) -> list[MasterRouteMember]:
         master = await _get(self._masters, command.master_route_id)
         addresses = await self._addresses(command)
-        riding = await self._masters.masters_of_addresses([a.address_id for a in addresses])
-        elsewhere = [a for a in addresses if riding.get(a.address_id, master.id) != master.id]
-        if elsewhere:
-            names = await self._master_names({riding[a.address_id] for a in elsewhere})
-            lines = [
-                f"{a.customer_name}, {a.line_1}: already on {names[riding[a.address_id]]}"
-                for a in elsewhere
-            ]
-            msg = "An address can ride only one master route. " + "; ".join(lines)
-            raise ConflictError(msg, address_ids=[str(a.address_id) for a in elsewhere])
+        riding = await _ensure_free(self._masters, master.id, addresses)
         new = [a for a in addresses if a.address_id not in riding]
         await self._masters.add_members(
             master.id, command.tenant_id, [a.address_id for a in new], added_by=command.added_by
@@ -272,12 +292,74 @@ class AddMasterRouteMembersUseCase:
             raise NotFoundError(msg)
         return found
 
-    async def _master_names(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+
+async def _ensure_free(
+    masters: MasterRouteRepository,
+    master_id: uuid.UUID,
+    addresses: Sequence[MasterRouteMember],
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Refuse addresses that already ride another master route; returns which
+    master route each of the addresses rides now."""
+    riding = await masters.masters_of_addresses([a.address_id for a in addresses])
+    elsewhere = [a for a in addresses if riding.get(a.address_id, master_id) != master_id]
+    if elsewhere:
         names: dict[uuid.UUID, str] = {}
-        for master_id in ids:
-            other = await self._masters.get_by_id(master_id)
-            names[master_id] = other.name if other is not None else "another master route"
-        return names
+        for other_id in {riding[a.address_id] for a in elsewhere}:
+            other = await masters.get_by_id(other_id)
+            names[other_id] = other.name if other is not None else "another master route"
+        lines = [
+            f"{a.customer_name}, {a.line_1}: already on {names[riding[a.address_id]]}"
+            for a in elsewhere
+        ]
+        msg = "An address can ride only one master route. " + "; ".join(lines)
+        raise ConflictError(msg, address_ids=[str(a.address_id) for a in elsewhere])
+    return riding
+
+
+async def _set_members(
+    masters: MasterRouteRepository,
+    master: MasterRoute,
+    tenant_id: uuid.UUID,
+    address_ids: Sequence[uuid.UUID],
+    *,
+    by: uuid.UUID | None,
+) -> None:
+    """Make the addresses that ride `master` exactly `address_ids`."""
+    wanted = set(address_ids)
+    current = {m.address_id for m in await masters.list_members(master.id)}
+    to_add = wanted - current
+    if to_add:
+        found = await masters.find_addresses(list(to_add))
+        if len(found) != len(to_add):
+            msg = "A delivery address to add was not found."
+            raise NotFoundError(msg)
+        await _ensure_free(masters, master.id, found)
+        await masters.add_members(master.id, tenant_id, list(to_add), added_by=by)
+    for address_id in current - wanted:
+        await masters.remove_member(master.id, address_id)
+
+
+class FindCustomerAddressesUseCase:
+    """The delivery addresses the admin picked on the master route form, before
+    it is saved: the given addresses plus every address of the given customers,
+    each once, in the order asked."""
+
+    def __init__(self, masters: MasterRouteRepository) -> None:
+        self._masters = masters
+
+    async def execute(
+        self,
+        *,
+        address_ids: Sequence[uuid.UUID] = (),
+        customer_ids: Sequence[uuid.UUID] = (),
+    ) -> list[MasterRouteMember]:
+        found: dict[uuid.UUID, MasterRouteMember] = {}
+        for member in await self._masters.find_addresses(list(address_ids)):
+            found[member.address_id] = member
+        for customer_id in customer_ids:
+            for member in await self._masters.customer_addresses(customer_id):
+                found.setdefault(member.address_id, member)
+        return list(found.values())
 
 
 class RemoveMasterRouteMemberUseCase:

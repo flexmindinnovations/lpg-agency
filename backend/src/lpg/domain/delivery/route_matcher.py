@@ -90,7 +90,9 @@ def pincode_from_address_line(address_line: str) -> str | None:
 
 
 def distance_to_line_km(latitude: float, longitude: float, line: Sequence[GeoPoint]) -> float:
-    """Shortest distance (km) from a point to a polyline of points."""
+    """Shortest distance (km) from a point to a polyline of points. Points that
+    have no map position are left out."""
+    line = [point for point in line if point.located]
     if not line:
         msg = "A line needs at least one point."
         raise ValueError(msg)
@@ -104,6 +106,9 @@ def _segment_distance_km(latitude: float, longitude: float, a: GeoPoint, b: GeoP
     cos_lat = math.cos(math.radians(latitude))
 
     def to_xy(point: GeoPoint) -> tuple[float, float]:
+        if point.latitude is None or point.longitude is None:
+            msg = "Distances are measured to points that have a map position."
+            raise ValueError(msg)
         x = math.radians(_wrap_degrees(point.longitude - longitude)) * cos_lat * _EARTH_RADIUS_KM
         y = math.radians(point.latitude - latitude) * _EARTH_RADIUS_KM
         return x, y

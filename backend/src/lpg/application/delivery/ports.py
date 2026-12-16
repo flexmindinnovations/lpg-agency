@@ -261,6 +261,9 @@ class MasterRouteMember:
     area: str | None
     city: str | None
     pincode: str | None
+    #: The address's map pin, when it has one.
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class MasterRouteRepository(Protocol):

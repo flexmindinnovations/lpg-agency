@@ -18,6 +18,7 @@ from lpg.application.delivery.master_routes import (
     AddMasterRouteMembersUseCase,
     CreateMasterRouteCommand,
     CreateMasterRouteUseCase,
+    FindCustomerAddressesUseCase,
     GetMasterRouteUseCase,
     ListMasterRoutesUseCase,
     MasterRouteDetails,
@@ -369,6 +370,183 @@ def _update_command(master_route_id: uuid.UUID, **changes: Any) -> Any:
 # ---------------------------------------------------------------------------
 # Standing customers
 # ---------------------------------------------------------------------------
+
+
+def _update_use_case(masters: FakeMasters, uow: FakeUnitOfWork | None = None) -> Any:
+    crew = FakeCrew()
+    return UpdateMasterRouteUseCase(
+        cast("Any", masters),
+        cast("Any", crew),
+        cast("Any", crew),
+        cast("Any", uow or FakeUnitOfWork()),
+    )
+
+
+class TestSavingCustomersWithTheRoute:
+    async def test_a_new_master_route_takes_its_customers_in_one_save(self) -> None:
+        masters, uow = FakeMasters(), FakeUnitOfWork()
+        a = masters.add_address(_member())
+        b = masters.add_address(_member())
+
+        master = await _create_use_case(masters, uow=uow).execute(
+            CreateMasterRouteCommand(
+                tenant_id=TENANT,
+                branch_id=BRANCH,
+                details=_details(),
+                address_ids=(a.address_id, b.address_id),
+            )
+        )
+
+        assert masters.members == {a.address_id: master.id, b.address_id: master.id}
+        assert uow.commits == 1
+
+    async def test_a_new_master_route_with_no_customer_list_has_none(self) -> None:
+        masters = FakeMasters()
+
+        await _create_use_case(masters).execute(
+            CreateMasterRouteCommand(tenant_id=TENANT, branch_id=BRANCH, details=_details())
+        )
+
+        assert masters.members == {}
+
+    async def test_an_address_on_another_master_route_stops_the_save_with_its_name(self) -> None:
+        masters, uow = FakeMasters(), FakeUnitOfWork()
+        other = _master(name="Hadapsar run")
+        await masters.save(other)
+        taken = masters.add_address(_member())
+        masters.members[taken.address_id] = other.id
+
+        with pytest.raises(ConflictError, match="Hadapsar run"):
+            await _create_use_case(masters, uow=uow).execute(
+                CreateMasterRouteCommand(
+                    tenant_id=TENANT,
+                    branch_id=BRANCH,
+                    details=_details(),
+                    address_ids=(taken.address_id,),
+                )
+            )
+
+        assert uow.commits == 0
+
+    async def test_an_unknown_address_stops_the_save(self) -> None:
+        masters, uow = FakeMasters(), FakeUnitOfWork()
+
+        with pytest.raises(NotFoundError):
+            await _create_use_case(masters, uow=uow).execute(
+                CreateMasterRouteCommand(
+                    tenant_id=TENANT,
+                    branch_id=BRANCH,
+                    details=_details(),
+                    address_ids=(uuid.uuid4(),),
+                )
+            )
+
+        assert uow.commits == 0
+
+    async def test_an_edit_sets_exactly_the_customers_given(self) -> None:
+        masters = FakeMasters()
+        master = _master()
+        await masters.save(master)
+        keep = masters.add_address(_member())
+        drop = masters.add_address(_member())
+        new = masters.add_address(_member())
+        masters.members.update({keep.address_id: master.id, drop.address_id: master.id})
+
+        await _update_use_case(masters).execute(
+            UpdateMasterRouteCommand(
+                master_route_id=master.id,
+                details=_details(),
+                address_ids=(keep.address_id, new.address_id),
+            )
+        )
+
+        assert masters.members == {keep.address_id: master.id, new.address_id: master.id}
+
+    async def test_an_edit_with_no_customer_list_leaves_the_customers_alone(self) -> None:
+        masters = FakeMasters()
+        master = _master()
+        await masters.save(master)
+        riding = masters.add_address(_member())
+        masters.members[riding.address_id] = master.id
+
+        await _update_use_case(masters).execute(
+            UpdateMasterRouteCommand(master_route_id=master.id, details=_details())
+        )
+
+        assert masters.members == {riding.address_id: master.id}
+
+    async def test_an_edit_with_an_empty_list_takes_every_customer_off(self) -> None:
+        masters = FakeMasters()
+        master = _master()
+        await masters.save(master)
+        riding = masters.add_address(_member())
+        masters.members[riding.address_id] = master.id
+
+        await _update_use_case(masters).execute(
+            UpdateMasterRouteCommand(master_route_id=master.id, details=_details(), address_ids=())
+        )
+
+        assert masters.members == {}
+
+
+class TestFindCustomerAddresses:
+    async def test_it_lists_the_addresses_of_the_customers_and_the_ones_asked_for_once_each(
+        self,
+    ) -> None:
+        masters = FakeMasters()
+        customer = uuid.uuid4()
+        a = masters.add_address(_member(customer_id=customer))
+        b = masters.add_address(_member(customer_id=customer))
+        c = masters.add_address(_member())
+        masters.add_address(_member())  # not asked for
+
+        found = await FindCustomerAddressesUseCase(cast("Any", masters)).execute(
+            address_ids=[c.address_id, a.address_id], customer_ids=[customer]
+        )
+
+        assert [m.address_id for m in found] == [c.address_id, a.address_id, b.address_id]
+
+    async def test_asking_for_nothing_finds_nothing(self) -> None:
+        found = await FindCustomerAddressesUseCase(cast("Any", FakeMasters())).execute()
+
+        assert found == []
+
+
+class TestLandmarks:
+    LANDMARK = GeoPoint(None, None, "Kondhwa, Pune")
+
+    async def test_a_route_can_start_at_a_landmark_and_no_road_is_drawn(self) -> None:
+        masters = FakeMasters()
+        paths = FakePaths([START, END])
+
+        master = await _create_use_case(masters, paths=paths).execute(
+            CreateMasterRouteCommand(
+                tenant_id=TENANT, branch_id=BRANCH, details=_details(start=self.LANDMARK)
+            )
+        )
+
+        assert master.start == self.LANDMARK
+        assert master.path == ()
+        assert paths.calls == 0
+
+    async def test_its_trip_starts_from_the_landmark_too(self) -> None:
+        masters = FakeMasters()
+        master = _master(start=self.LANDMARK)
+        await masters.save(master)
+        create = FakeCreateRoute()
+
+        await StartMasterRouteUseCase(cast("Any", masters), cast("Any", create)).execute(
+            StartMasterRouteCommand(
+                master_route_id=master.id,
+                route_day=DAY,
+                driver_id=uuid.uuid4(),
+                vehicle_id=uuid.uuid4(),
+            ),
+            now=NOW,
+        )
+
+        assert create.command is not None
+        assert create.command.start == self.LANDMARK
 
 
 class TestMembers:
