@@ -164,29 +164,32 @@
         </lpg-section-card>
 
         <lpg-section-card heading="3. Customers on this route">
-          <p class="route-credit">
-            Optional. Their confirmed orders go on this route's trip for the day first. You can also
-            add or remove customers later, from the route's details.
-          </p>
-          <lpg-form-field label="Add a customer" for="master_customer">
-            <lpg-search-select
-              inputId="master_customer"
-              [search]="customerSearch.search"
-              [itemLabel]="customerSearch.itemLabel"
-              [itemDetail]="customerSearch.itemDetail"
-              placeholder="Select a customer"
-              searchHint="Name, phone or consumer no."
-              noMatchMessage="No customers match"
-              [ngModel]="customerPick()"
-              (ngModelChange)="onCustomerPicked($event)"
-              name="master_customer"
-            />
-          </lpg-form-field>
-          @if (offTheRoadText(); as text) {
-          <p-message severity="warn">{{ text }}</p-message>
-          } @if (notCheckedText(); as text) {
-          <p-message severity="info">{{ text }}</p-message>
-          } @if (members().length > 0) {
+          <div class="route-customers">
+            <p class="route-credit">
+              Optional. Their confirmed orders go on this route's trip for the day first. You can
+              also add or remove customers later, from the route's details.
+            </p>
+            <lpg-form-field label="Add a customer" for="master_customer">
+              <lpg-search-select
+                inputId="master_customer"
+                [search]="customerSearch.search"
+                [itemLabel]="customerSearch.itemLabel"
+                [itemDetail]="customerSearch.itemDetail"
+                placeholder="Select a customer"
+                searchHint="Name, phone or consumer no."
+                noMatchMessage="No customers match"
+                [ngModel]="customerPick()"
+                (ngModelChange)="onCustomerPicked($event)"
+                name="master_customer"
+              />
+            </lpg-form-field>
+            @if (offTheRoadText(); as text) {
+            <p-message severity="warn">{{ text }}</p-message>
+            } @if (notCheckedText(); as text) {
+            <p-message severity="info">{{ text }}</p-message>
+            }
+          </div>
+          @if (members().length > 0) {
           <lpg-data-grid
             [rows]="members()"
             [columns]="memberColumns"
