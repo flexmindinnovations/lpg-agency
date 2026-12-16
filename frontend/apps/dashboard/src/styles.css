@@ -1222,6 +1222,18 @@ p-confirmpopup {
    options below (list padding plus option padding). Focused, the line turns
    the action colour and doubles in thickness: that is its focus indicator,
    in place of the outline every other control gets (D-35: not colour alone). */
+.p-select-overlay {
+  /* A panel is as wide as its field and no wider than a readable line: a long
+     option (a route named by two whole map addresses) must not stretch it
+     across the screen. The option's words wrap instead. */
+  max-width: min(48rem, calc(100vw - 2 * var(--spacing-md)));
+}
+
+.p-select-overlay .p-select-option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .p-select-overlay .p-select-header {
   padding: 0 !important;
   /* A gap between the search underline and the first option, so the
