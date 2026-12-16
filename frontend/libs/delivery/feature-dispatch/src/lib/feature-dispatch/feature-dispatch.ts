@@ -326,11 +326,13 @@ export class FeatureDispatch implements OnInit {
     this.unassignedOrders().map((order) => ({
       id: order.id,
       branchId: order.branch_id,
+      addressId: order.address_id,
       number: order.order_number ?? shortId(order.id),
       customer: this.orderCustomerName(order),
       address: order.delivery_address.address_line,
       cylinders: this.orderCylinders(order),
       day: formatDate(order.requested_date, 'mediumDate', this.locale),
+      requestedDate: order.requested_date,
     })),
   );
 

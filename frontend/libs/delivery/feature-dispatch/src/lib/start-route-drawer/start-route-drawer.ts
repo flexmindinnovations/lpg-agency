@@ -17,9 +17,11 @@ import { Drawer } from 'primeng/drawer';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { DrawerA11yDirective, FormFieldComponent, SectionCardComponent } from '@lpg/shared/ui';
+import type { OrderChoice } from '../add-orders-drawer/add-orders-drawer';
 import {
   DeliveryService,
   errorMessageFor,
+  type MasterRouteMemberResponse,
   type MasterRouteResponse,
   type RouteResponse,
   type StartMasterRouteRequest,
@@ -30,6 +32,14 @@ export interface StartCrewOption {
   readonly id: string;
   readonly label: string;
   readonly disabled: boolean;
+}
+
+/** A customer of the chosen route and the orders of theirs that will join its trip. */
+interface CustomerOrders {
+  readonly addressId: string;
+  readonly customer: string;
+  readonly address: string;
+  readonly orders: OrderChoice[];
 }
 
 function dateOnly(date: Date): string {
@@ -71,6 +81,8 @@ export class StartRouteDrawer {
   readonly masters = input.required<MasterRouteResponse[]>();
   readonly drivers = input.required<StartCrewOption[]>();
   readonly vehicles = input.required<StartCrewOption[]>();
+  /** Confirmed orders waiting for a route; the ones from this route's customers are listed. */
+  readonly orders = input<OrderChoice[]>([]);
   /** The day the board shows, if any; the form starts there. */
   readonly defaultDate = input<Date | null>(null);
 
@@ -82,6 +94,9 @@ export class StartRouteDrawer {
   protected readonly day = signal<Date>(new Date());
   protected readonly driverId = signal<string | null>(null);
   protected readonly vehicleId = signal<string | null>(null);
+  /** The chosen route's customers; null until they have loaded. */
+  protected readonly members = signal<MasterRouteMemberResponse[] | null>(null);
+  protected readonly membersError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -93,6 +108,23 @@ export class StartRouteDrawer {
       id: m.id,
       label: `${m.name} · ${m.start.label || 'start'} to ${m.end.label || 'end'}`,
     })),
+  );
+  /** The route's customers who have an order waiting for the chosen day, with those orders. */
+  protected readonly customersWithOrders = computed<CustomerOrders[]>(() => {
+    const members = this.members() ?? [];
+    const day = dateOnly(this.day());
+    const waiting = this.orders().filter((o) => dateOnly(new Date(o.requestedDate)) === day);
+    return members
+      .map((member) => ({
+        addressId: member.address_id,
+        customer: member.customer_name,
+        address: [member.line_1, member.area, member.city].filter(Boolean).join(', '),
+        orders: waiting.filter((o) => o.addressId === member.address_id),
+      }))
+      .filter((row) => row.orders.length > 0);
+  });
+  protected readonly orderCount = computed(() =>
+    this.customersWithOrders().reduce((sum, row) => sum + row.orders.length, 0),
   );
   protected readonly canSave = computed(
     () =>
@@ -117,6 +149,19 @@ export class StartRouteDrawer {
 
   protected onMasterChange(masterId: string | null): void {
     this.masterId.set(masterId);
+    this.loadMembers(masterId);
+  }
+
+  private loadMembers(masterId: string | null): void {
+    this.members.set(null);
+    this.membersError.set(null);
+    if (masterId === null) return;
+    this.delivery.getMasterRoute(masterId).subscribe({
+      // A reply for a route the admin has since left is not this form's.
+      next: (detail) => this.masterId() === masterId && this.members.set(detail.members),
+      error: (error: unknown) =>
+        this.masterId() === masterId && this.membersError.set(errorMessageFor(error)),
+    });
   }
 
   protected save(): void {
@@ -147,7 +192,7 @@ export class StartRouteDrawer {
 
   private reset(): void {
     const masters = this.masters();
-    this.masterId.set(masters.length === 1 ? (masters[0]?.id ?? null) : null);
+    this.onMasterChange(masters.length === 1 ? (masters[0]?.id ?? null) : null);
     this.driverId.set(null);
     this.vehicleId.set(null);
     this.day.set(this.defaultDate() ?? new Date());

@@ -938,6 +938,7 @@
   [masters]="startableMasters()"
   [drivers]="driverOptions()"
   [vehicles]="vehicleOptions()"
+  [orders]="unroutedOrderChoices()"
   [defaultDate]="filterDate()"
   (started)="onRouteStarted($event)"
   (oneOff)="showNewRoute.set(true)"

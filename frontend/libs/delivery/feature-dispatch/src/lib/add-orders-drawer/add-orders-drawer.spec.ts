@@ -15,11 +15,13 @@ function order(id: string, branchId: string): OrderChoice {
   return {
     id,
     branchId,
+    addressId: `addr-${id}`,
     number: `ORD-${id}`,
     customer: `Customer ${id}`,
     address: 'Somewhere',
     cylinders: '1 × 14.2 kg',
     day: 'Dec 15, 2026',
+    requestedDate: '2026-12-15',
   };
 }
 

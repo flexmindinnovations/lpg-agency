@@ -4,6 +4,37 @@
   gap: var(--spacing-md);
 }
 
+.start-summary {
+  margin: 0 0 var(--spacing-sm);
+  color: var(--color-text-secondary);
+}
+
+.start-orders,
+.start-orders__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-orders__row {
+  display: grid;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) 0;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.start-orders__row:first-child {
+  border-top: 0;
+}
+
+.start-orders__customer {
+  font-weight: var(--typography-label-font-weight);
+}
+
+.start-orders__address {
+  color: var(--color-text-secondary);
+}
+
 .start-oneoff {
   display: flex;
   flex-wrap: wrap;

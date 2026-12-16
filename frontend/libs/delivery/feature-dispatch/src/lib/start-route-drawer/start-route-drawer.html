@@ -62,6 +62,48 @@
           </div>
         </lpg-section-card>
 
+        @if (master(); as route) {
+        <lpg-section-card [heading]="'Customers with orders on ' + (day() | date: 'mediumDate')">
+          @if (membersError(); as msg) {
+          <p-message severity="error">{{ msg }}</p-message>
+          } @else if (members() === null) {
+          <p class="empty-hint">Loading {{ route.name }}'s customers…</p>
+          } @else if (members()?.length === 0) {
+          <p class="empty-hint">
+            No customers are on {{ route.name }} yet. Add them on the Routes page.
+          </p>
+          } @else {
+          <p class="start-summary">
+            {{ customersWithOrders().length }} of {{ members()?.length }} customers on {{ route.name
+            }} have {{ orderCount() }} {{ orderCount() === 1 ? 'order' : 'orders' }} for this day.
+            They join the trip when you start it.
+          </p>
+          @if (customersWithOrders().length === 0) {
+          <p class="empty-hint">
+            No order is waiting yet. Orders placed later join the trip by themselves until it
+            closes.
+          </p>
+          } @else {
+          <ul class="start-orders" aria-label="Customers and their orders">
+            @for (row of customersWithOrders(); track row.addressId) {
+            <li class="start-orders__row">
+              <span class="start-orders__customer">{{ row.customer }}</span>
+              <span class="start-orders__address">{{ row.address }}</span>
+              <ul class="start-orders__list">
+                @for (order of row.orders; track order.id) {
+                <li>
+                  <strong>{{ order.number }}</strong>@if (order.cylinders) { · {{ order.cylinders
+                  }}}
+                </li>
+                }
+              </ul>
+            </li>
+            }
+          </ul>
+          } }
+        </lpg-section-card>
+        }
+
         <lpg-section-card heading="Driver and van for the day">
           <div class="start-fields">
             <lpg-form-field label="Driver" for="start_driver">
