@@ -32,11 +32,15 @@ export interface RouteChoice {
 export interface OrderChoice {
   readonly id: string;
   readonly branchId: string;
+  /** The delivery address, which says which master route's customer it is. */
+  readonly addressId: string;
   readonly number: string;
   readonly customer: string;
   readonly address: string;
   readonly cylinders: string;
   readonly day: string;
+  /** The day the customer asked for, as the order carries it (a date or a timestamp). */
+  readonly requestedDate: string;
 }
 
 /**

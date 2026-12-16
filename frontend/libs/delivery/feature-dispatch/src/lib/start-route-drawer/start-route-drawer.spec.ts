@@ -6,6 +6,45 @@ import { StartRouteDrawer } from './start-route-drawer';
 
 const API = 'http://test/api/v1/route-management/master-routes';
 
+const MEMBERS = [
+  {
+    address_id: 'a1',
+    customer_id: 'c1',
+    customer_name: 'SS Gas Agency',
+    line_1: '8 Albahar',
+    phone_number: '9',
+    city: 'Pune',
+  },
+  {
+    address_id: 'a2',
+    customer_id: 'c2',
+    customer_name: 'Rao Stores',
+    line_1: '4 Camp Road',
+    phone_number: '9',
+  },
+  {
+    address_id: 'a3',
+    customer_id: 'c3',
+    customer_name: 'Quiet Cafe',
+    line_1: '1 Main St',
+    phone_number: '9',
+  },
+];
+
+function waiting(id: string, addressId: string, requestedDate: string) {
+  return {
+    id,
+    branchId: 'b1',
+    addressId,
+    number: `ORD-${id}`,
+    customer: 'x',
+    address: 'y',
+    cylinders: '2 × 14.2 kg',
+    day: 'x',
+    requestedDate,
+  };
+}
+
 function master(overrides: Partial<MasterRouteResponse> = {}): MasterRouteResponse {
   return {
     id: 'm1',
@@ -28,12 +67,15 @@ interface Form {
   error: () => string | null;
   onMasterChange: (id: string | null) => void;
   planOneOff: () => void;
+  members: () => unknown[] | null;
+  customersWithOrders: () => { customer: string; orders: { number: string }[] }[];
+  orderCount: () => number;
   visible: () => boolean;
   save: () => void;
 }
 
 describe('StartRouteDrawer', () => {
-  function open(masters: MasterRouteResponse[]) {
+  function open(masters: MasterRouteResponse[], orders: unknown[] = []) {
     TestBed.configureTestingModule({
       imports: [StartRouteDrawer],
       providers: [
@@ -44,6 +86,7 @@ describe('StartRouteDrawer', () => {
     });
     const fixture = TestBed.createComponent(StartRouteDrawer);
     fixture.componentRef.setInput('masters', masters);
+    fixture.componentRef.setInput('orders', orders);
     fixture.componentRef.setInput('drivers', [
       { id: 'd1', label: 'Ravi', disabled: false },
       { id: 'd2', label: 'Sunil', disabled: false },
@@ -65,6 +108,52 @@ describe('StartRouteDrawer', () => {
 
     expect(handedOver).toHaveBeenCalledTimes(1);
     expect(form.visible()).toBe(false);
+  });
+
+  describe('the customers and orders of the chosen route', () => {
+    function openWithOrders(orders: ReturnType<typeof waiting>[]) {
+      const opened = open([master()], orders);
+      opened.http.expectOne(`${API}/m1`).flush({ master_route: master(), members: MEMBERS });
+      opened.fixture.detectChanges();
+      return opened;
+    }
+
+    it('loads the customers of the route when it is chosen', () => {
+      const { form } = openWithOrders([]);
+
+      expect(form.members()).toHaveLength(3);
+    });
+
+    it('lists only the customers with an order for the chosen day', () => {
+      const { form } = openWithOrders([
+        waiting('1', 'a1', '2026-12-16'),
+        waiting('2', 'a1', '2026-12-16'),
+        waiting('3', 'a2', '2026-12-17'), // another day
+        waiting('4', 'a9', '2026-12-16'), // not a customer of this route
+      ]);
+
+      expect(
+        form.customersWithOrders().map((row) => [row.customer, row.orders.map((o) => o.number)]),
+      ).toEqual([['SS Gas Agency', ['ORD-1', 'ORD-2']]]);
+      expect(form.orderCount()).toBe(2);
+    });
+
+    it('follows the day', () => {
+      const { form } = openWithOrders([waiting('3', 'a2', '2026-12-17')]);
+      expect(form.customersWithOrders()).toHaveLength(0);
+
+      form.day.set(new Date(2026, 11, 17));
+
+      expect(form.customersWithOrders().map((row) => row.customer)).toEqual(['Rao Stores']);
+    });
+
+    it('says when nobody has an order yet', () => {
+      const { fixture } = openWithOrders([]);
+
+      expect(fixture.nativeElement.ownerDocument.body.textContent).toContain(
+        '0 of 3 customers on Pune - Lonavala have 0 orders',
+      );
+    });
   });
 
   it('picks the master route, and leaves the driver and van to choose', () => {
