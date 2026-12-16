@@ -26,6 +26,7 @@ import {
   type RouteResponse,
   type StartMasterRouteRequest,
 } from '@lpg/shared/data-access';
+import { firstPart } from '../place-search';
 
 /** A driver or van the office can pick; `disabled` when already on a trip. */
 export interface StartCrewOption {
@@ -106,7 +107,7 @@ export class StartRouteDrawer {
   protected readonly masterChoices = computed(() =>
     this.masters().map((m) => ({
       id: m.id,
-      label: `${m.name} · ${m.start.label || 'start'} to ${m.end.label || 'end'}`,
+      label: `${m.name} · ${firstPart(m.start.label || 'start')} to ${firstPart(m.end.label || 'end')}`,
     })),
   );
   /** The route's customers who have an order waiting for the chosen day, with those orders. */
