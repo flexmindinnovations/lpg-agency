@@ -8,6 +8,12 @@ export interface OrderPreviewSource {
   id: string;
   order_number?: string | null;
   status: string;
+  /** Who the order is for. */
+  customer?: {
+    full_name: string;
+    phone_number: string;
+    consumer_number?: string | null;
+  } | null;
   requested_date: string;
   booking_source: string;
   payment_method_preference: string | null;
@@ -34,6 +40,18 @@ const ORDER_STATUS_SEVERITY: Record<string, ChipSeverity> = {
   closed: 'success',
 };
 
+/** Who placed the order: name, phone and, when there is one, the consumer number. */
+function customerFields(customer: OrderPreviewSource['customer']): PreviewData['fields'] {
+  if (!customer) return [];
+  return [
+    { label: 'Customer', value: customer.full_name },
+    { label: 'Phone', value: customer.phone_number },
+    ...(customer.consumer_number
+      ? [{ label: 'Consumer No', value: customer.consumer_number }]
+      : []),
+  ];
+}
+
 /** What the shared quick-view dialog shows for an order. One mapping for every screen. */
 export function orderPreviewData(
   order: OrderPreviewSource,
@@ -48,6 +66,7 @@ export function orderPreviewData(
       },
     ],
     fields: [
+      ...customerFields(order.customer),
       { label: 'Requested Date', value: formatDisplayDate(order.requested_date) },
       { label: 'Booking Source', value: bookingSourceLabel(order.booking_source) },
       {

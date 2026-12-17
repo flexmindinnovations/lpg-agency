@@ -527,7 +527,10 @@ class AssignOrderUseCase:
         )
         if route is None:
             await ensure_crew_is_free(
-                self._route_repository, driver_id=command.driver_id, vehicle_id=command.vehicle_id
+                self._route_repository,
+                driver_id=command.driver_id,
+                vehicle_id=command.vehicle_id,
+                route_date=route_date,
             )
             route = Route(
                 route_id=self._route_repository.next_id(),

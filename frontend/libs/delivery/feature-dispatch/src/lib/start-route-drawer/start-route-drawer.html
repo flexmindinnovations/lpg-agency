@@ -3,13 +3,15 @@
   position="right"
   [modal]="true"
   styleClass="!w-full md:!w-[var(--drawer-width)]"
-  header="Start a trip"
+  header="Create a trip"
 >
   <ng-template #content>
     <form (ngSubmit)="save()" class="dialog-form">
-      <div class="dialog-form__fields">
+      <div class="dialog-form__fields" #fields>
         @if (error(); as msg) {
         <p-message severity="error">{{ msg }}</p-message>
+        } @if (savedNote(); as note) {
+        <p-message severity="success">{{ note }}</p-message>
         } @if (masters().length === 0) {
         <p-message severity="info"
           >There is no saved route to start. Create one on the Routes page, or plan a one-off road
@@ -39,8 +41,9 @@
               <button
                 pButton
                 type="button"
-                severity="secondary"
+                size="small"
                 [text]="true"
+                class="start-oneoff__link"
                 (click)="planOneOff()"
               >
                 Plan a one-off road
@@ -84,52 +87,13 @@
             closes.
           </p>
           } @else {
-          <ul class="start-orders" aria-label="Customers and their orders">
-            @for (row of customersWithOrders(); track row.addressId) {
-            <li class="start-orders__row">
-              <button
-                type="button"
-                class="start-orders__toggle"
-                [attr.aria-expanded]="!isCollapsed(row.addressId)"
-                [attr.aria-controls]="'start_orders_' + row.addressId"
-                (click)="toggle(row.addressId)"
-              >
-                <i
-                  class="pi"
-                  [class.pi-chevron-down]="!isCollapsed(row.addressId)"
-                  [class.pi-chevron-right]="isCollapsed(row.addressId)"
-                  aria-hidden="true"
-                ></i>
-                <span class="start-orders__who">
-                  <span class="start-orders__customer">{{ row.customer }}</span>
-                  <span class="start-orders__address">{{ row.address }}</span>
-                </span>
-                <span class="start-orders__count"
-                  >{{ row.orders.length }} {{ row.orders.length === 1 ? 'order' : 'orders' }}</span
-                >
-              </button>
-              @if (!isCollapsed(row.addressId)) {
-              <ul class="start-orders__list" [id]="'start_orders_' + row.addressId">
-                @for (order of row.orders; track order.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="start-orders__order"
-                    [attr.aria-label]="'Show order ' + order.number"
-                    (click)="orderOpened.emit(order.id)"
-                  >
-                    {{ order.number }}
-                  </button>
-                  @if (order.cylinders) {
-                  <span class="start-orders__cylinders">{{ order.cylinders }}</span>
-                  }
-                </li>
-                }
-              </ul>
-              }
-            </li>
-            }
-          </ul>
+          <lpg-data-grid
+            [rows]="routeOrderRows()"
+            [columns]="routeOrderColumns"
+            [autoHeight]="true"
+            [pageSize]="0"
+            ariaLabel="Customers and their orders for the day"
+          />
           } }
         </lpg-section-card>
 
@@ -156,40 +120,13 @@
             />
           </lpg-form-field>
           @if (extraOrders().length > 0) {
-          <ul class="start-extra" aria-label="Orders added by hand">
-            @for (order of extraOrders(); track order.id) {
-            <li class="start-extra__row">
-              <span class="start-extra__who">
-                <span class="start-orders__customer">{{ order.customer }}</span>
-                <span class="start-extra__detail">
-                  <button
-                    type="button"
-                    class="start-orders__order"
-                    [attr.aria-label]="'Show order ' + order.number"
-                    (click)="orderOpened.emit(order.id)"
-                  >
-                    {{ order.number }}
-                  </button>
-                  @if (order.cylinders) {
-                  <span class="start-orders__cylinders">{{ order.cylinders }}</span>
-                  }
-                  <span class="start-orders__cylinders">{{ order.day }}</span>
-                </span>
-              </span>
-              <button
-                pButton
-                type="button"
-                severity="danger"
-                [text]="true"
-                pTooltip="Remove"
-                [attr.aria-label]="'Remove order ' + order.number"
-                (click)="removeExtra(order.id)"
-              >
-                <i class="pi pi-times" aria-hidden="true"></i>
-              </button>
-            </li>
-            }
-          </ul>
+          <lpg-data-grid
+            [rows]="extraOrders()"
+            [columns]="extraOrderColumns"
+            [autoHeight]="true"
+            [pageSize]="0"
+            ariaLabel="Orders added by hand"
+          />
           }
         </lpg-section-card>
         }
@@ -203,7 +140,7 @@
                 inputId="start_driver"
                 name="start_driver"
                 optionDisabled="disabled"
-                [options]="drivers()"
+                [options]="driverChoices()"
                 optionLabel="label"
                 optionValue="id"
                 placeholder="Select a driver"
@@ -220,7 +157,7 @@
                 inputId="start_vehicle"
                 name="start_vehicle"
                 optionDisabled="disabled"
-                [options]="vehicles()"
+                [options]="vehicleChoices()"
                 optionLabel="label"
                 optionValue="id"
                 placeholder="Select a van"
@@ -238,9 +175,17 @@
         <button pButton type="button" severity="secondary" (click)="visible.set(false)">
           Cancel
         </button>
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [disabled]="!canSave()"
+          (click)="save(true)"
+        >
+          Save and add another
+        </button>
         <button pButton type="submit" [disabled]="!canSave()">
-          @if (saving()) {<i class="pi pi-spin pi-spinner"></i> } Start for {{ day() | date:
-          'mediumDate' }}
+          @if (saving()) {<i class="pi pi-spin pi-spinner"></i> } Save trip
         </button>
       </div>
     </form>

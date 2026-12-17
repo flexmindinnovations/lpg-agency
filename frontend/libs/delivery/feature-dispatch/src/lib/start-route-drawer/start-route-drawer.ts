@@ -5,11 +5,15 @@ import {
   effect,
   inject,
   input,
+  LOCALE_ID,
   model,
   output,
   signal,
+  untracked,
+  viewChild,
+  type ElementRef,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { concatMap, from } from 'rxjs';
@@ -18,8 +22,8 @@ import { DatePicker } from 'primeng/datepicker';
 import { Drawer } from 'primeng/drawer';
 import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
-import { Tooltip } from 'primeng/tooltip';
 import { DrawerA11yDirective, FormFieldComponent, SectionCardComponent } from '@lpg/shared/ui';
+import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/shared/ui/data-grid';
 import type { OrderChoice } from '../add-orders-drawer/add-orders-drawer';
 import {
   DeliveryService,
@@ -30,14 +34,8 @@ import {
   type RouteResponse,
   type StartMasterRouteRequest,
 } from '@lpg/shared/data-access';
+import { dayCrew, dateOnly, markBusy, type CrewOption } from '../day-crew';
 import { firstPart } from '../place-search';
-
-/** A driver or van the office can pick; `disabled` when already on a trip. */
-export interface StartCrewOption {
-  readonly id: string;
-  readonly label: string;
-  readonly disabled: boolean;
-}
 
 /** A customer of the chosen route and the orders of theirs that will join its trip. */
 interface CustomerOrders {
@@ -47,17 +45,23 @@ interface CustomerOrders {
   readonly orders: OrderChoice[];
 }
 
-function dateOnly(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+/** One order of the trip as a table row. */
+interface StartOrderRow {
+  readonly id: string;
+  readonly number: string;
+  readonly customer: string;
+  readonly address: string;
+  readonly cylinders: string;
+  readonly day: string;
 }
 
 /**
- * The one place to start a trip: a saved master route for a day, or (through
- * `oneOff`) a road typed by hand. The admin's daily step: start a master route for a day. The trip copies the
- * master route's road; the day's driver and van are chosen here. Orders close
- * at the agency's usual time.
+ * Where a trip is created and saved: a master route for a day, or (through
+ * `oneOff`) a road typed by hand. The saved trip copies the master route's
+ * road; the day's driver and van are chosen here, and each may be on several
+ * saved trips as long as they are on different days (DO-23, amended
+ * 2026-12-17). Orders close at the agency's usual time. A saved trip is
+ * started from the board ("Start trip").
  */
 @Component({
   selector: 'lpg-start-route-drawer',
@@ -73,7 +77,7 @@ function dateOnly(date: Date): string {
     Message,
     Select,
     SectionCardComponent,
-    Tooltip,
+    DataGridComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start-route-drawer.html',
@@ -81,18 +85,21 @@ function dateOnly(date: Date): string {
 })
 export class StartRouteDrawer {
   private readonly delivery = inject(DeliveryService);
+  private readonly locale = inject(LOCALE_ID);
+  private readonly fields = viewChild<ElementRef<HTMLElement>>('fields');
 
   readonly visible = model(false);
   /** The master routes that can be started (switched on). */
   readonly masters = input.required<MasterRouteResponse[]>();
-  readonly drivers = input.required<StartCrewOption[]>();
-  readonly vehicles = input.required<StartCrewOption[]>();
+  readonly drivers = input.required<CrewOption[]>();
+  readonly vehicles = input.required<CrewOption[]>();
   /** Confirmed orders waiting for a route; the ones from this route's customers are listed. */
   readonly orders = input<OrderChoice[]>([]);
   /** The day the board shows, if any; the form starts there. */
   readonly defaultDate = input<Date | null>(null);
 
-  readonly started = output<RouteResponse>();
+  /** A trip was saved (the drawer may stay open to save another). */
+  readonly saved = output<RouteResponse>();
   /** The admin clicked an order number to see it; the page shows it in the order dialog. */
   readonly orderOpened = output<string>();
   /** Orders the admin added by hand that the trip could not take; the page says so. */
@@ -109,10 +116,42 @@ export class StartRouteDrawer {
   protected readonly membersError = signal<string | null>(null);
   /** Orders added by hand, in the order they were picked. */
   private readonly extraIds = signal<string[]>([]);
-  /** Customers whose orders are folded away; everyone starts open. */
-  private readonly collapsed = signal<ReadonlySet<string>>(new Set());
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Said after a trip is saved and the drawer stays open for the next one. */
+  protected readonly savedNote = signal<string | null>(null);
+  /** The open trips on the chosen day, from the server; their crews are busy that day. */
+  private readonly crew = dayCrew(this.visible, this.day);
+
+  /** The order number opens the order, as it does on every other table. */
+  private readonly orderColumn: DataGridColumn<StartOrderRow> = {
+    field: 'number',
+    header: 'Order',
+    sortable: true,
+    width: 150,
+    onLinkClick: (row) => this.orderOpened.emit(row.id),
+  };
+  protected readonly routeOrderColumns: DataGridColumn<StartOrderRow>[] = [
+    this.orderColumn,
+    { field: 'customer', header: 'Customer', sortable: true },
+    { field: 'address', header: 'Address', priority: 'low' },
+    { field: 'cylinders', header: 'Cylinders', width: 140 },
+  ];
+  protected readonly extraOrderColumns: DataGridColumn<StartOrderRow>[] = [
+    this.orderColumn,
+    { field: 'customer', header: 'Customer', sortable: true },
+    { field: 'cylinders', header: 'Cylinders', width: 140 },
+    { field: 'day', header: 'Day', width: 130, priority: 'low' },
+    rowActionsColumn<StartOrderRow>([
+      {
+        icon: 'pi pi-times',
+        text: 'Remove',
+        label: (row) => `Remove order ${row.number} from this trip`,
+        severity: 'danger',
+        onAction: (row) => this.removeExtra(row.id),
+      },
+    ]),
+  ];
 
   protected readonly master = computed(
     () => this.masters().find((m) => m.id === this.masterId()) ?? null,
@@ -122,6 +161,12 @@ export class StartRouteDrawer {
       id: m.id,
       label: `${m.name} · ${firstPart(m.start.label || 'start')} to ${firstPart(m.end.label || 'end')}`,
     })),
+  );
+  protected readonly driverChoices = computed(() =>
+    markBusy(this.drivers(), this.crew.busy().drivers),
+  );
+  protected readonly vehicleChoices = computed(() =>
+    markBusy(this.vehicles(), this.crew.busy().vehicles),
   );
   /** The route's customers who have an order waiting for the chosen day, with those orders. */
   protected readonly customersWithOrders = computed<CustomerOrders[]>(() => {
@@ -154,6 +199,19 @@ export class StartRouteDrawer {
     const byId = new Map(this.orders().map((o) => [o.id, o]));
     return this.extraIds().flatMap((id) => byId.get(id) ?? []);
   });
+  /** The route's own orders for the day, one table row each. */
+  protected readonly routeOrderRows = computed<StartOrderRow[]>(() =>
+    this.customersWithOrders().flatMap((row) =>
+      row.orders.map((o) => ({
+        id: o.id,
+        number: o.number,
+        customer: row.customer,
+        address: row.address,
+        cylinders: o.cylinders,
+        day: o.day,
+      })),
+    ),
+  );
   protected readonly orderCount = computed(() =>
     this.customersWithOrders().reduce((sum, row) => sum + row.orders.length, 0),
   );
@@ -171,6 +229,16 @@ export class StartRouteDrawer {
       if (!this.visible()) return;
       this.reset();
     });
+    // A driver or van picked earlier may be busy on the day just chosen.
+    effect(() => {
+      const busy = this.crew.busy();
+      untracked(() => {
+        const driver = this.driverId();
+        if (driver !== null && busy.drivers.has(driver)) this.driverId.set(null);
+        const vehicle = this.vehicleId();
+        if (vehicle !== null && busy.vehicles.has(vehicle)) this.vehicleId.set(null);
+      });
+    });
   }
 
   protected addExtra(orderId: string | null): void {
@@ -180,16 +248,6 @@ export class StartRouteDrawer {
 
   protected removeExtra(orderId: string): void {
     this.extraIds.set(this.extraIds().filter((id) => id !== orderId));
-  }
-
-  protected isCollapsed(addressId: string): boolean {
-    return this.collapsed().has(addressId);
-  }
-
-  protected toggle(addressId: string): void {
-    const next = new Set(this.collapsed());
-    if (!next.delete(addressId)) next.add(addressId);
-    this.collapsed.set(next);
   }
 
   protected planOneOff(): void {
@@ -205,7 +263,6 @@ export class StartRouteDrawer {
   private loadMembers(masterId: string | null): void {
     this.members.set(null);
     this.membersError.set(null);
-    this.collapsed.set(new Set());
     if (masterId === null) return;
     this.delivery.getMasterRoute(masterId).subscribe({
       // A reply for a route the admin has since left is not this form's.
@@ -215,7 +272,7 @@ export class StartRouteDrawer {
     });
   }
 
-  protected save(): void {
+  protected save(addAnother = false): void {
     const master = this.master();
     const driverId = this.driverId();
     const vehicleId = this.vehicleId();
@@ -229,7 +286,7 @@ export class StartRouteDrawer {
     this.saving.set(true);
     this.error.set(null);
     this.delivery.startMasterRoute(master.id, request).subscribe({
-      next: (route) => this.addExtraOrders(route),
+      next: (route) => this.addExtraOrders(route, addAnother),
       error: (error: unknown) => {
         this.saving.set(false);
         this.error.set(errorMessageFor(error));
@@ -242,13 +299,14 @@ export class StartRouteDrawer {
    * (each is its own transaction on the server, as in the Add orders drawer).
    * The first one the server refuses stops the rest, and the trip stays.
    */
-  private addExtraOrders(route: RouteResponse): void {
+  private addExtraOrders(route: RouteResponse, addAnother: boolean): void {
     const ids = this.extraIds();
     const finish = (missed: string | null): void => {
       this.saving.set(false);
-      this.visible.set(false);
-      this.started.emit(route);
+      this.saved.emit(route);
       if (missed !== null) this.extraOrdersMissed.emit(missed);
+      if (addAnother) this.readyForAnother(route);
+      else this.visible.set(false);
     };
     if (ids.length === 0) {
       finish(null);
@@ -271,6 +329,23 @@ export class StartRouteDrawer {
       });
   }
 
+  /** The trip is saved; keep the route and day, clear what belongs to one trip. */
+  private readyForAnother(route: RouteResponse): void {
+    this.extraIds.set([]);
+    this.driverId.set(null);
+    this.vehicleId.set(null);
+    this.crew.refresh();
+    // The confirmation is at the top of the form; the admin pressed a button at the bottom.
+    const fields = this.fields();
+    if (fields) fields.nativeElement.scrollTop = 0;
+    this.savedNote.set(
+      `Route ${route.plan?.number ?? ''} is saved for ${formatDate(this.day(), 'mediumDate', this.locale)}. Pick the next driver and van to save another.`.replace(
+        '  ',
+        ' ',
+      ),
+    );
+  }
+
   private reset(): void {
     const masters = this.masters();
     this.onMasterChange(masters.length === 1 ? (masters[0]?.id ?? null) : null);
@@ -279,6 +354,7 @@ export class StartRouteDrawer {
     this.vehicleId.set(null);
     this.day.set(this.defaultDate() ?? new Date());
     this.error.set(null);
+    this.savedNote.set(null);
     this.saving.set(false);
   }
 }

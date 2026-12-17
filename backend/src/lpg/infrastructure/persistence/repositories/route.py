@@ -27,6 +27,12 @@ if TYPE_CHECKING:
     from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 
 
+def _business_day() -> Any:
+    """A route's day in India time (a route starts at midnight there, which is
+    18:30 UTC the day before, so the UTC date is the wrong day)."""
+    return func.date(func.timezone("Asia/Kolkata", RouteModel.route_date))
+
+
 class SqlAlchemyRouteRepository:
     """SQLAlchemy implementation of the RouteRepository port."""
 
@@ -150,9 +156,9 @@ class SqlAlchemyRouteRepository:
         return self._to_domain(model, list(stops_models), order_numbers)
 
     async def get_active_route_for_driver(self, driver_id: uuid.UUID) -> Route | None:
-        # A trip already on the road always wins: a newer planned trip (only
-        # possible from data created before DO-23's guard) must never hide
-        # the stops the driver is in the middle of delivering.
+        # A trip already on the road always wins: a planned trip saved for
+        # another day must never hide the stops the driver is in the middle
+        # of delivering.
         status_rank = case(
             (RouteModel.status == "in_progress", 0),
             (RouteModel.status == "loaded", 1),
@@ -162,7 +168,13 @@ class SqlAlchemyRouteRepository:
             select(RouteModel)
             .where(RouteModel.driver_id == driver_id)
             .where(RouteModel.status.in_(["planned", "loaded", "in_progress"]))
-            .order_by(status_rank, RouteModel.created_at.desc())
+            .order_by(
+                status_rank,
+                # Trips may be saved for several days ahead: the one nearest
+                # today is the driver's current trip.
+                func.abs(_business_day() - func.date(func.timezone("Asia/Kolkata", func.now()))),
+                RouteModel.created_at.desc(),
+            )
             .limit(1)
         )
         model = await self._uow.session.scalar(stmt)
@@ -206,6 +218,40 @@ class SqlAlchemyRouteRepository:
         )
         stops_models = (await self._uow.session.scalars(stmt_stops)).all()
 
+        order_numbers = await self._order_numbers(stops_models)
+        return self._to_domain(model, list(stops_models), order_numbers)
+
+    async def find_open_route(
+        self,
+        *,
+        driver_id: uuid.UUID | None = None,
+        vehicle_id: uuid.UUID | None = None,
+        route_date: datetime.date | None = None,
+        started_only: bool = False,
+        excluding: uuid.UUID | None = None,
+    ) -> Route | None:
+        statuses = (
+            ["loaded", "in_progress"] if started_only else ["planned", "loaded", "in_progress"]
+        )
+        stmt = select(RouteModel).where(RouteModel.status.in_(statuses))
+        if driver_id is not None:
+            stmt = stmt.where(RouteModel.driver_id == driver_id)
+        if vehicle_id is not None:
+            stmt = stmt.where(RouteModel.vehicle_id == vehicle_id)
+        if route_date is not None:
+            stmt = stmt.where(_business_day() == route_date)
+        if excluding is not None:
+            stmt = stmt.where(RouteModel.id != excluding)
+        model = await self._uow.session.scalar(stmt.order_by(RouteModel.created_at.desc()).limit(1))
+        if model is None:
+            return None
+        stops_models = (
+            await self._uow.session.scalars(
+                select(RouteStopModel)
+                .where(RouteStopModel.route_id == model.id)
+                .order_by(RouteStopModel.sequence_number)
+            )
+        ).all()
         order_numbers = await self._order_numbers(stops_models)
         return self._to_domain(model, list(stops_models), order_numbers)
 
@@ -301,7 +347,7 @@ class SqlAlchemyRouteRepository:
     async def list_open_routes_on(self, day: datetime.date, branch_id: uuid.UUID) -> list[Route]:
         """Routes of a branch for one business day (India time) that have not
         left yet: the routes an order can still be mapped to."""
-        business_day = func.date(func.timezone("Asia/Kolkata", RouteModel.route_date))
+        business_day = _business_day()
         stmt = (
             select(RouteModel)
             .where(RouteModel.branch_id == branch_id)
@@ -365,9 +411,9 @@ class SqlAlchemyRouteRepository:
         if branch_id:
             stmt = stmt.where(RouteModel.branch_id == branch_id)
         if date_from:
-            stmt = stmt.where(RouteModel.route_date >= date_from)
+            stmt = stmt.where(_business_day() >= date_from)
         if date_to:
-            stmt = stmt.where(RouteModel.route_date <= date_to)
+            stmt = stmt.where(_business_day() <= date_to)
         return stmt
 
     async def _order_numbers(

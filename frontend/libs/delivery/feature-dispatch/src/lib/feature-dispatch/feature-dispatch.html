@@ -14,8 +14,8 @@
   <ng-template lpgPageActions>
     @if (canManageRoutes()) {
     <button pButton type="button" (click)="showStartRoute.set(true)">
-      <i class="pi pi-play"></i>
-      <span>Start a trip</span>
+      <i class="pi pi-plus"></i>
+      <span>Create a trip</span>
     </button>
     } @else {
     <button #newTripTriggerEl pButton type="button" (click)="openNewTrip()">
@@ -274,10 +274,25 @@
                   <i class="pi pi-map-marker" aria-hidden="true"></i>
                   <strong>{{ route.stops?.length ?? 0 }}</strong> order(s)
                 </span>
+                @if (route.status === 'planned') {
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  [attr.aria-label]="'Start trip ' + (route.plan?.number ?? '')"
+                  (click)="startSavedTrip(route, $event)"
+                  (keydown.enter)="$event.stopPropagation()"
+                  (keydown.space)="$event.stopPropagation()"
+                >
+                  <i class="pi pi-play" aria-hidden="true"></i>
+                  <span>Start trip</span>
+                </button>
+                } @else {
                 <span class="jira-card__action-hint">
                   <span>View</span>
                   <i class="pi pi-arrow-right" aria-hidden="true"></i>
                 </span>
+                }
               </div>
             </div>
             } @empty {
@@ -313,7 +328,7 @@
   position="right"
   [modal]="true"
   styleClass="!w-full md:!w-[var(--drawer-width-wide)]"
-  [header]="tripRoute() ? 'Load & dispatch trip' : 'New trip'"
+  [header]="tripRoute() ? 'Start trip' : 'New trip'"
   (onHide)="newTripTrigger()?.nativeElement?.focus()"
 >
   <ng-template #content>
@@ -414,8 +429,16 @@
           @if (tripWaitingOrders().length > 0) {
           <p class="empty-hint">
             Already on this trip and going out with it: @for (order of tripWaitingOrders(); track
-            order.id) {<strong>{{ order.order_number ?? shortId(order.id) }}</strong>@if (!$last) {,
-            } }
+            order.id) {<button
+              pButton
+              type="button"
+              size="small"
+              [text]="true"
+              class="trip-order__number"
+              (click)="openOrderPreview(order.id)"
+            >
+              {{ order.order_number ?? shortId(order.id) }}</button
+            ><span> ({{ orderCustomerName(order) }})</span>@if (!$last) {, } }
           </p>
           }
           <div class="trip-orders">
@@ -439,12 +462,23 @@
                 [ngModel]="isTripOrderPicked(order.id)"
                 (ngModelChange)="toggleTripOrder(order.id, $event)"
               />
-              <label class="trip-order__info" [for]="'trip_order_' + order.id">
-                <span class="trip-order__number"
-                  >{{ order.order_number ?? shortId(order.id) }}</span
+              <div class="trip-order__info">
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  [text]="true"
+                  class="trip-order__number"
+                  [attr.aria-label]="'Open order ' + (order.order_number ?? shortId(order.id))"
+                  (click)="openOrderPreview(order.id)"
                 >
-                <span class="trip-order__addr">{{ order.delivery_address.address_line }}</span>
-              </label>
+                  {{ order.order_number ?? shortId(order.id) }}
+                </button>
+                <label class="trip-order__who" [for]="'trip_order_' + order.id">
+                  <span class="trip-order__customer">{{ orderCustomerName(order) }}</span>
+                  <span class="trip-order__addr">{{ order.delivery_address.address_line }}</span>
+                </label>
+              </div>
               <span class="trip-order__qty">{{ orderCylinders(order) }}</span>
             </div>
             } @empty {
@@ -542,8 +576,7 @@
           Cancel
         </button>
         <button pButton type="submit" [disabled]="!canSubmitTrip()">
-          @if (loading()) {<i class="pi pi-spin pi-spinner"></i> } Load {{ tripTotals().toLoad }}
-          &amp; dispatch {{ tripOrderCount() }} order(s)
+          @if (loading()) {<i class="pi pi-spin pi-spinner"></i> } {{ tripSubmitLabel() }}
         </button>
       </div>
     </form>
@@ -605,7 +638,7 @@
 
       @if (route.status === 'planned') {
       <p-message severity="info">
-        This trip's van isn't loaded yet, so the driver can't start. Use Load &amp; dispatch.
+        This trip's van isn't loaded yet, so the driver can't start. Use Start trip.
       </p-message>
       }
 
@@ -635,7 +668,7 @@
         } @if (canLoadAndDispatch()) {
         <button pButton type="button" (click)="openTripSheetFor(route)">
           <i class="pi pi-send"></i>
-          <span>Load &amp; dispatch</span>
+          <span>Start trip</span>
         </button>
         @if (hasScales()) {
         <button
@@ -941,11 +974,11 @@
 <lpg-start-route-drawer
   [(visible)]="showStartRoute"
   [masters]="startableMasters()"
-  [drivers]="driverOptions()"
-  [vehicles]="vehicleOptions()"
+  [drivers]="driverChoices()"
+  [vehicles]="vehicleChoices()"
   [orders]="unroutedOrderChoices()"
   [defaultDate]="filterDate()"
-  (started)="onRouteStarted($event)"
+  (saved)="onRouteCreated($event)"
   (orderOpened)="openOrderPreview($event)"
   (extraOrdersMissed)="errorMessage.set($event)"
   (oneOff)="showNewRoute.set(true)"
@@ -953,8 +986,8 @@
 <lpg-new-route-drawer
   [(visible)]="showNewRoute"
   [branches]="branches()"
-  [drivers]="driverOptions()"
-  [vehicles]="vehicleOptions()"
+  [drivers]="driverChoices()"
+  [vehicles]="vehicleChoices()"
   [defaultBranchId]="filterBranchId()"
   [defaultDate]="filterDate()"
   (created)="onRouteCreated($event)"
@@ -962,8 +995,8 @@
 <lpg-copy-route-drawer
   [(visible)]="showCopyRoute"
   [route]="selectedRoute()"
-  [drivers]="driverOptions()"
-  [vehicles]="vehicleOptions()"
+  [drivers]="driverChoices()"
+  [vehicles]="vehicleChoices()"
   (copied)="onRouteCopied($event)"
 />
 <lpg-add-orders-drawer

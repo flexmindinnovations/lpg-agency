@@ -136,6 +136,21 @@ class RouteRepository(Protocol):
         pairing concept; each is checked for idleness separately."""
         ...
 
+    async def find_open_route(
+        self,
+        *,
+        driver_id: uuid.UUID | None = None,
+        vehicle_id: uuid.UUID | None = None,
+        route_date: datetime.date | None = None,
+        started_only: bool = False,
+        excluding: uuid.UUID | None = None,
+    ) -> Route | None:
+        """An open trip (planned, loaded or on the road) of this driver or this
+        vehicle, optionally on one day. `started_only` leaves out planned
+        trips: the ones loaded or on the road. `excluding` skips one trip (the
+        one being started). The crew checks of DO-23 are built on it."""
+        ...
+
     async def get_route_with_open_stop_for(
         self, driver_id: uuid.UUID, vehicle_id: uuid.UUID, route_date: datetime.date
     ) -> Route | None:

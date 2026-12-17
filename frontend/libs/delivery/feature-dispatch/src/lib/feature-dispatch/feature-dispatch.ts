@@ -18,8 +18,10 @@ import {
   LOCALE_ID,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -49,7 +51,8 @@ import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fi
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
 import { firstPart } from '../place-search';
-import { crewForOrder, plannedTripForOrder } from './trip-crew';
+import { dayCrew, markBusy } from '../day-crew';
+import { crewForOrder, indiaDay, plannedTripForOrder } from './trip-crew';
 import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
@@ -253,6 +256,17 @@ export class FeatureDispatch implements OnInit {
   private readonly wsService = inject(WebSocketService);
 
   constructor() {
+    // A driver or van picked for a new trip may be busy on the day just chosen.
+    effect(() => {
+      const busy = this.tripDayCrew.busy();
+      untracked(() => {
+        if (this.tripRoute() !== null) return;
+        const driver = this.tripDriverId();
+        if (driver !== null && busy.drivers.has(driver)) this.tripDriverId.set(null);
+        const vehicle = this.tripVehicleId();
+        if (vehicle !== null && busy.vehicles.has(vehicle)) this.tripVehicleId.set(null);
+      });
+    });
     // DO-24: keep the board live. Order status changes (a new confirmed
     // order waiting for a trip, a cancellation) arrive on the orders feed;
     // trip changes (load, depart, deliver, fail) on the dispatch feed. A
@@ -364,13 +378,9 @@ export class FeatureDispatch implements OnInit {
     this.onRouteCreated(route);
   }
 
-  protected onRouteStarted(route: RouteResponse): void {
-    this.onRouteCreated(route);
-  }
-
   protected onRouteCreated(route: RouteResponse): void {
     this.infoMessage.set(
-      `Route ${route.plan?.number ?? ''} is planned. Orders on its way join it by themselves.`.replace(
+      `Route ${route.plan?.number ?? ''} is saved. Start it when the van is ready; orders on its way join it by themselves.`.replace(
         '  ',
         ' ',
       ),
@@ -471,6 +481,14 @@ export class FeatureDispatch implements OnInit {
           `Open trip ${row.date}, ${this.vehicleNameById().get(row.vehicle_id) ?? row.vehicle_id}`,
         onAction: (row) => this.openRouteDetail(row),
       },
+      {
+        icon: 'pi pi-play',
+        text: 'Start trip',
+        label: (row) =>
+          `Start trip ${row.date}, ${this.vehicleNameById().get(row.vehicle_id) ?? row.vehicle_id}`,
+        visible: (row) => row.status === 'planned',
+        onAction: (row) => this.openTripSheetFor(row),
+      },
     ]),
   ];
 
@@ -502,26 +520,29 @@ export class FeatureDispatch implements OnInit {
     return map;
   });
 
-  /** Drivers and vans already on a trip that hasn't come back yet — a new
-   * trip for them is almost always a mistake (add orders to that trip
-   * instead), so the trip sheet offers them disabled. */
-  private readonly busyOnTrip = computed(() => {
+  /** Drivers and vans with an open trip on one day (DO-23 is per day), from the trips on the board. */
+  private busyOnDay(day: string): {
+    readonly drivers: ReadonlySet<string>;
+    readonly vehicles: ReadonlySet<string>;
+  } {
     const drivers = new Set<string>();
     const vehicles = new Set<string>();
     for (const route of this.routes()) {
-      if (!ACTIVE_ROUTE_STATUSES.has(route.status)) continue;
+      if (!ACTIVE_ROUTE_STATUSES.has(route.status) || indiaDay(route.date) !== day) continue;
       drivers.add(route.driver_id);
       vehicles.add(route.vehicle_id);
     }
     return { drivers, vehicles };
-  });
+  }
 
+  /** Every driver, for the drawer that saves a trip: it greys out the busy ones for its own day. */
+  protected readonly driverChoices = computed(() =>
+    this.drivers().map((d) => ({ id: d.id, label: this.driverDisplayName(d), disabled: false })),
+  );
+
+  /** The trip sheet's drivers: those with an open trip on the sheet's day are greyed out. */
   protected readonly driverOptions = computed(() =>
-    this.drivers().map((d) => {
-      const busy = this.busyOnTrip().drivers.has(d.id);
-      const name = this.driverDisplayName(d);
-      return { id: d.id, label: busy ? `${name} (on a trip)` : name, disabled: busy };
-    }),
+    markBusy(this.driverChoices(), this.tripDayCrew.busy().drivers),
   );
 
   protected readonly vehicleNameById = computed(() => {
@@ -534,12 +555,12 @@ export class FeatureDispatch implements OnInit {
     return `${vehicle.make} ${vehicle.model} (${vehicle.registration_number})`;
   }
 
+  protected readonly vehicleChoices = computed(() =>
+    this.vehicles().map((v) => ({ id: v.id, label: this.vehicleDisplayName(v), disabled: false })),
+  );
+
   protected readonly vehicleOptions = computed(() =>
-    this.vehicles().map((v) => {
-      const busy = this.busyOnTrip().vehicles.has(v.id);
-      const name = this.vehicleDisplayName(v);
-      return { id: v.id, label: busy ? `${name} (on a trip)` : name, disabled: busy };
-    }),
+    markBusy(this.vehicleChoices(), this.tripDayCrew.busy().vehicles),
   );
 
   protected readonly warehouseNameById = computed(() => {
@@ -638,6 +659,8 @@ export class FeatureDispatch implements OnInit {
   /** Says where a pre-filled driver and van came from; null when nothing was filled in. */
   protected readonly tripCrewNote = signal<string | null>(null);
   protected readonly tripDate = signal<Date>(new Date());
+  /** Who has an open trip on the sheet's day, asked of the server while the sheet is open. */
+  private readonly tripDayCrew = dayCrew(this.showTripSheet, this.tripDate);
   protected readonly tripWarehouseId = signal<string | null>(null);
   protected readonly tripOrderIds = signal<ReadonlySet<string>>(new Set());
   protected readonly tripSpares = signal<Readonly<Record<string, number>>>({});
@@ -740,6 +763,16 @@ export class FeatureDispatch implements OnInit {
     () => this.tripOrderIds().size + this.tripWaitingOrders().length,
   );
 
+  /** What the Start trip button says: only mentions loading when something is loaded. */
+  protected readonly tripSubmitLabel = computed(() => {
+    const orders = this.tripOrderCount();
+    const toLoad = this.tripTotals().toLoad;
+    const going = orders === 1 ? '1 order' : `${orders} orders`;
+    return toLoad > 0
+      ? `Load ${toLoad} cylinder${toLoad === 1 ? '' : 's'} & start trip with ${going}`
+      : `Start trip with ${going}`;
+  });
+
   protected readonly canSubmitTrip = computed(
     () =>
       !this.loading() &&
@@ -788,7 +821,7 @@ export class FeatureDispatch implements OnInit {
 
   /** Driver and van of the master route that serves the order, when one is free. */
   private fillCrewFor(order: OrderResponse): void {
-    const busy = this.busyOnTrip();
+    const busy = this.busyOnDay(indiaDay(order.requested_date));
     const crew = crewForOrder(
       order,
       this.masterRoutes(),
@@ -805,6 +838,12 @@ export class FeatureDispatch implements OnInit {
     this.tripCrewNote.set(
       `Driver and van are the usual crew of ${crew.routeName}. Change them if needed.`,
     );
+  }
+
+  /** The Start trip button on a saved trip's card: straight to the trip sheet. */
+  protected startSavedTrip(route: RouteResponse, event: Event): void {
+    event.stopPropagation();
+    this.openTripSheetFor(route);
   }
 
   protected openTripSheetFor(route: RouteResponse): void {

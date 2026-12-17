@@ -210,6 +210,7 @@ def mock_route_repo() -> MagicMock:
     repo.lock_crew = AsyncMock()
     repo.get_active_route_for_driver = AsyncMock(return_value=None)
     repo.get_active_route_for_vehicle = AsyncMock(return_value=None)
+    repo.find_open_route = AsyncMock(return_value=None)
     repo.count_active_routes_for_order = AsyncMock(return_value=0)
     repo.get_stop_owner = AsyncMock(return_value=None)
     return repo

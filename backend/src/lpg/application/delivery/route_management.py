@@ -176,7 +176,10 @@ class CreateRouteUseCase:
             path = tuple(line) if line else ()
 
         await ensure_crew_is_free(
-            self._routes, driver_id=command.driver_id, vehicle_id=command.vehicle_id
+            self._routes,
+            driver_id=command.driver_id,
+            vehicle_id=command.vehicle_id,
+            route_date=command.route_day,
         )
         plan = RoutePlan(
             number=await self._mapping.next_route_number(command.route_day),

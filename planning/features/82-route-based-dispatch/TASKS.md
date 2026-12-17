@@ -57,6 +57,11 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [ ] One-off road drawer still asks for "Who can join" (distance, pincodes); decide whether trips on a one-off road should drop that, as master routes did in #247
 - [ ] Show "Master route" on trip details, and filter Dispatch by master route
 - [ ] Customer page: show and change which master route a customer's address rides
+- [x] Start a trip: the customers and the other orders are tables (order number opens the order; remove is an icon action)
+- [x] DO-23 per day: a saved trip only blocks its crew on its own day; Start trip refuses a crew out on another trip
+- [x] Dispatch: "Create a trip" (Save trip, Save and add another) and a "Start trip" button on a saved trip's card and in its details
+- [x] The one-off road drawer and Copy to another day grey out a driver or van only for their own day (shared `day-crew.ts`); Copy warns and waits when the kept driver or van is busy that day
+- [ ] `test_route_endpoints_smoke.py`: add a plan for the same crew on another day (expects 201); not run here, the shared test database was at another branch's revision
 - [ ] Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`
 
 ## Phase 2: availability and interruptions
@@ -78,3 +83,6 @@ The owner approved the plan and ADR-083 for phase 1 on 2026-12-14. Tasks are don
 - [ ] Standing orders for regular commercial customers
 - [ ] Printable trip sheet
 - [ ] ETA windows for customers
+
+- [ ] Page-level test for the trip sheet's per-day crew lists (the shared helper is tested through the three drawers)
+- [ ] Deploy the backend change (per-day DO-23 and India-day filter) before using Create a trip on the hosted server; until then it still refuses a second trip for the same crew on another day

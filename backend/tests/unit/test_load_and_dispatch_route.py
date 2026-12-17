@@ -91,6 +91,8 @@ class _World:
         self.route_repo = MagicMock()
         self.route_repo.get_by_id = AsyncMock(return_value=route)
         self.route_repo.save = AsyncMock()
+        self.route_repo.lock_crew = AsyncMock()
+        self.route_repo.find_open_route = AsyncMock(return_value=None)
         self.route_repo.count_active_routes_for_order = AsyncMock(return_value=0)
         self.order_repo = MagicMock()
         self.order_repo.get_by_id = AsyncMock(side_effect=lambda oid: self.orders.get(oid))
