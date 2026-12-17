@@ -704,6 +704,10 @@
   gap: var(--spacing-sm);
 }
 
+.trip-grid__note {
+  grid-column: 1 / -1;
+}
+
 .trip-orders {
   display: flex;
   flex-direction: column;
