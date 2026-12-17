@@ -1,5 +1,5 @@
 import type { MasterRouteResponse, RouteResponse } from '@lpg/shared/data-access';
-import { crewForOrder, pincodeOfAddress, plannedTripForOrder } from './trip-crew';
+import { crewForOrder, indiaDay, pincodeOfAddress, plannedTripForOrder } from './trip-crew';
 
 const point = { label: 'x', latitude: 18, longitude: 73 };
 
@@ -115,6 +115,15 @@ describe('plannedTripForOrder', () => {
         trip({ plan: { number: 'RT-1', covered_pincodes: ['411001'] } } as Partial<RouteResponse>),
       ]),
     ).toBeNull();
+  });
+
+  it('reads the day of the order in India time, as trips are planned', () => {
+    // Midnight in India is 18:30 the evening before in UTC.
+    const midnight = { ...waiting, requested_date: '2026-12-15T18:30:00Z' };
+    expect(indiaDay(midnight.requested_date)).toBe('2026-12-16');
+    expect(plannedTripForOrder(midnight, [trip()])?.id).toBe('r1');
+    const lateEvening = { ...waiting, requested_date: '2026-12-16T19:00:00Z' };
+    expect(plannedTripForOrder(lateEvening, [trip()])).toBeNull();
   });
 
   it('picks none when two trips serve the pincode', () => {

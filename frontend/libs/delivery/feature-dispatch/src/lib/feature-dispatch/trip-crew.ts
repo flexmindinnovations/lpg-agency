@@ -8,6 +8,18 @@ export interface TripCrew {
   readonly routeName: string;
 }
 
+const INDIA_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** The calendar day of a timestamp in India time, as `YYYY-MM-DD`: the day trips are planned for. */
+export function indiaDay(timestamp: string): string {
+  return INDIA_DAY.format(new Date(timestamp));
+}
+
 /** The last six-digit pincode in an address line, or null. */
 export function pincodeOfAddress(addressLine: string): string | null {
   const found = addressLine.match(/(?<!\d)[1-9]\d{5}(?!\d)/g);
@@ -65,7 +77,7 @@ export function plannedTripForOrder(
 ): RouteResponse | null {
   const pincode = pincodeOfAddress(order.delivery_address.address_line);
   if (!pincode) return null;
-  const day = order.requested_date.slice(0, 10);
+  const day = indiaDay(order.requested_date);
   const matches = routes.filter(
     (route) =>
       route.status === 'planned' &&
