@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { Dialog } from 'primeng/dialog';
 import { Tag } from 'primeng/tag';
+import { SectionCardComponent } from '../section-card/section-card.component';
 import type { ChipSeverity } from '../status-chip-cell/status-chip-cell';
 
 export interface PreviewTag {
@@ -13,6 +14,15 @@ export interface PreviewField {
   value: string;
 }
 
+/** A row of a list under the fields, e.g. one line of an order. */
+export interface PreviewLine {
+  name: string;
+  /** Smaller text under the name. */
+  detail?: string;
+  /** Right-aligned, e.g. a price. */
+  amount?: string;
+}
+
 export interface PreviewData {
   title: string;
   subtitle?: string;
@@ -21,6 +31,9 @@ export interface PreviewData {
   fields: PreviewField[];
   /** Rendered one-per-row below `fields` — for longer values like addresses. */
   fullWidthFields?: PreviewField[];
+  /** A list under the fields (the lines of an order); needs `linesHeading`. */
+  lines?: PreviewLine[];
+  linesHeading?: string;
 }
 
 /**
@@ -32,7 +45,7 @@ export interface PreviewData {
  */
 @Component({
   selector: 'lpg-preview-dialog',
-  imports: [Dialog, Tag],
+  imports: [Dialog, Tag, SectionCardComponent],
   template: `
     <p-dialog
       [visible]="visible()"
@@ -74,6 +87,25 @@ export interface PreviewData {
               <span class="info-label">{{ field.label }}</span>
               <span class="info-value">{{ field.value }}</span>
             </div>
+          }
+          @if (d.lines?.length) {
+            <lpg-section-card [heading]="d.linesHeading ?? 'Items'">
+              <ul class="preview-lines">
+                @for (line of d.lines; track $index) {
+                  <li class="preview-line">
+                    <span class="preview-line__info">
+                      <span class="preview-line__name">{{ line.name }}</span>
+                      @if (line.detail) {
+                        <span class="preview-line__detail">{{ line.detail }}</span>
+                      }
+                    </span>
+                    @if (line.amount) {
+                      <span class="preview-line__amount">{{ line.amount }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            </lpg-section-card>
           }
         </div>
       }

@@ -26,6 +26,9 @@ _META: dict[str, _Meta] = {
     "delivery_failed_customer": _Meta(
         "Deliveries", "A delivery attempt failed; the agency will rearrange.", critical=True
     ),
+    "order_moved_to_day": _Meta(
+        "Orders", "The delivery day changed (for example, today's routes had closed)."
+    ),
     "order_cancelled_customer": _Meta(
         "Orders", "The order was cancelled, with any cancellation charge.", critical=True
     ),

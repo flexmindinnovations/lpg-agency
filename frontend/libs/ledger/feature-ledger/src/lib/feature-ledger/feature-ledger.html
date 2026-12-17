@@ -76,62 +76,64 @@
   closeAriaLabel="Close dialog"
   (onHide)="onDrawerHide()"
 >
-  <form [formGroup]="adjustForm" (ngSubmit)="submitAdjustment()" class="dialog-form">
-    <div class="dialog-form__fields">
-      <lpg-form-field
-        label="Cylinder type"
-        for="cylinder_type_id"
-        [control]="adjustForm.controls.cylinder_type_id"
-        [messages]="fieldMessages.cylinder_type_id"
-      >
-        <p-select
-          [filter]="true"
-          [resetFilterOnHide]="true"
-          inputId="cylinder_type_id"
-          formControlName="cylinder_type_id"
-          [options]="cylinderTypes()"
-          optionLabel="name"
-          optionValue="id"
-          appendTo="body"
-          [autofocus]="true"
-          [fluid]="true"
-        />
-      </lpg-form-field>
+  <ng-template #content>
+    <form [formGroup]="adjustForm" (ngSubmit)="submitAdjustment()" class="dialog-form">
+      <div class="dialog-form__fields">
+        <lpg-form-field
+          label="Cylinder type"
+          for="cylinder_type_id"
+          [control]="adjustForm.controls.cylinder_type_id"
+          [messages]="fieldMessages.cylinder_type_id"
+        >
+          <p-select
+            [filter]="true"
+            [resetFilterOnHide]="true"
+            inputId="cylinder_type_id"
+            formControlName="cylinder_type_id"
+            [options]="cylinderTypes()"
+            optionLabel="name"
+            optionValue="id"
+            appendTo="body"
+            [autofocus]="true"
+            [fluid]="true"
+          />
+        </lpg-form-field>
 
-      <lpg-form-field
-        label="Delta (quantity)"
-        for="delta"
-        [control]="adjustForm.controls.delta"
-        [messages]="fieldMessages.delta"
-        hint="Use negative numbers for cylinders the customer owes the agency."
-      >
-        <input pInputText id="delta" type="number" formControlName="delta" [fluid]="true" />
-      </lpg-form-field>
+        <lpg-form-field
+          label="Delta (quantity)"
+          for="delta"
+          [control]="adjustForm.controls.delta"
+          [messages]="fieldMessages.delta"
+          hint="Use negative numbers for cylinders the customer owes the agency."
+        >
+          <input pInputText id="delta" type="number" formControlName="delta" [fluid]="true" />
+        </lpg-form-field>
 
-      <lpg-form-field
-        label="Reason for adjustment"
-        for="reason"
-        [control]="adjustForm.controls.reason"
-        [messages]="fieldMessages.reason"
-      >
-        <input
-          pInputText
-          id="reason"
-          type="text"
-          formControlName="reason"
-          placeholder="e.g. Lost cylinder, manual correction"
-          [fluid]="true"
-        />
-      </lpg-form-field>
-    </div>
+        <lpg-form-field
+          label="Reason for adjustment"
+          for="reason"
+          [control]="adjustForm.controls.reason"
+          [messages]="fieldMessages.reason"
+        >
+          <input
+            pInputText
+            id="reason"
+            type="text"
+            formControlName="reason"
+            placeholder="e.g. Lost cylinder, manual correction"
+            [fluid]="true"
+          />
+        </lpg-form-field>
+      </div>
 
-    <div class="modal-actions">
-      <button pButton type="button" severity="secondary" (click)="closeAdjustModal()">
-        Cancel
-      </button>
-      <button pButton type="submit" [disabled]="isSubmitting()">
-        @if (isSubmitting()) {<i class="pi pi-spin pi-spinner"></i> }Apply Adjustment
-      </button>
-    </div>
-  </form>
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="closeAdjustModal()">
+          Cancel
+        </button>
+        <button pButton type="submit" [disabled]="isSubmitting()">
+          @if (isSubmitting()) {<i class="pi pi-spin pi-spinner"></i> }Apply Adjustment
+        </button>
+      </div>
+    </form>
+  </ng-template>
 </p-drawer>

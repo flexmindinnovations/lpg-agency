@@ -58,82 +58,88 @@ import { currentPrices, customerTypeOptions, defaultCustomerType, priceHint } fr
       styleClass="w-full"
       [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     >
-      @if (cylinderType(); as type) {
-        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="dialog-form">
-          <div class="dialog-form__fields">
-            <p class="page-lede">
-              <strong>{{ type.name }}</strong>
-            </p>
-            <lpg-form-field
-              label="Customer type"
-              for="price-customer-type"
-              [control]="form.controls.customerType"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="price-customer-type"
-                formControlName="customerType"
-                [options]="customerTypes"
-                optionLabel="label"
-                optionValue="value"
-                appendTo="body"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            @if (branches().length > 1) {
-              <lpg-form-field label="Branch" for="price-branch" [control]="form.controls.branchId">
+      <ng-template #content>
+        @if (cylinderType(); as type) {
+          <form [formGroup]="form" (ngSubmit)="save()" novalidate class="dialog-form">
+            <div class="dialog-form__fields">
+              <p class="page-lede">
+                <strong>{{ type.name }}</strong>
+              </p>
+              <lpg-form-field
+                label="Customer type"
+                for="price-customer-type"
+                [control]="form.controls.customerType"
+              >
                 <p-select
                   [filter]="true"
                   [resetFilterOnHide]="true"
-                  inputId="price-branch"
-                  formControlName="branchId"
-                  [options]="branches()"
-                  optionLabel="name"
-                  optionValue="id"
-                  placeholder="All branches"
-                  [showClear]="true"
+                  inputId="price-customer-type"
+                  formControlName="customerType"
+                  [options]="customerTypes"
+                  optionLabel="label"
+                  optionValue="value"
                   appendTo="body"
                   [fluid]="true"
                 />
               </lpg-form-field>
-            }
-            <p class="current-price" role="status">{{ currentText() }}</p>
-            <lpg-form-field
-              label="New price (₹)"
-              for="price-value"
-              [control]="form.controls.price"
-              [hint]="hint()"
-              [messages]="{ required: 'Enter the price.', min: 'The price must be above 0.' }"
-            >
-              <input
-                pInputText
-                id="price-value"
-                type="number"
-                step="0.01"
-                inputmode="decimal"
-                formControlName="price"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <p class="current-price">
-              Used from now on, including orders not yet confirmed. Invoices already issued do not
-              change.
-            </p>
-          </div>
-          <div class="modal-actions">
-            <button pButton type="button" severity="secondary" (click)="closed.emit()">
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="saving()">
-              @if (saving()) {
-                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+              @if (branches().length > 1) {
+                <lpg-form-field
+                  label="Branch"
+                  for="price-branch"
+                  [control]="form.controls.branchId"
+                >
+                  <p-select
+                    [filter]="true"
+                    [resetFilterOnHide]="true"
+                    inputId="price-branch"
+                    formControlName="branchId"
+                    [options]="branches()"
+                    optionLabel="name"
+                    optionValue="id"
+                    placeholder="All branches"
+                    [showClear]="true"
+                    appendTo="body"
+                    [fluid]="true"
+                  />
+                </lpg-form-field>
               }
-              Save price
-            </button>
-          </div>
-        </form>
-      }
+              <p class="current-price" role="status">{{ currentText() }}</p>
+              <lpg-form-field
+                label="New price (₹)"
+                for="price-value"
+                [control]="form.controls.price"
+                [hint]="hint()"
+                [messages]="{ required: 'Enter the price.', min: 'The price must be above 0.' }"
+              >
+                <input
+                  pInputText
+                  id="price-value"
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  formControlName="price"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <p class="current-price">
+                Used from now on, including orders not yet confirmed. Invoices already issued do not
+                change.
+              </p>
+            </div>
+            <div class="modal-actions">
+              <button pButton type="button" severity="secondary" (click)="closed.emit()">
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="saving()">
+                @if (saving()) {
+                  <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                }
+                Save price
+              </button>
+            </div>
+          </form>
+        }
+      </ng-template>
     </p-drawer>
   `,
   styles: [

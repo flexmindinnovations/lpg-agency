@@ -1,0 +1,49 @@
+.route-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--spacing-md);
+}
+
+.route-field--wide {
+  grid-column: 1 / -1;
+}
+
+.route-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.route-manual legend {
+  color: var(--color-text-secondary);
+  font-size: var(--typography-caption-font-size);
+  font-weight: var(--typography-label-font-weight, 600);
+}
+
+.route-credit {
+  margin: var(--spacing-sm) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}
+
+.route-hand-toggle {
+  margin-top: var(--spacing-sm);
+}
+
+/* The card body is a plain block: the picker, its notices and the table need
+   their own space, or the picker's focus outline runs into the table. */
+.route-customers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  /* Room for the focus outline of the dropdown, which sits on the table's edge. */
+  padding-block-end: var(--spacing-md);
+}
+
+.route-customers .route-credit {
+  margin: 0;
+}

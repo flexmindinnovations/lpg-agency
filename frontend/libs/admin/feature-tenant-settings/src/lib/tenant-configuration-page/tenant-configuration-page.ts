@@ -115,6 +115,11 @@ const CONFIG_KEY_INFO: Record<string, { label: string; description: string }> = 
     description:
       'Tenant opt-in for the WhatsApp customer assistant (ADR-055) — defaults to off. While off, customer WhatsApp messages are logged but not answered. Uses the same daily AI token budget as the AI Command Center. Set to true to enable; set to false to disable.',
   },
+  route_cutoff_time: {
+    label: 'Route Cutoff Time',
+    description:
+      "Route-based dispatch: the time of day, as HH:MM in India time (for example 09:30), after which a new order no longer joins that day's routes and moves to the next day; the customer is told. A route's own cutoff overrides it. Leave unset and routes never close by themselves.",
+  },
   whatsapp_phone_number_id: {
     label: 'WhatsApp Phone Number ID',
     description:
@@ -138,6 +143,7 @@ const RECOGNIZED_CONFIG_KEYS = [
   'omc_provider',
   'omc_city',
   'route_optimization_enabled',
+  'route_cutoff_time',
   'whatsapp_ai_enabled',
   'whatsapp_phone_number_id',
 ] as const;
@@ -253,6 +259,7 @@ class ConfigKeyCell {
               <input
                 pInputText
                 type="text"
+                aria-label="Search configuration"
                 placeholder="Search configuration..."
                 class="w-full"
                 [value]="searchQuery()"
@@ -296,72 +303,74 @@ class ConfigKeyCell {
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="setConfigForm"
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <p class="page-lede">
-              This creates a new historized entry — the previous value is preserved.
-            </p>
+        <ng-template #content>
+          <form
+            id="setConfigForm"
+            [formGroup]="form"
+            (ngSubmit)="submit()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <p class="page-lede">
+                This creates a new historized entry — the previous value is preserved.
+              </p>
 
-            <lpg-form-field
-              label="Key"
-              for="config-key"
-              [control]="form.controls.configKey"
-              [messages]="{ required: 'Configuration key is required.' }"
-            >
-              <p-select
-                [filter]="true"
-                [resetFilterOnHide]="true"
-                inputId="config-key"
-                formControlName="configKey"
-                [options]="recognizedKeys"
-                optionLabel="label"
-                optionValue="value"
-                appendTo="body"
-                [fluid]="true"
+              <lpg-form-field
+                label="Key"
+                for="config-key"
+                [control]="form.controls.configKey"
+                [messages]="{ required: 'Configuration key is required.' }"
               >
-              </p-select>
-            </lpg-form-field>
+                <p-select
+                  [filter]="true"
+                  [resetFilterOnHide]="true"
+                  inputId="config-key"
+                  formControlName="configKey"
+                  [options]="recognizedKeys"
+                  optionLabel="label"
+                  optionValue="value"
+                  appendTo="body"
+                  [fluid]="true"
+                >
+                </p-select>
+              </lpg-form-field>
 
-            <lpg-form-field
-              label="Value"
-              for="config-value"
-              [control]="form.controls.configValue"
-              [messages]="{ required: 'Value is required.' }"
-            >
-              <input
-                pInputText
-                id="config-value"
-                type="text"
-                formControlName="configValue"
-                placeholder="e.g. 18"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-          </div>
+              <lpg-form-field
+                label="Value"
+                for="config-value"
+                [control]="form.controls.configValue"
+                [messages]="{ required: 'Value is required.' }"
+              >
+                <input
+                  pInputText
+                  id="config-value"
+                  type="text"
+                  formControlName="configValue"
+                  placeholder="e.g. 18"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+            </div>
 
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="createDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Save value
-            </button>
-          </div>
-        </form>
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="createDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Save value
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
     </div>
   `,

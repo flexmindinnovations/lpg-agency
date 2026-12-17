@@ -39,6 +39,14 @@ inputs:
     required: false
     default: ""
 
+  locationiq-api-key:
+    description: >-
+      Optional LocationIQ API key for place search in the dashboard's New route
+      form. When set, the server writes LPG_LOCATIONIQ_API_KEY into
+      integrations.env; when empty, the server's existing value is left alone.
+    required: false
+    default: ""
+
 runs:
   using: composite
   steps:
@@ -53,6 +61,7 @@ runs:
         GHCR_TOKEN: ${{ inputs.ghcr-token }}
         FCM_SERVICE_ACCOUNT: ${{ inputs.fcm-service-account }}
         PAYMENTS_ENV: ${{ inputs.payments-env }}
+        LOCATIONIQ_API_KEY: ${{ inputs.locationiq-api-key }}
       run: |
         set -euo pipefail
         install -m 700 -d ~/.ssh
@@ -62,7 +71,8 @@ runs:
         printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
         # stdin: line 1 = registry token, line 2 = base64 service-account JSON
         # (empty = leave push settings alone), line 3 = reserved (always empty), line 4 =
-        # base64 payments KEY=VALUE lines. Never on the command line.
+        # base64 payments KEY=VALUE lines, line 5 = base64 LocationIQ key (empty =
+        # leave it alone). Never on the command line.
         fcm_b64=""
         if [ -n "$FCM_SERVICE_ACCOUNT" ]; then
           fcm_b64="$(printf '%s' "$FCM_SERVICE_ACCOUNT" | base64 -w0)"
@@ -71,7 +81,11 @@ runs:
         if [ -n "$PAYMENTS_ENV" ]; then
           payments_b64="$(printf '%s\n' "$PAYMENTS_ENV" | base64 -w0)"
         fi
-        printf '%s\n%s\n%s\n%s\n' "$GHCR_TOKEN" "$fcm_b64" "" "$payments_b64" | ssh \
+        locationiq_b64=""
+        if [ -n "$LOCATIONIQ_API_KEY" ]; then
+          locationiq_b64="$(printf '%s' "$LOCATIONIQ_API_KEY" | base64 -w0)"
+        fi
+        printf '%s\n%s\n%s\n%s\n%s\n' "$GHCR_TOKEN" "$fcm_b64" "" "$payments_b64" "$locationiq_b64" | ssh \
           -i ~/.ssh/deploy_key \
           -o BatchMode=yes \
           -o StrictHostKeyChecking=yes \

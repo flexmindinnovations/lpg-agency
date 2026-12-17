@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  block-size: 100%;
+}
+
+.routes-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  block-size: 100%;
+}
+
+.search-bar {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.search-input {
+  flex: 1;
+}
+
+.routes-hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--typography-caption-font-size);
+}

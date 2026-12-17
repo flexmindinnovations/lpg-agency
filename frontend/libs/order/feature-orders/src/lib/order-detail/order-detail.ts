@@ -213,6 +213,11 @@ export class OrderDetail implements OnInit {
   // page are hidden and its API is not called.
   protected readonly hasDispatch = computed(() => this.modules.isEnabled('dispatch'));
   protected readonly hasInventory = computed(() => this.modules.isEnabled('inventory'));
+  // With route management on, an order joins a route by itself and the van is
+  // loaded and sent out from the Dispatch board, not from the order.
+  protected readonly hasRouteManagement = computed(() =>
+    this.modules.isEnabled('route_management'),
+  );
   private readonly customerService = inject(CustomerService);
   private readonly invoiceService = inject(InvoiceService);
   private readonly notify = inject(NotifyService);
@@ -562,7 +567,9 @@ export class OrderDetail implements OnInit {
     const trip = this.orderTrip();
     switch (order.status) {
       case 'confirmed':
-        return 'Next: send it out on a trip.';
+        return this.hasRouteManagement()
+          ? 'Next: it joins the route on its way by itself. If none fits, plan one on Dispatch.'
+          : 'Next: send it out on a trip.';
       case 'assigned':
         return trip
           ? `On ${this.tripLabel(trip)}. The van still needs loading.`
@@ -681,11 +688,18 @@ export class OrderDetail implements OnInit {
 
   protected readonly canConfirm = computed(() => this.order()?.status === 'booked');
   /** A confirmed order, or one on a trip whose van isn't loaded yet. */
-  protected readonly canSendOut = computed(() => {
+  protected readonly canSendOut = computed(
+    () => !this.hasRouteManagement() && this.isSendableStatus(),
+  );
+  /** The same orders, on an agency whose routes take them: the board is where to go. */
+  protected readonly canOpenDispatch = computed(
+    () => this.hasRouteManagement() && this.isSendableStatus(),
+  );
+  private isSendableStatus(): boolean {
     if (!this.hasDispatch()) return false;
     const status = this.order()?.status;
     return status === 'confirmed' || status === 'assigned';
-  });
+  }
   protected readonly canDepart = computed(() => this.order()?.status === 'ready_for_dispatch');
   protected readonly canDeliverOrFail = computed(() => this.order()?.status === 'out_for_delivery');
   protected readonly canReschedule = computed(() => this.order()?.status === 'failed_delivery');
@@ -772,7 +786,6 @@ export class OrderDetail implements OnInit {
   protected readonly gpsCaptured = signal(false);
 
   protected readonly signatureCanvas = viewChild<ElementRef<HTMLCanvasElement>>('signatureCanvas');
-  private readonly photoInput = viewChild<ElementRef<HTMLInputElement>>('photoInput');
   private drawing = false;
   private hasSignatureStrokes = false;
 
@@ -1233,14 +1246,11 @@ export class OrderDetail implements OnInit {
     }
     this.signatureBlobRef.set(null);
     this.photoBlobRef.set(null);
-    // The drawer keeps its content, so the picker would still name the last file.
-    const photoInput = this.photoInput()?.nativeElement;
-    if (photoInput) photoInput.value = '';
     this.gpsCaptured.set(false);
     this.hasSignatureStrokes = false;
+    // The drawer builds its content each time it opens, so the photo picker
+    // and the signature pad start empty.
     this.showDeliverDrawer.set(true);
-    // The canvas isn't in the DOM until the drawer's content projects it.
-    queueMicrotask(() => this.clearSignature());
   }
 
   protected captureLocation(): void {

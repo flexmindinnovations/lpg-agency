@@ -505,6 +505,20 @@ async def _run_auto_assign_worker_burst(integration_settings: Settings) -> None:
         await job_queue.disconnect()
 
 
+async def _without_route_management(engine: AsyncEngine, tenant_id: uuid.UUID) -> None:
+    """The per-order auto-assign job is for an agency that has not switched on
+    route management (feature 82 maps orders to routes instead); the test
+    database turns every module on, so this agency has it switched off."""
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "UPDATE platform.tenant_module_setting SET enabled = false "
+                "WHERE tenant_id = :tenant_id AND module_key = 'route_management'"
+            ),
+            {"tenant_id": tenant_id},
+        )
+
+
 class TestAutoAssignmentThroughRealStack:
     async def test_confirming_an_order_auto_assigns_the_only_eligible_driver(
         self,
@@ -513,6 +527,7 @@ class TestAutoAssignmentThroughRealStack:
         integration_settings: Settings,
     ) -> None:
         fixtures = await _seed_fixture_set(stack.client, admin_engine_lpg_test, with_driver=True)
+        await _without_route_management(admin_engine_lpg_test, fixtures.tenant_id)
         admin_headers = {"Authorization": f"Bearer {fixtures.admin_token}"}
         await _enable_auto_assignment(stack.client, admin_headers)
 
@@ -546,6 +561,7 @@ class TestAutoAssignmentThroughRealStack:
         integration_settings: Settings,
     ) -> None:
         fixtures = await _seed_fixture_set(stack.client, admin_engine_lpg_test, with_driver=True)
+        await _without_route_management(admin_engine_lpg_test, fixtures.tenant_id)
         admin_headers = {"Authorization": f"Bearer {fixtures.admin_token}"}
         # `auto_assignment_enabled` deliberately never set — this is the
         # default state for every tenant.
@@ -565,6 +581,7 @@ class TestAutoAssignmentThroughRealStack:
         integration_settings: Settings,
     ) -> None:
         fixtures = await _seed_fixture_set(stack.client, admin_engine_lpg_test, with_driver=False)
+        await _without_route_management(admin_engine_lpg_test, fixtures.tenant_id)
         admin_headers = {"Authorization": f"Bearer {fixtures.admin_token}"}
         await _enable_auto_assignment(stack.client, admin_headers)
 

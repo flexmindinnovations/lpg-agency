@@ -59,6 +59,37 @@ const rowActionObjects = (source: Source) =>
     source.text.match(/\{(?:\s|\/\/[^\n]*\n)*icon: (?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}/g) ?? []
   ).filter((object) => object.includes('onAction:'));
 
+/** What sits between each `<p-drawer …>` and its `</p-drawer>`. */
+function drawerBodies(text: string): string[] {
+  const tags = /<p-drawer(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+  return [...text.matchAll(tags)]
+    .filter((tag) => !tag[0].endsWith('/>'))
+    .map((tag) => {
+      const start = tag.index + tag[0].length;
+      return text.slice(start, text.indexOf('</p-drawer>', start));
+    });
+}
+
+/** `body` without its top-level `<ng-template>` blocks whose opening tag matches `which`. */
+function withoutTemplates(body: string, which: RegExp): string {
+  let rest = body;
+  for (let open = rest.search(which); open >= 0; open = rest.search(which)) {
+    const tags = /<ng-template\b|<\/ng-template>/g;
+    tags.lastIndex = open;
+    let depth = 0;
+    let end = rest.length;
+    for (let tag = tags.exec(rest); tag; tag = tags.exec(rest)) {
+      depth += tag[0] === '</ng-template>' ? -1 : 1;
+      if (depth === 0) {
+        end = tag.index + tag[0].length;
+        break;
+      }
+    }
+    rest = rest.slice(0, open) + rest.slice(end);
+  }
+  return rest;
+}
+
 const oneLine = (code: string) => code.replace(/\s+/g, ' ').slice(0, 90);
 
 const outsideSharedUi = (found: string) => !found.startsWith('libs/shared/ui/');
@@ -191,6 +222,24 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     expect(ownWidth).toEqual([]);
   });
 
+  it('builds a side drawer only when it opens', () => {
+    // Content written straight inside <p-drawer> is built with the page, even
+    // while the drawer is closed: Inventory's nine drawers cost ~3 s of
+    // blocked main thread on a slow phone. In <ng-template #content> PrimeNG
+    // builds it when the drawer opens. Headers and footers keep their own
+    // templates.
+    const OWN_TEMPLATE = /<ng-template #(header|footer|closeicon|content|headless)\b/;
+    const eager = offenders((source) =>
+      drawerBodies(source.text)
+        .map((body) => withoutTemplates(body, OWN_TEMPLATE).replace(/<!--[\s\S]*?-->/g, ''))
+        .filter((rest) => rest.trim() !== '')
+        .map(oneLine),
+    ).filter(outsideSharedUi);
+
+    expect(SOURCES.flatMap((source) => drawerBodies(source.text)).length).toBeGreaterThan(40);
+    expect(eager).toEqual([]);
+  });
+
   it('does not use link text as a row button', () => {
     // A link opens the record named in its cell; anything else is a button.
     const linkButtons = offenders((source) =>
@@ -215,6 +264,57 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     );
 
     expect(plain).toEqual([]);
+  });
+
+  it('names every text input for a screen reader', () => {
+    // A placeholder is not a name: it goes away when typing and many readers skip it.
+    const NAMED =
+      /aria-label|ariaLabel|aria-labelledby|ariaLabelledBy|\[attr\.aria|\[id\]|\[attr\.id\]/;
+    const unnamed = offenders((source) =>
+      openingTags(source.text, 'input')
+        .filter((tag) => !/type="(hidden|checkbox|radio|file)"/.test(tag) && !NAMED.test(tag))
+        .filter((tag) => {
+          // Or it has a visible <label for> / lpg-form-field for= with its id.
+          const id = /\sid="([^"]+)"/.exec(tag)?.[1];
+          return !id || !new RegExp(`\\bfor="${id}"`).test(source.text);
+        })
+        .map(oneLine),
+    );
+
+    expect(unnamed).toEqual([]);
+  });
+
+  it('labels a dropdown through lpg-form-field, not a <label for> aimed at it', () => {
+    // A PrimeNG select is a <span role="combobox">: a label cannot name it, so a
+    // screen reader reads the placeholder instead. lpg-form-field names it by
+    // reference (aria-labelledby).
+    const aimedAtDropdown = offenders((source) => {
+      const labelled = new Set(
+        [...source.text.matchAll(/<label\b[^>]*?\bfor="([^"]+)"/g)].map((match) => match[1]),
+      );
+      return ['p-select', 'lpg-search-select', 'p-cascadeselect', 'p-treeselect']
+        .flatMap((tag) => openingTags(source.text, tag))
+        .filter((tag) => labelled.has(/\sinputId="([^"]+)"/.exec(tag)?.[1] ?? '\u0000'))
+        .map(oneLine);
+    });
+
+    expect(aimedAtDropdown).toEqual([]);
+  });
+
+  it("gives each sidebar item a path that is not inside another item's path", () => {
+    // The sidebar marks an item active when the address starts with its path,
+    // so `/dispatch/routes` lit up Dispatch as well as Routes. Each module has
+    // its own path instead.
+    const shell = readFileSync(join(__dirname, 'shell', 'shell-layout.ts'), 'utf8');
+    const paths = [...shell.matchAll(/^\s+route: '(\/[^']*)',?$/gm)].map((m) => m[1]);
+    const inside = paths.flatMap((outer) =>
+      paths
+        .filter((inner) => inner !== outer && inner.startsWith(`${outer.replace(/\/$/, '')}/`))
+        .map((inner) => `${inner} is inside ${outer}`),
+    );
+
+    expect(paths.length).toBeGreaterThan(10);
+    expect(inside).toEqual([]);
   });
 
   it('has theme tokens for every PrimeNG component it imports', () => {

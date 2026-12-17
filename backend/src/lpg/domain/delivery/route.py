@@ -21,6 +21,8 @@ from lpg.domain.common.base import AggregateRoot, DomainEvent, InvariantViolatio
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from lpg.domain.delivery.route_plan import RoutePlan
+
 # ---------------------------------------------------------------------------
 # Domain Events
 # ---------------------------------------------------------------------------
@@ -237,6 +239,7 @@ class Route(AggregateRoot):
         "_driver_id",
         "_load_confirmed_at",
         "_loaded_lines",
+        "_plan",
         "_status",
         "_stops",
         "_tenant_id",
@@ -256,6 +259,7 @@ class Route(AggregateRoot):
         stops: list[RouteStop] | None = None,
         loaded_lines: list[LoadedLine] | None = None,
         load_confirmed_at: datetime | None = None,
+        plan: RoutePlan | None = None,
         version: int = 1,
     ) -> None:
         super().__init__(route_id, version=version)
@@ -268,6 +272,7 @@ class Route(AggregateRoot):
         self._stops: list[RouteStop] = stops or []
         self._loaded_lines: list[LoadedLine] = loaded_lines or []
         self._load_confirmed_at = load_confirmed_at
+        self._plan = plan
 
     def record_planned(self) -> None:
         """Emits `RoutePlanned` — called explicitly by whichever use case
@@ -290,6 +295,20 @@ class Route(AggregateRoot):
                 vehicle_id=self.vehicle_id,
             )
         )
+
+    @property
+    def plan(self) -> RoutePlan | None:
+        """Start, end, path, corridor and cutoff; `None` for a route planned the
+        old way (a driver, a vehicle and a day, orders put on one by one)."""
+        return self._plan
+
+    def change_plan(self, plan: RoutePlan) -> None:
+        """Replace the route's plan. Only before the van is loaded: after that
+        the orders on it were mapped, and stock reserved, against the old one."""
+        if self._status != "planned":
+            msg = f"A route's plan can only change while it is planned, not '{self._status}'."
+            raise InvariantViolation(msg)
+        self._plan = plan
 
     @property
     def tenant_id(self) -> uuid.UUID:

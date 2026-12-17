@@ -1217,6 +1217,18 @@ p-confirmpopup {
   padding: 0.625rem 0.75rem !important;
 }
 
+.p-select-overlay {
+  /* A panel is as wide as its field and no wider than a readable line: a long
+     option (a route named by two whole map addresses) must not stretch it
+     across the screen. The option's words wrap instead. */
+  max-width: min(48rem, calc(100vw - 2 * var(--spacing-md)));
+}
+
+.p-select-overlay .p-select-option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* The search box at the top of a dropdown runs from edge to edge with a line
    under it only, like a Material text field. Its text lines up with the
    options below (list padding plus option padding). Focused, the line turns

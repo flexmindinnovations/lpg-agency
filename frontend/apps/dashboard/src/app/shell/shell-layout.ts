@@ -74,6 +74,7 @@ const GRACE_REMINDER_INTERVAL_MS = 300_000;
       [navGroups]="navGroups()"
       [email]="email()"
       [role]="role()"
+      [signingOut]="signingOut()"
       (signOut)="onSignOut()"
     >
       <div shell-top-right-actions class="shell-actions">
@@ -200,9 +201,13 @@ export class ShellLayout {
     });
   }
 
+  /** True from the click until the page is replaced by the login page. */
+  protected readonly signingOut = signal(false);
+
   protected onSignOut(): void {
     // A full page load, so signing out lands on the login page even from a tab left open
     // across a deploy, where the router can no longer fetch the lazy-loaded login chunk.
+    this.signingOut.set(true);
     this.authService.logout().subscribe(() => this.hardNavigate('/login'));
   }
 
@@ -266,6 +271,12 @@ export class ShellLayout {
           icon: 'pi pi-map',
           route: '/dispatch',
           condition: canBrowse('routes:read') && this.modules.isEnabled('dispatch'),
+        },
+        {
+          label: 'Routes',
+          icon: 'pi pi-directions',
+          route: '/routes',
+          condition: can('routes:manage') && this.modules.isEnabled('route_management'),
         },
         {
           label: 'Complaints',

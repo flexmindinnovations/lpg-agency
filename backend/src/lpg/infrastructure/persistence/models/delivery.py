@@ -16,10 +16,11 @@ import uuid  # noqa: TC003
 from datetime import (
     date,  # noqa: TC003
     datetime,  # noqa: TC003
+    time,  # noqa: TC003
 )
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Uuid, text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Time, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -167,6 +168,29 @@ class RouteModel(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # Route plan (feature 82): all empty for a route planned the old way. The
+    # lists are small, read with the route and matched in Python, so they are
+    # JSONB here and RLS on this table covers them.
+    route_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    start_latitude: Mapped[float | None] = mapped_column(nullable=True)
+    start_longitude: Mapped[float | None] = mapped_column(nullable=True)
+    start_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    end_latitude: Mapped[float | None] = mapped_column(nullable=True)
+    end_longitude: Mapped[float | None] = mapped_column(nullable=True)
+    end_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    via_points: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    path: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    covered_pincodes: Mapped[list[str] | None] = mapped_column(JSONB(), nullable=True)
+    corridor_km: Mapped[float | None] = mapped_column(nullable=True)
+    cutoff_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    repeat_of: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.route.id", ondelete="SET NULL"), nullable=True
+    )
+    # The master route this trip is a day's run of (ADR-084); NULL for a one-off.
+    master_route_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.master_route.id", ondelete="SET NULL"), nullable=True
+    )
+
     # Audit columns
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
@@ -210,3 +234,72 @@ class RouteStopModel(Base):
         DateTime(timezone=True), server_default=text("now()")
     )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+
+
+class MasterRouteModel(Base):
+    """A road an agency drives again and again (ADR-084)."""
+
+    __tablename__ = "master_route"
+    __table_args__ = {"schema": "delivery"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE")
+    )
+    branch_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.branch.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(120))
+    start_latitude: Mapped[float | None] = mapped_column(nullable=True)
+    start_longitude: Mapped[float | None] = mapped_column(nullable=True)
+    start_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    end_latitude: Mapped[float | None] = mapped_column(nullable=True)
+    end_longitude: Mapped[float | None] = mapped_column(nullable=True)
+    end_label: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    via_points: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    path: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    covered_pincodes: Mapped[list[str] | None] = mapped_column(JSONB(), nullable=True)
+    corridor_km: Mapped[float] = mapped_column()
+    #: India time of day the route stops taking orders; NULL = no cutoff.
+    cutoff_time: Mapped[time | None] = mapped_column(Time(), nullable=True)
+    default_driver_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.driver.id", ondelete="SET NULL"), nullable=True
+    )
+    default_vehicle_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.vehicle.id", ondelete="SET NULL"), nullable=True
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean(), server_default=text("true"))
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer(), server_default=text("1"))
+
+
+class MasterRouteMemberModel(Base):
+    """A delivery address that always rides one master route (ADR-084).
+
+    An address belongs to at most one master route (a unique index)."""
+
+    __tablename__ = "master_route_member"
+    __table_args__ = {"schema": "delivery"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE")
+    )
+    master_route_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("delivery.master_route.id", ondelete="CASCADE")
+    )
+    customer_address_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("customer.customer_address.id", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)

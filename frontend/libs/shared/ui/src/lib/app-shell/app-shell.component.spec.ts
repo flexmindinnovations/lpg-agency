@@ -61,6 +61,18 @@ describe('AppShellComponent', () => {
     expect(sidebar.hasAttribute('inert')).toBe(true);
   });
 
+  it('covers the whole shell with "Signing out…" while signing out, and not otherwise', () => {
+    const { fixture, el } = render('desktop');
+    expect(el.querySelector('.shell__signing-out')).toBeNull();
+
+    fixture.componentRef.setInput('signingOut', true);
+    fixture.detectChanges();
+
+    const cover = el.querySelector('.shell__signing-out');
+    expect(cover?.getAttribute('role')).toBe('status');
+    expect(cover?.textContent).toContain('Signing out');
+  });
+
   it('starts as the icon rail at tablet width', () => {
     const { el } = render('tablet');
     expect(el.querySelector('.shell')?.classList).toContain('shell--collapsed');
@@ -134,5 +146,34 @@ describe('AppShellComponent', () => {
     expect(fill.hasAttribute('inert')).toBe(true);
     expect(fill.querySelectorAll('a, button')).toHaveLength(0);
     expect(el.querySelectorAll('a.shell__nav-link')).toHaveLength(2);
+  });
+
+  it('measures the nav once, after the next frame is laid out, however often it is asked', () => {
+    // Reading sizes while a page is still being built makes the browser lay
+    // it out early, and again afterwards.
+    jest.useFakeTimers();
+    try {
+      const { fixture } = render('desktop');
+      jest.runAllTimers();
+      const shell = fixture.componentInstance as unknown as {
+        placeIndicator(animate: boolean): void;
+        revealActiveLink(): void;
+      };
+      const measure = jest.spyOn(shell as never, 'measureIndicator');
+      const reveal = jest.spyOn(shell as never, 'scrollActiveLinkIntoView');
+
+      shell.placeIndicator(false);
+      shell.revealActiveLink();
+      shell.placeIndicator(true);
+      jest.runOnlyPendingTimers(); // the frame callback
+      expect(measure).not.toHaveBeenCalled();
+
+      jest.runOnlyPendingTimers(); // the task after that frame
+      expect(reveal).toHaveBeenCalledTimes(1);
+      expect(measure).toHaveBeenCalledTimes(1);
+      expect(measure).toHaveBeenCalledWith(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

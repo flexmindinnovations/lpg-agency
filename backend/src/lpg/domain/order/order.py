@@ -179,6 +179,23 @@ class OrderStatusChanged(DomainEvent):
     changed_by: uuid.UUID
 
 
+@dataclass(frozen=True, slots=True)
+class OrderMovedToDay(DomainEvent):
+    """A confirmed order's delivery day changed without a status change - the
+    route-based dispatch cutoff passed (feature 82), or staff moved it. The
+    customer is told the new day."""
+
+    order_id: uuid.UUID
+    tenant_id: uuid.UUID
+    customer_id: uuid.UUID
+    order_number: str | None
+    from_date: datetime
+    to_date: datetime
+    changed_by: uuid.UUID
+    #: "cutoff" when the system moved it, "staff" when a person did.
+    cause: str
+
+
 # ---------------------------------------------------------------------------
 # Domain errors
 # ---------------------------------------------------------------------------
@@ -915,6 +932,42 @@ class Order(AggregateRoot):
                 route_stop_id=self._route_stop_id,
                 reason_code=reason_code,
                 recorded_by=recorded_by,
+            )
+        )
+
+    def move_to_day(self, *, requested_date: datetime, changed_by: uuid.UUID, cause: str) -> None:
+        """A `confirmed` order, not yet on a trip, is to be delivered on another
+        day (route cutoff passed, or staff chose). The status stays
+        `confirmed`; the order waits to be mapped to a route for the new day."""
+        if self._status != "confirmed":
+            msg = f"Only a confirmed order can move to another day, not '{self._status}'."
+            raise InvariantViolation(msg, order_id=str(self.id))
+        if cause not in ("cutoff", "staff"):
+            msg = f"Unknown reason '{cause}' for moving an order to another day."
+            raise InvariantViolation(msg, order_id=str(self.id))
+        self._ensure_not_in_the_past(requested_date)
+        previous = self._requested_date
+        if requested_date.date() == previous.date():
+            return
+        self._requested_date = requested_date
+        self._pending_status_history.append(
+            OrderStatusHistoryEntry(
+                from_status="confirmed",
+                to_status="confirmed",
+                changed_by=changed_by,
+                reason=f"Moved to {requested_date.date().isoformat()} ({cause})",
+            )
+        )
+        self.record_event(
+            OrderMovedToDay(
+                order_id=self.id,
+                tenant_id=self._tenant_id,
+                customer_id=self._customer_id,
+                order_number=self._order_number,
+                from_date=previous,
+                to_date=requested_date,
+                changed_by=changed_by,
+                cause=cause,
             )
         )
 

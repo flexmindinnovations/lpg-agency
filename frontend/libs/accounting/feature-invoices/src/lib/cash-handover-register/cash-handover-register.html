@@ -101,112 +101,114 @@
   header="Verify cash handover"
   [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
 >
-  @if (selected(); as entry) {
-  <div class="dialog-form">
-    <div class="dialog-form__fields">
-      <dl class="register__detail">
-        <div class="info-item">
-          <dt class="info-label">Driver</dt>
-          <dd class="info-value">{{ entry.driver_name }}</dd>
-        </div>
-        <div class="info-item">
-          <dt class="info-label">Vehicle</dt>
-          <dd class="info-value">{{ entry.vehicle_registration ?? '—' }}</dd>
-        </div>
-        <div class="info-item">
-          <dt class="info-label">Declared</dt>
-          <dd class="info-value">{{ formatTimestamp(entry.declared_at) }}</dd>
-        </div>
-        <div class="info-item">
-          <dt class="info-label">Cash stops</dt>
-          <dd class="info-value">{{ entry.cash_stop_count }}</dd>
-        </div>
-        <div class="info-item">
-          <dt class="info-label">Expected</dt>
-          <dd class="info-value">{{ formatCurrencyInr(entry.expected_amount) }}</dd>
-        </div>
-        <div class="info-item">
-          <dt class="info-label">Handed over</dt>
-          <dd class="info-value">{{ formatCurrencyInr(entry.actual_amount) }}</dd>
-        </div>
-        @if (entry.upi_expected !== null && entry.upi_expected !== undefined) {
-        <div class="info-item">
-          <dt class="info-label">UPI collected</dt>
-          <dd class="info-value">{{ formatCurrencyInr(entry.upi_expected) }}</dd>
-        </div>
-        } @if (+entry.shortfall > 0) {
-        <div class="info-item">
-          <dt class="info-label">Shortfall</dt>
-          <dd class="info-value register__short">{{ formatCurrencyInr(entry.shortfall) }}</dd>
-        </div>
-        } @if (+entry.excess > 0) {
-        <div class="info-item">
-          <dt class="info-label">Excess</dt>
-          <dd class="info-value">{{ formatCurrencyInr(entry.excess) }}</dd>
-        </div>
-        }
-      </dl>
-
-      @if (denominationRows(entry); as rows) { @if (rows.length > 0) {
-      <table class="register__notes" aria-label="Counted notes">
-        <thead>
-          <tr>
-            <th scope="col">Note</th>
-            <th scope="col">Count</th>
-            <th scope="col">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows; track row.value) {
-          <tr>
-            <td>{{ formatCurrencyInr(row.value) }}</td>
-            <td>{{ row.count }}</td>
-            <td>{{ formatCurrencyInr(row.amount) }}</td>
-          </tr>
+  <ng-template #content>
+    @if (selected(); as entry) {
+    <div class="dialog-form">
+      <div class="dialog-form__fields">
+        <dl class="register__detail">
+          <div class="info-item">
+            <dt class="info-label">Driver</dt>
+            <dd class="info-value">{{ entry.driver_name }}</dd>
+          </div>
+          <div class="info-item">
+            <dt class="info-label">Vehicle</dt>
+            <dd class="info-value">{{ entry.vehicle_registration ?? '—' }}</dd>
+          </div>
+          <div class="info-item">
+            <dt class="info-label">Declared</dt>
+            <dd class="info-value">{{ formatTimestamp(entry.declared_at) }}</dd>
+          </div>
+          <div class="info-item">
+            <dt class="info-label">Cash stops</dt>
+            <dd class="info-value">{{ entry.cash_stop_count }}</dd>
+          </div>
+          <div class="info-item">
+            <dt class="info-label">Expected</dt>
+            <dd class="info-value">{{ formatCurrencyInr(entry.expected_amount) }}</dd>
+          </div>
+          <div class="info-item">
+            <dt class="info-label">Handed over</dt>
+            <dd class="info-value">{{ formatCurrencyInr(entry.actual_amount) }}</dd>
+          </div>
+          @if (entry.upi_expected !== null && entry.upi_expected !== undefined) {
+          <div class="info-item">
+            <dt class="info-label">UPI collected</dt>
+            <dd class="info-value">{{ formatCurrencyInr(entry.upi_expected) }}</dd>
+          </div>
+          } @if (+entry.shortfall > 0) {
+          <div class="info-item">
+            <dt class="info-label">Shortfall</dt>
+            <dd class="info-value register__short">{{ formatCurrencyInr(entry.shortfall) }}</dd>
+          </div>
+          } @if (+entry.excess > 0) {
+          <div class="info-item">
+            <dt class="info-label">Excess</dt>
+            <dd class="info-value">{{ formatCurrencyInr(entry.excess) }}</dd>
+          </div>
           }
-        </tbody>
-      </table>
-      } } @if (entry.variance_reason) {
-      <p class="page-lede"><strong>Driver's reason:</strong> {{ entry.variance_reason }}</p>
-      } @if (entry.review; as review) {
-      <p class="page-lede">
-        {{ review.outcome === 'accepted' ? 'Accepted' : 'Disputed' }} by {{ review.reviewed_by_name
-        ?? 'a colleague' }} on {{ formatTimestamp(review.reviewed_at) }}{{ review.note ? ': ' +
-        review.note : '.' }}
-      </p>
-      } @else {
-      <label class="register__note" for="handover-note">
-        <span
-          >Note {{ noteRequired('accepted') ? '(required to accept a short handover)' : '(optional)'
-          }}</span
+        </dl>
+
+        @if (denominationRows(entry); as rows) { @if (rows.length > 0) {
+        <table class="register__notes" aria-label="Counted notes">
+          <thead>
+            <tr>
+              <th scope="col">Note</th>
+              <th scope="col">Count</th>
+              <th scope="col">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows; track row.value) {
+            <tr>
+              <td>{{ formatCurrencyInr(row.value) }}</td>
+              <td>{{ row.count }}</td>
+              <td>{{ formatCurrencyInr(row.amount) }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+        } } @if (entry.variance_reason) {
+        <p class="page-lede"><strong>Driver's reason:</strong> {{ entry.variance_reason }}</p>
+        } @if (entry.review; as review) {
+        <p class="page-lede">
+          {{ review.outcome === 'accepted' ? 'Accepted' : 'Disputed' }} by {{
+          review.reviewed_by_name ?? 'a colleague' }} on {{ formatTimestamp(review.reviewed_at) }}{{
+          review.note ? ': ' + review.note : '.' }}
+        </p>
+        } @else {
+        <label class="register__note" for="handover-note">
+          <span
+            >Note {{ noteRequired('accepted') ? '(required to accept a short handover)' :
+            '(optional)' }}</span
+          >
+          <textarea
+            pTextarea
+            id="handover-note"
+            rows="3"
+            [value]="note()"
+            (input)="note.set($any($event.target).value)"
+          ></textarea>
+        </label>
+        }
+      </div>
+      @if (!entry.review) {
+      <div class="modal-actions">
+        <button
+          pButton
+          type="button"
+          severity="danger"
+          [outlined]="true"
+          [disabled]="submitting()"
+          (click)="review('disputed')"
         >
-        <textarea
-          pTextarea
-          id="handover-note"
-          rows="3"
-          [value]="note()"
-          (input)="note.set($any($event.target).value)"
-        ></textarea>
-      </label>
+          Dispute
+        </button>
+        <button pButton type="button" [disabled]="submitting()" (click)="review('accepted')">
+          Accept
+        </button>
+      </div>
       }
     </div>
-    @if (!entry.review) {
-    <div class="modal-actions">
-      <button
-        pButton
-        type="button"
-        severity="danger"
-        [outlined]="true"
-        [disabled]="submitting()"
-        (click)="review('disputed')"
-      >
-        Dispute
-      </button>
-      <button pButton type="button" [disabled]="submitting()" (click)="review('accepted')">
-        Accept
-      </button>
-    </div>
     }
-  </div>
-  }
+  </ng-template>
 </p-drawer>

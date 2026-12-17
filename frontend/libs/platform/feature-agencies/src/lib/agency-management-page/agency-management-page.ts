@@ -130,107 +130,109 @@ interface SetupLinkView {
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        <form
-          id="createAgencyForm"
-          [formGroup]="form"
-          (ngSubmit)="submit()"
-          novalidate
-          class="dialog-form"
-        >
-          <div class="dialog-form__fields">
-            <lpg-form-field
-              label="Agency name"
-              for="agency-name"
-              [control]="form.controls.name"
-              [messages]="{
-                required: 'Agency name is required.',
-                maxlength: 'Use at most 120 characters.',
-              }"
-            >
-              <input
-                pInputText
-                id="agency-name"
-                type="text"
-                formControlName="name"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <lpg-form-field
-              label="Agency code"
-              for="agency-slug"
-              [control]="form.controls.slug"
-              [messages]="{
-                required: 'Agency code is required.',
-                minlength: 'Use at least 3 characters.',
-                maxlength: 'Use at most 40 characters.',
-                pattern:
-                  'Lowercase letters, digits and single hyphens only, not starting or ending with a hyphen.',
-              }"
-            >
-              <input
-                pInputText
-                id="agency-slug"
-                type="text"
-                formControlName="slug"
-                autocapitalize="off"
-                autocomplete="off"
-                spellcheck="false"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <lpg-form-field
-              label="Primary contact email"
-              for="agency-contact-email"
-              [control]="form.controls.primaryContactEmail"
-              [messages]="{
-                required: 'Contact email is required.',
-                email: 'Enter a valid email address.',
-              }"
-            >
-              <input
-                pInputText
-                id="agency-contact-email"
-                type="email"
-                formControlName="primaryContactEmail"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-            <lpg-form-field
-              label="First admin email"
-              for="agency-admin-email"
-              [control]="form.controls.adminEmail"
-              [messages]="{
-                required: 'Admin email is required.',
-                email: 'Enter a valid email address.',
-              }"
-            >
-              <input
-                pInputText
-                id="agency-admin-email"
-                type="email"
-                formControlName="adminEmail"
-                [fluid]="true"
-              />
-            </lpg-form-field>
-          </div>
+        <ng-template #content>
+          <form
+            id="createAgencyForm"
+            [formGroup]="form"
+            (ngSubmit)="submit()"
+            novalidate
+            class="dialog-form"
+          >
+            <div class="dialog-form__fields">
+              <lpg-form-field
+                label="Agency name"
+                for="agency-name"
+                [control]="form.controls.name"
+                [messages]="{
+                  required: 'Agency name is required.',
+                  maxlength: 'Use at most 120 characters.',
+                }"
+              >
+                <input
+                  pInputText
+                  id="agency-name"
+                  type="text"
+                  formControlName="name"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <lpg-form-field
+                label="Agency code"
+                for="agency-slug"
+                [control]="form.controls.slug"
+                [messages]="{
+                  required: 'Agency code is required.',
+                  minlength: 'Use at least 3 characters.',
+                  maxlength: 'Use at most 40 characters.',
+                  pattern:
+                    'Lowercase letters, digits and single hyphens only, not starting or ending with a hyphen.',
+                }"
+              >
+                <input
+                  pInputText
+                  id="agency-slug"
+                  type="text"
+                  formControlName="slug"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <lpg-form-field
+                label="Primary contact email"
+                for="agency-contact-email"
+                [control]="form.controls.primaryContactEmail"
+                [messages]="{
+                  required: 'Contact email is required.',
+                  email: 'Enter a valid email address.',
+                }"
+              >
+                <input
+                  pInputText
+                  id="agency-contact-email"
+                  type="email"
+                  formControlName="primaryContactEmail"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+              <lpg-form-field
+                label="First admin email"
+                for="agency-admin-email"
+                [control]="form.controls.adminEmail"
+                [messages]="{
+                  required: 'Admin email is required.',
+                  email: 'Enter a valid email address.',
+                }"
+              >
+                <input
+                  pInputText
+                  id="agency-admin-email"
+                  type="email"
+                  formControlName="adminEmail"
+                  [fluid]="true"
+                />
+              </lpg-form-field>
+            </div>
 
-          <div class="modal-actions">
-            <button
-              pButton
-              type="button"
-              severity="secondary"
-              (click)="createDrawerVisible.set(false)"
-            >
-              Cancel
-            </button>
-            <button pButton type="submit" [disabled]="submitting()">
-              @if (submitting()) {
-                <i class="pi pi-spin pi-spinner"></i>
-              }
-              Create agency
-            </button>
-          </div>
-        </form>
+            <div class="modal-actions">
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                (click)="createDrawerVisible.set(false)"
+              >
+                Cancel
+              </button>
+              <button pButton type="submit" [disabled]="submitting()">
+                @if (submitting()) {
+                  <i class="pi pi-spin pi-spinner"></i>
+                }
+                Create agency
+              </button>
+            </div>
+          </form>
+        </ng-template>
       </p-drawer>
 
       <!-- One-time setup link (Create agency, Add admin, New setup link) -->
@@ -244,49 +246,51 @@ interface SetupLinkView {
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        @if (setupLink(); as result) {
-          <div class="detail-view">
-            <div class="detail-view__fields">
-              <div class="detail-item">
-                <span class="detail-label">Agency</span>
-                <span class="detail-value">{{ result.agency }}</span>
+        <ng-template #content>
+          @if (setupLink(); as result) {
+            <div class="detail-view">
+              <div class="detail-view__fields">
+                <div class="detail-item">
+                  <span class="detail-label">Agency</span>
+                  <span class="detail-value">{{ result.agency }}</span>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Admin</span>
+                  <span class="detail-value">{{ result.email }}</span>
+                </div>
+                <lpg-form-field label="One-time password setup link" for="agency-setup-link">
+                  <input
+                    pInputText
+                    #setupLinkField
+                    id="agency-setup-link"
+                    type="text"
+                    readonly
+                    [value]="setupUrl()"
+                    (focus)="setupLinkField.select()"
+                    [fluid]="true"
+                  />
+                </lpg-form-field>
+                <p class="detail-note">
+                  Send this link to the admin. It is shown only once, works once, and expires
+                  {{ expiryLabel() }}. Email delivery is not configured, so nothing was sent.
+                </p>
+                <p class="detail-note">
+                  The admin cannot sign in until the agency has an active license —
+                  <a routerLink="/platform/licenses">issue one next</a>.
+                </p>
               </div>
-              <div class="detail-item">
-                <span class="detail-label">Admin</span>
-                <span class="detail-value">{{ result.email }}</span>
-              </div>
-              <lpg-form-field label="One-time password setup link" for="agency-setup-link">
-                <input
-                  pInputText
-                  #setupLinkField
-                  id="agency-setup-link"
-                  type="text"
-                  readonly
-                  [value]="setupUrl()"
-                  (focus)="setupLinkField.select()"
-                  [fluid]="true"
-                />
-              </lpg-form-field>
-              <p class="detail-note">
-                Send this link to the admin. It is shown only once, works once, and expires
-                {{ expiryLabel() }}. Email delivery is not configured, so nothing was sent.
-              </p>
-              <p class="detail-note">
-                The admin cannot sign in until the agency has an active license —
-                <a routerLink="/platform/licenses">issue one next</a>.
-              </p>
-            </div>
 
-            <div class="modal-actions">
-              <button pButton type="button" severity="secondary" (click)="dismissSetupLink()">
-                Done
-              </button>
-              <button pButton type="button" (click)="copySetupLink()">
-                <i class="pi pi-copy"></i><span>Copy link</span>
-              </button>
+              <div class="modal-actions">
+                <button pButton type="button" severity="secondary" (click)="dismissSetupLink()">
+                  Done
+                </button>
+                <button pButton type="button" (click)="copySetupLink()">
+                  <i class="pi pi-copy"></i><span>Copy link</span>
+                </button>
+              </div>
             </div>
-          </div>
-        }
+          }
+        </ng-template>
       </p-drawer>
 
       <p-drawer
@@ -299,268 +303,273 @@ interface SetupLinkView {
         styleClass="w-full"
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
       >
-        @if (selectedAgency(); as agency) {
-          <div class="detail-view">
-            <div class="detail-view__fields">
-              <lpg-section-card heading="Details" [hasHeaderActions]="true">
-                @if (agency.status !== 'closed' && !editing()) {
+        <ng-template #content>
+          @if (selectedAgency(); as agency) {
+            <div class="detail-view">
+              <div class="detail-view__fields">
+                <lpg-section-card heading="Details" [hasHeaderActions]="true">
+                  @if (agency.status !== 'closed' && !editing()) {
+                    <button
+                      headerActions
+                      pButton
+                      type="button"
+                      size="small"
+                      severity="secondary"
+                      class="details__edit"
+                      (click)="startEdit(agency)"
+                    >
+                      <i class="pi pi-pencil"></i><span>Edit details</span>
+                    </button>
+                  }
+
+                  @if (editing()) {
+                    <form
+                      [formGroup]="editForm"
+                      (ngSubmit)="saveDetails(agency)"
+                      novalidate
+                      class="section-form"
+                    >
+                      <lpg-form-field
+                        label="Agency name"
+                        for="agency-edit-name"
+                        [control]="editForm.controls.name"
+                        [messages]="{
+                          required: 'Agency name is required.',
+                          pattern: 'Agency name is required.',
+                          maxlength: 'Use at most 120 characters.',
+                        }"
+                      >
+                        <input
+                          pInputText
+                          id="agency-edit-name"
+                          type="text"
+                          formControlName="name"
+                          [fluid]="true"
+                        />
+                      </lpg-form-field>
+                      <lpg-form-field
+                        label="Primary contact email"
+                        for="agency-edit-contact"
+                        [control]="editForm.controls.primaryContactEmail"
+                        [messages]="{
+                          required: 'Contact email is required.',
+                          email: 'Enter a valid email address.',
+                        }"
+                      >
+                        <input
+                          pInputText
+                          id="agency-edit-contact"
+                          type="email"
+                          formControlName="primaryContactEmail"
+                          [fluid]="true"
+                        />
+                      </lpg-form-field>
+                      <p class="detail-hint">
+                        The agency code can't be changed, because people use it to sign in to the
+                        mobile apps. The plan comes from the license.
+                      </p>
+                      <div class="section-actions">
+                        <button
+                          pButton
+                          type="button"
+                          severity="secondary"
+                          [disabled]="saving()"
+                          (click)="editing.set(false)"
+                        >
+                          Cancel
+                        </button>
+                        <button pButton type="submit" [disabled]="saving()">
+                          @if (saving()) {
+                            <i class="pi pi-spin pi-spinner"></i>
+                          }
+                          Save changes
+                        </button>
+                      </div>
+                    </form>
+                  } @else {
+                    <lpg-detail-list>
+                      <div class="detail-item">
+                        <span class="detail-label">Name</span>
+                        <span class="detail-value">{{ agency.name }}</span>
+                      </div>
+                      <lpg-detail-item
+                        label="Agency code"
+                        info="Used to sign in to the mobile apps."
+                      >
+                        {{ agency.slug }}
+                      </lpg-detail-item>
+                      <div class="detail-item">
+                        <span class="detail-label">Status</span>
+                        <span class="detail-value">{{ statusLabel(agency.status) }}</span>
+                      </div>
+                      <div class="detail-item">
+                        <span class="detail-label">Plan</span>
+                        <span class="detail-value">{{ planLabel(agency.subscription_plan) }}</span>
+                      </div>
+                      <div class="detail-item">
+                        <span class="detail-label">Primary contact</span>
+                        <span class="detail-value">{{ agency.primary_contact_email }}</span>
+                      </div>
+                      <div class="detail-item">
+                        <span class="detail-label">Country</span>
+                        <span class="detail-value">{{ agency.country }}</span>
+                      </div>
+                    </lpg-detail-list>
+                  }
+                </lpg-section-card>
+                <!-- Modules and users share the details' one scrolling area, so
+                   neither can squeeze the details out of view. -->
+                <lpg-agency-modules
+                  [tenantId]="agency.id"
+                  [agencyName]="agency.name"
+                  [readonly]="agency.status === 'closed'"
+                />
+
+                <lpg-section-card heading="Users" [hasHeaderActions]="true">
+                  @if (agency.status !== 'closed') {
+                    <button
+                      headerActions
+                      pButton
+                      type="button"
+                      size="small"
+                      severity="secondary"
+                      (click)="toggleAddAdmin()"
+                    >
+                      <i class="pi pi-user-plus"></i><span>Add admin</span>
+                    </button>
+                  }
+
+                  @if (addAdminOpen()) {
+                    <form
+                      [formGroup]="adminForm"
+                      (ngSubmit)="addAdmin(agency)"
+                      novalidate
+                      class="section-form"
+                    >
+                      <lpg-form-field
+                        label="New admin email"
+                        for="agency-new-admin-email"
+                        [control]="adminForm.controls.email"
+                        [messages]="{
+                          required: 'Email is required.',
+                          email: 'Enter a valid email address.',
+                        }"
+                      >
+                        <input
+                          pInputText
+                          id="agency-new-admin-email"
+                          type="email"
+                          formControlName="email"
+                          [fluid]="true"
+                        />
+                      </lpg-form-field>
+                      <div class="section-actions">
+                        <button
+                          pButton
+                          type="button"
+                          severity="secondary"
+                          (click)="addAdminOpen.set(false)"
+                        >
+                          Cancel
+                        </button>
+                        <button pButton type="submit" [disabled]="acting()">
+                          @if (acting()) {
+                            <i class="pi pi-spin pi-spinner"></i>
+                          }
+                          Add admin
+                        </button>
+                      </div>
+                    </form>
+                  }
+
+                  @if (usersLoading()) {
+                    <p class="detail-hint">Loading users…</p>
+                  } @else if (users().length === 0) {
+                    <p class="detail-hint">No users yet.</p>
+                  } @else {
+                    <ul class="users__list">
+                      @for (user of users(); track user.id) {
+                        <li class="users__item">
+                          <div class="users__who">
+                            <span class="detail-value">{{ user.email }}</span>
+                            <span class="detail-hint"
+                              >{{ roleLabel(user.role)
+                              }}{{ user.is_active ? '' : ' · inactive' }}</span
+                            >
+                          </div>
+                          @if (
+                            user.role === 'agency_admin' &&
+                            user.is_active &&
+                            agency.status !== 'closed'
+                          ) {
+                            <button
+                              pButton
+                              type="button"
+                              size="small"
+                              severity="secondary"
+                              [disabled]="acting()"
+                              (click)="issueSetupLink(agency, user)"
+                            >
+                              New setup link
+                            </button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                </lpg-section-card>
+              </div>
+
+              <div class="modal-actions">
+                <button pButton type="button" severity="secondary" (click)="closeDetails()">
+                  Close panel
+                </button>
+                @if (agency.status === 'active') {
                   <button
-                    headerActions
                     pButton
                     type="button"
-                    size="small"
-                    severity="secondary"
-                    class="details__edit"
-                    (click)="startEdit(agency)"
+                    severity="warn"
+                    [disabled]="acting()"
+                    (click)="suspend(agency.id)"
                   >
-                    <i class="pi pi-pencil"></i><span>Edit details</span>
+                    @if (acting()) {
+                      <i class="pi pi-spin pi-spinner"></i>
+                    }
+                    Suspend
                   </button>
                 }
-
-                @if (editing()) {
-                  <form
-                    [formGroup]="editForm"
-                    (ngSubmit)="saveDetails(agency)"
-                    novalidate
-                    class="section-form"
+                @if (agency.status === 'suspended') {
+                  <button
+                    pButton
+                    type="button"
+                    severity="success"
+                    [disabled]="acting()"
+                    (click)="reactivate(agency.id)"
                   >
-                    <lpg-form-field
-                      label="Agency name"
-                      for="agency-edit-name"
-                      [control]="editForm.controls.name"
-                      [messages]="{
-                        required: 'Agency name is required.',
-                        pattern: 'Agency name is required.',
-                        maxlength: 'Use at most 120 characters.',
-                      }"
-                    >
-                      <input
-                        pInputText
-                        id="agency-edit-name"
-                        type="text"
-                        formControlName="name"
-                        [fluid]="true"
-                      />
-                    </lpg-form-field>
-                    <lpg-form-field
-                      label="Primary contact email"
-                      for="agency-edit-contact"
-                      [control]="editForm.controls.primaryContactEmail"
-                      [messages]="{
-                        required: 'Contact email is required.',
-                        email: 'Enter a valid email address.',
-                      }"
-                    >
-                      <input
-                        pInputText
-                        id="agency-edit-contact"
-                        type="email"
-                        formControlName="primaryContactEmail"
-                        [fluid]="true"
-                      />
-                    </lpg-form-field>
-                    <p class="detail-hint">
-                      The agency code can't be changed, because people use it to sign in to the
-                      mobile apps. The plan comes from the license.
-                    </p>
-                    <div class="section-actions">
-                      <button
-                        pButton
-                        type="button"
-                        severity="secondary"
-                        [disabled]="saving()"
-                        (click)="editing.set(false)"
-                      >
-                        Cancel
-                      </button>
-                      <button pButton type="submit" [disabled]="saving()">
-                        @if (saving()) {
-                          <i class="pi pi-spin pi-spinner"></i>
-                        }
-                        Save changes
-                      </button>
-                    </div>
-                  </form>
-                } @else {
-                  <lpg-detail-list>
-                    <div class="detail-item">
-                      <span class="detail-label">Name</span>
-                      <span class="detail-value">{{ agency.name }}</span>
-                    </div>
-                    <lpg-detail-item label="Agency code" info="Used to sign in to the mobile apps.">
-                      {{ agency.slug }}
-                    </lpg-detail-item>
-                    <div class="detail-item">
-                      <span class="detail-label">Status</span>
-                      <span class="detail-value">{{ statusLabel(agency.status) }}</span>
-                    </div>
-                    <div class="detail-item">
-                      <span class="detail-label">Plan</span>
-                      <span class="detail-value">{{ planLabel(agency.subscription_plan) }}</span>
-                    </div>
-                    <div class="detail-item">
-                      <span class="detail-label">Primary contact</span>
-                      <span class="detail-value">{{ agency.primary_contact_email }}</span>
-                    </div>
-                    <div class="detail-item">
-                      <span class="detail-label">Country</span>
-                      <span class="detail-value">{{ agency.country }}</span>
-                    </div>
-                  </lpg-detail-list>
+                    @if (acting()) {
+                      <i class="pi pi-spin pi-spinner"></i>
+                    }
+                    Reactivate
+                  </button>
                 }
-              </lpg-section-card>
-              <!-- Modules and users share the details' one scrolling area, so
-                   neither can squeeze the details out of view. -->
-              <lpg-agency-modules
-                [tenantId]="agency.id"
-                [agencyName]="agency.name"
-                [readonly]="agency.status === 'closed'"
-              />
-
-              <lpg-section-card heading="Users" [hasHeaderActions]="true">
                 @if (agency.status !== 'closed') {
                   <button
-                    headerActions
                     pButton
                     type="button"
-                    size="small"
-                    severity="secondary"
-                    (click)="toggleAddAdmin()"
+                    severity="danger"
+                    [disabled]="acting()"
+                    (click)="closeAgency(agency.id)"
                   >
-                    <i class="pi pi-user-plus"></i><span>Add admin</span>
+                    @if (acting()) {
+                      <i class="pi pi-spin pi-spinner"></i>
+                    }
+                    Close agency
                   </button>
                 }
-
-                @if (addAdminOpen()) {
-                  <form
-                    [formGroup]="adminForm"
-                    (ngSubmit)="addAdmin(agency)"
-                    novalidate
-                    class="section-form"
-                  >
-                    <lpg-form-field
-                      label="New admin email"
-                      for="agency-new-admin-email"
-                      [control]="adminForm.controls.email"
-                      [messages]="{
-                        required: 'Email is required.',
-                        email: 'Enter a valid email address.',
-                      }"
-                    >
-                      <input
-                        pInputText
-                        id="agency-new-admin-email"
-                        type="email"
-                        formControlName="email"
-                        [fluid]="true"
-                      />
-                    </lpg-form-field>
-                    <div class="section-actions">
-                      <button
-                        pButton
-                        type="button"
-                        severity="secondary"
-                        (click)="addAdminOpen.set(false)"
-                      >
-                        Cancel
-                      </button>
-                      <button pButton type="submit" [disabled]="acting()">
-                        @if (acting()) {
-                          <i class="pi pi-spin pi-spinner"></i>
-                        }
-                        Add admin
-                      </button>
-                    </div>
-                  </form>
-                }
-
-                @if (usersLoading()) {
-                  <p class="detail-hint">Loading users…</p>
-                } @else if (users().length === 0) {
-                  <p class="detail-hint">No users yet.</p>
-                } @else {
-                  <ul class="users__list">
-                    @for (user of users(); track user.id) {
-                      <li class="users__item">
-                        <div class="users__who">
-                          <span class="detail-value">{{ user.email }}</span>
-                          <span class="detail-hint"
-                            >{{ roleLabel(user.role)
-                            }}{{ user.is_active ? '' : ' · inactive' }}</span
-                          >
-                        </div>
-                        @if (
-                          user.role === 'agency_admin' &&
-                          user.is_active &&
-                          agency.status !== 'closed'
-                        ) {
-                          <button
-                            pButton
-                            type="button"
-                            size="small"
-                            severity="secondary"
-                            [disabled]="acting()"
-                            (click)="issueSetupLink(agency, user)"
-                          >
-                            New setup link
-                          </button>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
-              </lpg-section-card>
+              </div>
             </div>
-
-            <div class="modal-actions">
-              <button pButton type="button" severity="secondary" (click)="closeDetails()">
-                Close panel
-              </button>
-              @if (agency.status === 'active') {
-                <button
-                  pButton
-                  type="button"
-                  severity="warn"
-                  [disabled]="acting()"
-                  (click)="suspend(agency.id)"
-                >
-                  @if (acting()) {
-                    <i class="pi pi-spin pi-spinner"></i>
-                  }
-                  Suspend
-                </button>
-              }
-              @if (agency.status === 'suspended') {
-                <button
-                  pButton
-                  type="button"
-                  severity="success"
-                  [disabled]="acting()"
-                  (click)="reactivate(agency.id)"
-                >
-                  @if (acting()) {
-                    <i class="pi pi-spin pi-spinner"></i>
-                  }
-                  Reactivate
-                </button>
-              }
-              @if (agency.status !== 'closed') {
-                <button
-                  pButton
-                  type="button"
-                  severity="danger"
-                  [disabled]="acting()"
-                  (click)="closeAgency(agency.id)"
-                >
-                  @if (acting()) {
-                    <i class="pi pi-spin pi-spinner"></i>
-                  }
-                  Close agency
-                </button>
-              }
-            </div>
-          </div>
-        }
+          }
+        </ng-template>
       </p-drawer>
     </div>
   `,

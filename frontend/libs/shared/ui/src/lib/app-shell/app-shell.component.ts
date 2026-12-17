@@ -280,12 +280,34 @@ const COMPACT_QUERY = '(max-width: 1199.98px)';
         </main>
       </div>
     </div>
+
+    @if (signingOut()) {
+      <div class="shell__signing-out" role="status" aria-live="polite">
+        <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+        <span>Signing out…</span>
+      </div>
+    }
   `,
   styles: [
     `
       :host {
         display: block;
         block-size: 100%;
+      }
+
+      /* Covers the whole shell from the click until the browser leaves for the
+         login page, so the sidebar and page are never seen emptying out. */
+      .shell__signing-out {
+        position: fixed;
+        inset: 0;
+        z-index: var(--z-index-modal);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--spacing-sm);
+        background: var(--app-canvas);
+        color: var(--color-text-secondary);
+        font-size: var(--typography-body-font-size);
       }
 
       .shell__skip-link {
@@ -1047,6 +1069,8 @@ export class AppShellComponent {
   readonly navGroups = input.required<readonly NavGroup[]>();
   readonly email = input<string | null>(null);
   readonly role = input<string>('');
+  /** Shows a full-screen "Signing out…" cover until the page is left. */
+  readonly signingOut = input(false);
 
   readonly collapsed = model(false);
 
@@ -1064,6 +1088,10 @@ export class AppShellComponent {
   /** The item just clicked, lit at once while the router is still loading its
    *  page (a lazy chunk, guards). Cleared when the navigation settles. */
   private readonly pendingRoute = signal<string | null>(null);
+  /** Nav highlight and scroll work waiting for `scheduleNavMeasure`. */
+  private indicatorRequest: { animate: boolean } | null = null;
+  private revealRequested = false;
+  private navMeasureScheduled = false;
   /** The icon-only rail: collapsed, and never in the phone menu (which shows labels). */
   protected readonly rail = computed(() => !this.isPhone() && this.collapsed());
 
@@ -1169,8 +1197,31 @@ export class AppShellComponent {
    * navigation animates, so the fill glides from the old item to the new one.
    */
   protected placeIndicator(animate: boolean): void {
-    if (typeof requestAnimationFrame !== 'function') return;
-    requestAnimationFrame(() => this.measureIndicator(animate));
+    this.indicatorRequest = { animate: animate || this.indicatorRequest?.animate === true };
+    this.scheduleNavMeasure();
+  }
+
+  /**
+   * Runs the pending highlight and scroll work once, after the browser has
+   * laid out and painted the next frame. Reading sizes earlier, in the frame
+   * callback, made the browser lay out the whole page while it was still
+   * being built (each read cost a full layout on page load), and the page
+   * then had to be laid out again. Requests made before it runs share it.
+   */
+  private scheduleNavMeasure(): void {
+    if (this.navMeasureScheduled || typeof requestAnimationFrame !== 'function') return;
+    this.navMeasureScheduled = true;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        this.navMeasureScheduled = false;
+        const reveal = this.revealRequested;
+        const indicator = this.indicatorRequest;
+        this.revealRequested = false;
+        this.indicatorRequest = null;
+        if (reveal) this.scrollActiveLinkIntoView();
+        if (indicator) this.measureIndicator(indicator.animate);
+      }),
+    );
   }
 
   /** Puts the highlight on the active item right now (no frame delay). */
@@ -1202,20 +1253,20 @@ export class AppShellComponent {
 
   /** Keep the current page's nav item scrolled into view in a long sidebar. */
   private revealActiveLink(): void {
-    if (typeof requestAnimationFrame !== 'function') return;
-    requestAnimationFrame(() => {
-      const container = this.host.nativeElement.querySelector<HTMLElement>('.shell__nav-groups');
-      const active = this.host.nativeElement.querySelector<HTMLElement>(
-        '.shell__nav-link.is-active',
-      );
-      if (!container || !active) return;
-      const cRect = container.getBoundingClientRect();
-      const aRect = active.getBoundingClientRect();
-      // Only scroll if the active item is currently outside the visible sidebar viewport
-      if (aRect.top < cRect.top || aRect.bottom > cRect.bottom) {
-        active.scrollIntoView?.({ block: 'nearest' });
-      }
-    });
+    this.revealRequested = true;
+    this.scheduleNavMeasure();
+  }
+
+  private scrollActiveLinkIntoView(): void {
+    const container = this.host.nativeElement.querySelector<HTMLElement>('.shell__nav-groups');
+    const active = this.host.nativeElement.querySelector<HTMLElement>('.shell__nav-link.is-active');
+    if (!container || !active) return;
+    const cRect = container.getBoundingClientRect();
+    const aRect = active.getBoundingClientRect();
+    // Only scroll if the active item is currently outside the visible sidebar viewport
+    if (aRect.top < cRect.top || aRect.bottom > cRect.bottom) {
+      active.scrollIntoView?.({ block: 'nearest' });
+    }
   }
 
   /** Lights the clicked item immediately, before the page has finished loading. */

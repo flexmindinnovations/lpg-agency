@@ -35,6 +35,7 @@ from lpg.domain.order.order import (
     CancellationRequested,
     CylinderDelivered,
     DeliveryFailed,
+    OrderMovedToDay,
     OrderStatusChanged,
 )
 
@@ -76,6 +77,16 @@ def register_notification_handlers(dispatcher: DomainEventDispatcher, notifier: 
     async def _on_booking_confirmed(event: DomainEvent) -> None:
         assert isinstance(event, BookingConfirmed)
         await notify("booking_confirmed", event, order_id=event.order_id)
+
+    async def _on_order_moved_to_day(event: DomainEvent) -> None:
+        assert isinstance(event, OrderMovedToDay)
+        await notify(
+            "order_moved_to_day",
+            event,
+            order_id=event.order_id,
+            new_date=event.to_date.strftime("%d %b %Y"),
+            cause=event.cause,
+        )
 
     async def _on_cancellation_requested(event: DomainEvent) -> None:
         assert isinstance(event, CancellationRequested)
@@ -243,6 +254,7 @@ def register_notification_handlers(dispatcher: DomainEventDispatcher, notifier: 
 
     dispatcher.register(BookingCreated, _on_booking_created)
     dispatcher.register(BookingConfirmed, _on_booking_confirmed)
+    dispatcher.register(OrderMovedToDay, _on_order_moved_to_day)
     dispatcher.register(CancellationRequested, _on_cancellation_requested)
     dispatcher.register(OrderAssignedToRoute, _on_order_assigned)
     dispatcher.register(RouteStatusChanged, _on_route_status_changed)

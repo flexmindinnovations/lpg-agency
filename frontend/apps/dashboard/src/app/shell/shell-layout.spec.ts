@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { AuthService, HARD_NAVIGATE } from '@lpg/shared/data-access';
 import { ShellLayout } from './shell-layout';
@@ -64,5 +64,19 @@ describe('ShellLayout', () => {
 
     expect(logout).toHaveBeenCalledTimes(1);
     expect(hardNavigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('covers the shell as soon as sign-out starts, before the request has finished', () => {
+    const logout = jest.fn().mockReturnValue(NEVER);
+    TestBed.overrideProvider(HARD_NAVIGATE, { useValue: jest.fn() });
+    TestBed.overrideProvider(AuthService, { useValue: { principal: () => null, logout } });
+    const fixture = TestBed.createComponent(ShellLayout);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.shell__signing-out')).toBeNull();
+
+    (fixture.componentInstance as unknown as { onSignOut: () => void }).onSignOut();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.shell__signing-out')).toBeTruthy();
   });
 });

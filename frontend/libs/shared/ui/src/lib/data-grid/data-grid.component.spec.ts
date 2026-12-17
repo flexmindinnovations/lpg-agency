@@ -297,6 +297,75 @@ describe('rowActionsColumn', () => {
       columnKeys: ['id', 'quantity'],
     });
   });
+
+  describe('off screen', () => {
+    let report: (isIntersecting: boolean) => void = () => undefined;
+
+    beforeEach(() => {
+      (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          report = (isIntersecting) => callback([{ isIntersecting }]);
+        }
+        observe(): void {
+          // The test reports visibility itself.
+        }
+        disconnect(): void {
+          // Nothing to release.
+        }
+      };
+    });
+
+    afterEach(() => {
+      delete (globalThis as { IntersectionObserver?: unknown }).IntersectionObserver;
+    });
+
+    function createOffScreen() {
+      const fixture = TestBed.createComponent(DataGridComponent<Row>);
+      fixture.componentRef.setInput('rows', rows);
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('ariaLabel', 'Test grid');
+      fixture.detectChanges();
+      TestBed.tick();
+      return { fixture, el: fixture.nativeElement as HTMLElement };
+    }
+
+    it('builds the grid only when it comes near the screen', () => {
+      const { fixture, el } = createOffScreen();
+      expect(el.querySelector('ag-grid-angular')).toBeNull();
+      expect(el.querySelector('lpg-skeleton')).not.toBeNull();
+
+      report(false);
+      fixture.detectChanges();
+      expect(el.querySelector('ag-grid-angular')).toBeNull();
+
+      report(true);
+      fixture.detectChanges();
+      expect(el.querySelector('ag-grid-angular')).not.toBeNull();
+    });
+
+    it('builds the grid for printing', () => {
+      const { fixture, el } = createOffScreen();
+      window.dispatchEvent(new Event('beforeprint'));
+      fixture.detectChanges();
+      expect(el.querySelector('ag-grid-angular')).not.toBeNull();
+    });
+
+    it('builds the grid for a CSV download, then downloads', () => {
+      const { fixture, el } = createOffScreen();
+      const exportDataAsCsv = jest.fn();
+
+      fixture.componentInstance.exportCsv('stock');
+      fixture.detectChanges();
+      expect(el.querySelector('ag-grid-angular')).not.toBeNull();
+
+      (
+        fixture.componentInstance as unknown as { onGridReady: (event: unknown) => void }
+      ).onGridReady({
+        api: { exportDataAsCsv, refreshCells: jest.fn(), showNoRowsOverlay: jest.fn() },
+      });
+      expect(exportDataAsCsv.mock.calls[0][0]).toMatchObject({ fileName: 'stock.csv' });
+    });
+  });
 });
 
 describe('DataGridLinkCell', () => {

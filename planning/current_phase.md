@@ -30,8 +30,12 @@ LPG Agency Management Platform
 
 **2026-12-03 update:** a new agency now starts with every module on except AI Command Center, Scales and Cylinder Units, and the Platform Console's "All modules" switch leaves those three alone: [`planning/features/74-new-agency-default-modules/`](./features/74-new-agency-default-modules/STATUS.md), ADR-077 addendum. Built and checked; not yet committed, merged or deployed. No migration.
 
+**2026-12-03 update (TBT):** the dashboard blocks the main thread far less while a page loads: side drawers are built only when opened (a new UI convention, checked in CI), tables only when near the screen, charts one at a time, and the sidebar highlight no longer forces early layouts. Inventory TBT 53–60% lower (28% with a godown selected), Home 30–38%, Customers 8–14%: [`planning/features/81-dashboard-tbt/`](./features/81-dashboard-tbt/STATUS.md). Built and checked; not yet committed, merged or deployed. Dashboard only.
+
 **2026-11-27 sign-in keys:** the repository holds no sign-in keys. Each
 environment generates its own with `backend/scripts/generate_jwt_keys.py`.
+
+**2026-12-13 update:** route-based dispatch for commercial agencies (the admin creates routes from point A to B each morning; customers are matched to them by pincode and map position; a trip that loses its driver or van is recovered with a relief crew or rescheduled) has the owner's approval for phase 1 (2026-12-14): [`planning/features/82-route-based-dispatch/`](./features/82-route-based-dispatch/PLAN.md), ADR-083 (accepted for phase 1). Phase 1 is under way: the backend and the dashboard screens are built; the customer app and a copy-route button are not.
 
 **2026-11-19 update:** the Home dashboard revamp (animated charts and an answers-first layout, built on existing data) is under way: [`planning/features/65-dashboard-revamp/`](./features/65-dashboard-revamp/STATUS.md), ADR-075, research in `docs/research/dashboard-revamp.md`.
 

@@ -4,7 +4,9 @@ import {
   HeaderTitlePortalDirective,
   PageActionsDirective,
   PageHeaderComponent,
+  PreviewDialog,
   StatusChipCell,
+  orderPreviewData,
   shortId,
   SectionCardComponent,
 } from '@lpg/shared/ui';
@@ -13,6 +15,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  LOCALE_ID,
   OnInit,
   computed,
   inject,
@@ -25,7 +28,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { DatePipe } from '@angular/common';
+import { DatePipe, formatDate } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
@@ -37,6 +40,17 @@ import { Message } from 'primeng/message';
 import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import { DatePicker } from 'primeng/datepicker';
+import {
+  AddOrdersDrawer,
+  type OrderChoice,
+  type RouteChoice,
+} from '../add-orders-drawer/add-orders-drawer';
+import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
+import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
+import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
+import { firstPart } from '../place-search';
+import { crewForOrder, plannedTripForOrder } from './trip-crew';
+import { StartRouteDrawer } from '../start-route-drawer/start-route-drawer';
 import { Tooltip } from 'primeng/tooltip';
 import {
   AuthTokenStore,
@@ -61,6 +75,7 @@ import {
   type EmployeeResponse,
   type InventoryBalanceLine,
   type OrderResponse,
+  type MasterRouteResponse,
   type RouteResponse,
   type ScaleResponse,
   type VehicleResponse,
@@ -151,10 +166,14 @@ function toDateOnlyString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** A button in the trip details that runs a request and shows its own spinner. */
+type TripAction = 'cancel' | 'optimize' | 'reconcile';
+
 @Component({
   selector: 'lpg-feature-dispatch',
   standalone: true,
   imports: [
+    PreviewDialog,
     SectionCardComponent,
     PageActionsDirective,
     HeaderTitlePortalDirective,
@@ -175,6 +194,11 @@ function toDateOnlyString(date: Date): string {
     HasPermissionDirective,
     DataGridComponent,
     RouterLink,
+    NewRouteDrawer,
+    StartRouteDrawer,
+    CopyRouteDrawer,
+    AddOrdersDrawer,
+    AddressesToFixDrawer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feature-dispatch.html',
@@ -188,6 +212,31 @@ export class FeatureDispatch implements OnInit {
   protected readonly hasScales = computed(() => this.modules.isEnabled('scales'));
   protected readonly hasInventory = computed(() => this.modules.isEnabled('inventory'));
   private readonly hasCashHandovers = computed(() => this.modules.isEnabled('cash_handovers'));
+  // Feature 82: with route management on, staff plan routes and orders on a
+  // route's way join it by themselves; the WAITING column becomes Unrouted.
+  protected readonly hasRouteManagement = computed(() =>
+    this.modules.isEnabled('route_management'),
+  );
+  /** Staff who may manage routes start a trip from the board's one button; others plan by order. */
+  protected readonly canManageRoutes = computed(
+    () =>
+      this.hasRouteManagement() &&
+      (this.authService.principal()?.permissions.has('routes:manage') ?? false),
+  );
+  protected readonly showNewRoute = signal(false);
+  protected readonly showStartRoute = signal(false);
+  /** Master routes that can be started today (ADR-084); loaded with the board. */
+  private readonly masterRoutes = signal<MasterRouteResponse[]>([]);
+  protected readonly startableMasters = computed(() =>
+    this.masterRoutes().filter((m) => m.is_active),
+  );
+  protected readonly showCopyRoute = signal(false);
+  protected readonly showAddOrders = signal(false);
+  protected readonly addOrdersRouteId = signal<string | null>(null);
+  protected readonly addOrdersOrderId = signal<string | null>(null);
+  protected readonly showAddressesToFix = signal(false);
+  protected readonly addressesToFixCount = signal(0);
+  private readonly locale = inject(LOCALE_ID);
   private readonly deliveryService = inject(DeliveryService);
   private readonly orderService = inject(OrderService);
   private readonly branchService = inject(AdminBranchService);
@@ -249,7 +298,110 @@ export class FeatureDispatch implements OnInit {
 
   protected readonly shortId = shortId;
 
+  /** The route's start and end as one line, for its card. */
+  protected routeRoad(
+    route: RouteResponse,
+    shorten: (place: string) => string = (p) => p,
+  ): string | null {
+    const plan = route.plan;
+    if (!plan) return null;
+    return `${shorten(plan.start.label || 'Start')} → ${shorten(plan.end.label || 'End')}`;
+  }
+
+  /** Routes an order can still be added to by hand: planned, van not loaded. */
+  protected readonly plannedRouteChoices = computed<RouteChoice[]>(() =>
+    this.routes()
+      .filter((route) => route.status === 'planned')
+      .map((route) => ({
+        id: route.id,
+        branchId: route.branch_id,
+        label: [
+          route.plan?.number,
+          this.routeRoad(route, firstPart),
+          this.driverNameById().get(route.driver_id),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      })),
+  );
+
+  protected readonly unroutedOrderChoices = computed<OrderChoice[]>(() =>
+    this.unassignedOrders().map((order) => ({
+      id: order.id,
+      branchId: order.branch_id,
+      addressId: order.address_id,
+      number: order.order_number ?? shortId(order.id),
+      customer: this.orderCustomerName(order),
+      address: order.delivery_address.address_line,
+      cylinders: this.orderCylinders(order),
+      day: formatDate(order.requested_date, 'mediumDate', this.locale),
+      requestedDate: order.requested_date,
+    })),
+  );
+
+  /** From a trip: that route is chosen, the admin ticks the orders. */
+  protected openAddOrdersToRoute(route: RouteResponse): void {
+    this.addOrdersRouteId.set(route.id);
+    this.addOrdersOrderId.set(null);
+    this.showRouteDetail.set(false);
+    this.showAddOrders.set(true);
+  }
+
+  /** From an Unrouted card: that order is ticked, the admin chooses the route. */
+  protected openAddOrderToRoute(order: OrderResponse): void {
+    this.addOrdersRouteId.set(null);
+    this.addOrdersOrderId.set(order.id);
+    this.showAddOrders.set(true);
+  }
+
+  protected onOrdersAdded(count: number): void {
+    this.refreshAfterMutation(
+      count === 1 ? '1 order added to the route.' : `${count} orders added to the route.`,
+    );
+  }
+
+  protected onRouteCopied(route: RouteResponse): void {
+    this.onRouteCreated(route);
+  }
+
+  protected onRouteStarted(route: RouteResponse): void {
+    this.onRouteCreated(route);
+  }
+
+  protected onRouteCreated(route: RouteResponse): void {
+    this.infoMessage.set(
+      `Route ${route.plan?.number ?? ''} is planned. Orders on its way join it by themselves.`.replace(
+        '  ',
+        ' ',
+      ),
+    );
+    this.loadRoutes();
+    this.loadUnassignedOrders();
+  }
+
+  /** The master routes "Start a trip" offers; only for staff who may manage routes. */
+  private loadMasterRoutes(): void {
+    if (!this.hasRouteManagement()) return;
+    if (!this.authService.principal()?.permissions.has('routes:manage')) return;
+    this.deliveryService.listMasterRoutes({ isActive: true }).subscribe({
+      next: (page) => this.masterRoutes.set(page.items),
+      // A quiet load: without it the drawer just says there is nothing to start.
+      error: () => this.masterRoutes.set([]),
+    });
+  }
+
+  private loadAddressesToFixCount(): void {
+    if (!this.hasRouteManagement()) return;
+    // A quiet count for the button: a failure just leaves the button without one.
+    this.deliveryService.listAddressesNeedingLocation(0, 1).subscribe({
+      next: (page) => this.addressesToFixCount.set(page.total),
+      error: () => this.addressesToFixCount.set(0),
+    });
+  }
+
   protected readonly loading = signal(false);
+  /** Which trip button started the request that is running; only that button spins. */
+  private readonly runningAction = signal<TripAction | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly infoMessage = signal<string | null>(null);
 
@@ -406,6 +558,19 @@ export class FeatureDispatch implements OnInit {
     return this.cylinderTypeNameById().get(cylinderTypeId) ?? shortId(cylinderTypeId);
   }
 
+  /** A quick view of an order in the shared dialog, without leaving the board or the drawer. */
+  protected openOrderPreview(orderId: string): void {
+    const dialog = this.orderPreviewDialog();
+    dialog.open();
+    this.orderService.getOrder(orderId).subscribe({
+      next: (order) => dialog.showData(orderPreviewData(order, (id) => this.cylinderTypeName(id))),
+      error: (err) => {
+        dialog.close();
+        this.errorMessage.set(errorMessageFor(err));
+      },
+    });
+  }
+
   /** "2 × 14.2 kg, 1 × 19 kg" — what a cash memo carries, at a glance. */
   protected orderCylinders(order: OrderResponse): string {
     return order.lines
@@ -463,12 +628,15 @@ export class FeatureDispatch implements OnInit {
   // ---------------------------------------------------------------------------
 
   protected readonly showTripSheet = signal(false);
+  protected readonly orderPreviewDialog = viewChild.required<PreviewDialog>('orderPreviewDialog');
   protected readonly newTripTrigger = viewChild<ElementRef<HTMLButtonElement>>('newTripTriggerEl');
   /** The trip being loaded; null while it's a new one not yet created. */
   protected readonly tripRoute = signal<RouteResponse | null>(null);
   protected readonly tripBranchId = signal<string | null>(null);
   protected readonly tripDriverId = signal<string | null>(null);
   protected readonly tripVehicleId = signal<string | null>(null);
+  /** Says where a pre-filled driver and van came from; null when nothing was filled in. */
+  protected readonly tripCrewNote = signal<string | null>(null);
   protected readonly tripDate = signal<Date>(new Date());
   protected readonly tripWarehouseId = signal<string | null>(null);
   protected readonly tripOrderIds = signal<ReadonlySet<string>>(new Set());
@@ -583,6 +751,21 @@ export class FeatureDispatch implements OnInit {
       !this.tripShort(),
   );
 
+  /**
+   * From an Unrouted card: when a trip for the order's day already serves its
+   * pincode, the order joins it (its driver and van come with it); otherwise
+   * a new trip opens, with the usual crew filled in when one is free.
+   */
+  protected planTripFor(order: OrderResponse): void {
+    const trip = this.hasRouteManagement() ? plannedTripForOrder(order, this.routes()) : null;
+    if (trip) {
+      this.openTripSheetFor(trip);
+      this.tripOrderIds.set(new Set([order.id]));
+      return;
+    }
+    this.openNewTrip(order);
+  }
+
   protected openNewTrip(preselectOrder?: OrderResponse): void {
     const branchId =
       preselectOrder?.branch_id ??
@@ -597,8 +780,31 @@ export class FeatureDispatch implements OnInit {
     this.tripSpares.set({});
     this.tripError.set(null);
     this.vanStock.set(new Map());
+    this.tripCrewNote.set(null);
+    if (preselectOrder) this.fillCrewFor(preselectOrder);
     this.onTripWarehouseChange(this.defaultTripWarehouseId());
     this.showTripSheet.set(true);
+  }
+
+  /** Driver and van of the master route that serves the order, when one is free. */
+  private fillCrewFor(order: OrderResponse): void {
+    const busy = this.busyOnTrip();
+    const crew = crewForOrder(
+      order,
+      this.masterRoutes(),
+      ({ driverId, vehicleId }) =>
+        !busy.drivers.has(driverId) &&
+        !busy.vehicles.has(vehicleId) &&
+        this.drivers().some((d) => d.id === driverId) &&
+        this.vehicles().some((v) => v.id === vehicleId),
+    );
+    if (!crew) return;
+    this.tripDriverId.set(crew.driverId);
+    this.tripVehicleId.set(crew.vehicleId);
+    this.loadVanStock(crew.vehicleId);
+    this.tripCrewNote.set(
+      `Driver and van are the usual crew of ${crew.routeName}. Change them if needed.`,
+    );
   }
 
   protected openTripSheetFor(route: RouteResponse): void {
@@ -881,6 +1087,8 @@ export class FeatureDispatch implements OnInit {
     this.loadDriversAndVehicles();
     this.loadRoutes();
     this.loadUnassignedOrders();
+    this.loadAddressesToFixCount();
+    this.loadMasterRoutes();
     // The order page links here with `?trip=<id>` to show one trip.
     const tripId = this.activatedRoute.snapshot.queryParamMap.get('trip');
     if (tripId) this.openRouteDetailById(tripId);
@@ -1003,10 +1211,20 @@ export class FeatureDispatch implements OnInit {
     });
   }
 
+  /** True while `action` is the request in flight, so a page-wide wait does not spin every button. */
+  protected isRunning(action: TripAction): boolean {
+    return this.loading() && this.runningAction() === action;
+  }
+
+  private start(action: TripAction): void {
+    this.runningAction.set(action);
+    this.loading.set(true);
+  }
+
   protected onCancelRoute(): void {
     const route = this.selectedRoute();
     if (!route) return;
-    this.loading.set(true);
+    this.start('cancel');
     this.deliveryService.updateRouteStatus(route.id, 'cancelled').subscribe({
       next: () => {
         this.refreshSelectedRoute();
@@ -1022,7 +1240,7 @@ export class FeatureDispatch implements OnInit {
   protected onOptimizeRoute(): void {
     const route = this.selectedRoute();
     if (!route) return;
-    this.loading.set(true);
+    this.start('optimize');
     this.deliveryService.optimizeRoute(route.id).subscribe({
       next: (result) => {
         this.selectedRoute.set(result.route);
@@ -1043,7 +1261,7 @@ export class FeatureDispatch implements OnInit {
   protected onReconcileRoute(): void {
     const route = this.selectedRoute();
     if (!route) return;
-    this.loading.set(true);
+    this.start('reconcile');
     this.deliveryService.completeRouteReconciliation(route.id).subscribe({
       next: () => {
         this.refreshSelectedRoute();

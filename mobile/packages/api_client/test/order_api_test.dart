@@ -229,6 +229,68 @@ void main() {
       },
     );
 
+    test(
+      'getOrderTracking reads the planned route, with no driver yet',
+      () async {
+        final client = ApiClient(baseUrl: 'https://api.test');
+        client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {
+          return jsonResponse({
+            'order_id': 'order-1',
+            'status': 'assigned',
+            'destination_latitude': null,
+            'destination_longitude': null,
+            'destination_label': '12 Lake Road',
+            'route_status': 'planned',
+            'driver_location': null,
+            'driver': null,
+            'route': {
+              'number': 'RT-20261214-01',
+              'start_label': 'Pune godown',
+              'end_label': 'Lonavala',
+              'route_date': '2026-12-13T18:30:00+00:00',
+            },
+          }, 200);
+        });
+
+        final result = await OrderApi(client.dio).getOrderTracking('order-1');
+
+        final tracking = result.when(
+          onSuccess: (data) => data,
+          onFailure: (_) => null,
+        );
+        expect(tracking!.driver, isNull);
+        expect(tracking.route!.number, 'RT-20261214-01');
+        expect(tracking.route!.startLabel, 'Pune godown');
+        expect(tracking.route!.endLabel, 'Lonavala');
+        expect(
+          tracking.route!.routeDate.toUtc(),
+          DateTime.utc(2026, 12, 13, 18, 30),
+        );
+      },
+    );
+
+    test(
+      'getOrderTracking has no route for an order on no planned route',
+      () async {
+        final client = ApiClient(baseUrl: 'https://api.test');
+        client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {
+          return jsonResponse({
+            'order_id': 'order-1',
+            'status': 'confirmed',
+            'destination_label': '12 Lake Road',
+          }, 200);
+        });
+
+        final result = await OrderApi(client.dio).getOrderTracking('order-1');
+
+        final tracking = result.when(
+          onSuccess: (data) => data,
+          onFailure: (_) => null,
+        );
+        expect(tracking!.route, isNull);
+      },
+    );
+
     test('departOrder posts to the depart action', () async {
       RequestOptions? captured;
       final client = ApiClient(baseUrl: 'https://api.test');

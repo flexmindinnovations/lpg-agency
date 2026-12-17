@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maps/maps.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../i18n/customer_strings.dart';
 import '../data/order_tracking_provider.dart';
 import '../data/orders_provider.dart';
 import 'order_presentation.dart';
@@ -129,6 +130,10 @@ class OrderTrackingScreen extends ConsumerWidget {
                       if (order.isTrackable) ...[
                         const SizedBox(height: LpgSpacing.md),
                         DeliveryCodeCard(orderId: orderId),
+                      ],
+                      if (trackingAsync.value?.route case final route?) ...[
+                        const SizedBox(height: LpgSpacing.md),
+                        _RouteRow(route: route),
                       ],
                       if (trackingAsync.value?.driver case final driver?) ...[
                         const SizedBox(height: LpgSpacing.md),
@@ -395,6 +400,29 @@ class _ApproximateBanner extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The planned route line under the order status: which route and day, and
+/// where it runs. The driver and van are named once the van has left.
+class _RouteRow extends StatelessWidget {
+  const _RouteRow({required this.route});
+
+  final TrackingRoute route;
+
+  @override
+  Widget build(BuildContext context) {
+    return LpgCard(
+      variant: LpgCardVariant.outlined,
+      padding: EdgeInsets.zero,
+      child: LpgListTile(
+        leading: const Icon(Icons.alt_route),
+        title: context.strings.orders.tracking.onRoute(number: route.number),
+        subtitle:
+            '${route.startLabel} → ${route.endLabel} · '
+            '${LpgFormat.date(route.routeDate.toLocal())}',
       ),
     );
   }

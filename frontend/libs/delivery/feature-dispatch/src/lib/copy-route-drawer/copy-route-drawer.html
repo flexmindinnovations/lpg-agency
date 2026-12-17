@@ -1,0 +1,80 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width)]"
+  [header]="title()"
+>
+  <ng-template #content>
+    <form (ngSubmit)="save()" class="dialog-form">
+      <div class="dialog-form__fields">
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        }
+        <lpg-section-card heading="Run it again on">
+          <div class="copy-fields">
+            <p-datepicker
+              ariaLabel="Day"
+              inputId="copy_day"
+              name="copy_day"
+              iconDisplay="input"
+              [showIcon]="true"
+              [showOnFocus]="false"
+              appendTo="body"
+              [ngModel]="day()"
+              (ngModelChange)="day.set($event ?? day())"
+              [fluid]="true"
+            />
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              ariaLabel="Driver"
+              inputId="copy_driver"
+              name="copy_driver"
+              optionDisabled="disabled"
+              [options]="drivers()"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Same driver"
+              [showClear]="true"
+              [ngModel]="driverId()"
+              (ngModelChange)="driverId.set($event)"
+              [fluid]="true"
+              appendTo="body"
+            />
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              ariaLabel="Vehicle"
+              inputId="copy_vehicle"
+              name="copy_vehicle"
+              optionDisabled="disabled"
+              [options]="vehicles()"
+              optionLabel="label"
+              optionValue="id"
+              placeholder="Same vehicle"
+              [showClear]="true"
+              [ngModel]="vehicleId()"
+              (ngModelChange)="vehicleId.set($event)"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+          <p class="copy-hint">
+            The road, distance from the road, pincodes and cutoff time are copied. The new route
+            gets its own number. A driver and van can be on only one open trip at a time.
+          </p>
+        </lpg-section-card>
+      </div>
+
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="visible.set(false)">
+          Cancel
+        </button>
+        <button pButton type="submit" [disabled]="saving()">
+          @if (saving()) {<i class="pi pi-spin pi-spinner"></i> } Copy route
+        </button>
+      </div>
+    </form>
+  </ng-template>
+</p-drawer>

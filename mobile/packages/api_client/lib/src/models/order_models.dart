@@ -182,6 +182,29 @@ class TrackingDriver {
   final String? vehicleModel;
 }
 
+/// The planned route an order is on (route-based dispatch). Known before the
+/// van leaves, when the driver and van are not yet named.
+class TrackingRoute {
+  const TrackingRoute({
+    required this.number,
+    required this.startLabel,
+    required this.endLabel,
+    required this.routeDate,
+  });
+
+  factory TrackingRoute.fromJson(Map<String, dynamic> json) => TrackingRoute(
+    number: json['number'] as String,
+    startLabel: json['start_label'] as String,
+    endLabel: json['end_label'] as String,
+    routeDate: DateTime.parse(json['route_date'] as String),
+  );
+
+  final String number;
+  final String startLabel;
+  final String endLabel;
+  final DateTime routeDate;
+}
+
 /// Mirrors the backend's `OrderTrackingResponse` — what the tracking map
 /// needs beyond the order itself: the resolved route status, the driver's
 /// last-known position (`driverLocation` is null until the driver starts
@@ -196,6 +219,7 @@ class OrderTrackingResponse {
     this.routeStatus,
     this.driverLocation,
     this.driver,
+    this.route,
   });
 
   factory OrderTrackingResponse.fromJson(Map<String, dynamic> json) =>
@@ -215,6 +239,9 @@ class OrderTrackingResponse {
         driver: json['driver'] == null
             ? null
             : TrackingDriver.fromJson(json['driver'] as Map<String, dynamic>),
+        route: json['route'] == null
+            ? null
+            : TrackingRoute.fromJson(json['route'] as Map<String, dynamic>),
       );
 
   final String orderId;
@@ -225,6 +252,10 @@ class OrderTrackingResponse {
   final String? routeStatus;
   final DriverLocationSnapshot? driverLocation;
   final TrackingDriver? driver;
+
+  /// The planned route, when the order is on one. The driver and van are
+  /// named in [driver] only once the van has left.
+  final TrackingRoute? route;
 }
 
 /// One line of a `POST /orders/{id}/deliver` submission — mirrors the

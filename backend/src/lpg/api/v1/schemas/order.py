@@ -86,6 +86,17 @@ class TrackingDriverInfo(BaseModel):
     vehicle_model: str | None = None
 
 
+class TrackingRouteInfo(BaseModel):
+    """The planned route the order is on (route-based dispatch, feature 82):
+    what a customer can be told before the van leaves - which route and day,
+    and where it runs - without naming a driver or van yet."""
+
+    number: str
+    start_label: str
+    end_label: str
+    route_date: datetime
+
+
 class OrderTrackingResponse(BaseModel):
     """Everything the customer app's order-tracking map needs beyond what it
     already has from the order itself: the resolved route status, the driver's
@@ -103,6 +114,9 @@ class OrderTrackingResponse(BaseModel):
     route_id: uuid.UUID | None = None
     driver_location: DriverLocationSnapshot | None
     driver: TrackingDriverInfo | None = None
+    #: The planned route, when the order is on one that was planned in
+    #: advance. Its driver and van appear in `driver` only once the van leaves.
+    route: TrackingRouteInfo | None = None
 
 
 class OrderCustomerResponse(BaseModel):

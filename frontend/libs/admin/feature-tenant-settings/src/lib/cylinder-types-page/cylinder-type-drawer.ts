@@ -88,234 +88,246 @@ import {
       styleClass="w-full"
       [style]="{ width: '100%', maxWidth: 'var(--drawer-width)' }"
     >
-      @if (cylinderType(); as type) {
-        @if (editing()) {
-          <form [formGroup]="form" (ngSubmit)="save()" novalidate class="dialog-form">
-            <div class="dialog-form__fields">
-              <p class="page-lede">
-                Changes to <strong>{{ type.name }}</strong> apply from now on. Orders already
-                confirmed and invoices already issued keep their GST rate.
-              </p>
-              <lpg-form-field
-                label="Cylinder type"
-                for="edit-cylinder-category"
-                [control]="form.controls.category"
-              >
-                <p-select
-                  [filter]="true"
-                  [resetFilterOnHide]="true"
-                  inputId="edit-cylinder-category"
-                  formControlName="category"
-                  [options]="editCategories()"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Choose a type"
-                  emptyMessage="No other type can be chosen."
-                  appendTo="body"
-                  [fluid]="true"
-                />
-              </lpg-form-field>
-              <lpg-form-field
-                label="Cylinder size"
-                for="edit-cylinder-size"
-                [control]="form.controls.sizeCode"
-                [hint]="sizeHint()"
-                [messages]="{ required: 'Choose a cylinder size.' }"
-              >
-                <p-select
-                  [filter]="true"
-                  [resetFilterOnHide]="true"
-                  inputId="edit-cylinder-size"
-                  formControlName="sizeCode"
-                  [options]="editSizes()"
-                  optionLabel="name"
-                  optionValue="code"
-                  [placeholder]="type.size_code ? 'Choose a size' : type.name"
-                  emptyMessage="Choose a cylinder type first."
-                  appendTo="body"
-                  [fluid]="true"
-                />
-              </lpg-form-field>
-              <lpg-form-field
-                label="HSN code"
-                for="edit-cylinder-hsn"
-                [control]="form.controls.hsnCode"
-                [messages]="hsnMessages"
-              >
-                <input
-                  pInputText
-                  id="edit-cylinder-hsn"
-                  inputmode="numeric"
-                  formControlName="hsnCode"
-                  [fluid]="true"
-                />
-              </lpg-form-field>
-              <lpg-form-field
-                label="GST rate (%)"
-                for="edit-cylinder-gst"
-                [control]="form.controls.gstRatePercent"
-                [hint]="editGstHint()"
-                [messages]="gstMessages"
-              >
-                <input
-                  pInputText
-                  id="edit-cylinder-gst"
-                  type="number"
-                  step="0.01"
-                  formControlName="gstRatePercent"
-                  [fluid]="true"
-                />
-              </lpg-form-field>
-            </div>
-            <div class="modal-actions">
-              <button pButton type="button" severity="secondary" (click)="editing.set(false)">
-                Cancel
-              </button>
-              <button pButton type="submit" [disabled]="saving()">
-                @if (saving()) {
-                  <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
-                }
-                Save changes
-              </button>
-            </div>
-          </form>
-        } @else {
-          <div class="detail-view">
-            <div class="detail-view__fields">
-              <div>
-                <h2 class="detail__name">{{ type.name }}</h2>
-                <div class="detail__tags">
-                  <p-tag
-                    [severity]="type.is_active ? 'success' : 'warn'"
-                    [value]="type.is_active ? 'Active' : 'Inactive'"
+      <ng-template #content>
+        @if (cylinderType(); as type) {
+          @if (editing()) {
+            <form [formGroup]="form" (ngSubmit)="save()" novalidate class="dialog-form">
+              <div class="dialog-form__fields">
+                <p class="page-lede">
+                  Changes to <strong>{{ type.name }}</strong> apply from now on. Orders already
+                  confirmed and invoices already issued keep their GST rate.
+                </p>
+                <lpg-form-field
+                  label="Cylinder type"
+                  for="edit-cylinder-category"
+                  [control]="form.controls.category"
+                >
+                  <p-select
+                    [filter]="true"
+                    [resetFilterOnHide]="true"
+                    inputId="edit-cylinder-category"
+                    formControlName="category"
+                    [options]="editCategories()"
+                    optionLabel="label"
+                    optionValue="value"
+                    placeholder="Choose a type"
+                    emptyMessage="No other type can be chosen."
+                    appendTo="body"
+                    [fluid]="true"
                   />
-                  @if (!type.size_code) {
-                    <p-tag severity="warn" value="Not a standard size" />
-                  }
-                </div>
+                </lpg-form-field>
+                <lpg-form-field
+                  label="Cylinder size"
+                  for="edit-cylinder-size"
+                  [control]="form.controls.sizeCode"
+                  [hint]="sizeHint()"
+                  [messages]="{ required: 'Choose a cylinder size.' }"
+                >
+                  <p-select
+                    [filter]="true"
+                    [resetFilterOnHide]="true"
+                    inputId="edit-cylinder-size"
+                    formControlName="sizeCode"
+                    [options]="editSizes()"
+                    optionLabel="name"
+                    optionValue="code"
+                    [placeholder]="type.size_code ? 'Choose a size' : type.name"
+                    emptyMessage="Choose a cylinder type first."
+                    appendTo="body"
+                    [fluid]="true"
+                  />
+                </lpg-form-field>
+                <lpg-form-field
+                  label="HSN code"
+                  for="edit-cylinder-hsn"
+                  [control]="form.controls.hsnCode"
+                  [messages]="hsnMessages"
+                >
+                  <input
+                    pInputText
+                    id="edit-cylinder-hsn"
+                    inputmode="numeric"
+                    formControlName="hsnCode"
+                    [fluid]="true"
+                  />
+                </lpg-form-field>
+                <lpg-form-field
+                  label="GST rate (%)"
+                  for="edit-cylinder-gst"
+                  [control]="form.controls.gstRatePercent"
+                  [hint]="editGstHint()"
+                  [messages]="gstMessages"
+                >
+                  <input
+                    pInputText
+                    id="edit-cylinder-gst"
+                    type="number"
+                    step="0.01"
+                    formControlName="gstRatePercent"
+                    [fluid]="true"
+                  />
+                </lpg-form-field>
               </div>
-
-              @if (usageError(); as error) {
-                <div class="detail__note" role="alert">
-                  <span>Couldn't check where this type is used. {{ error }}</span>
-                  <button pButton type="button" size="small" severity="secondary" (click)="retry()">
-                    Retry
-                  </button>
-                </div>
-              }
-              @if (offListAdvice(); as advice) {
-                <p class="detail__warning" role="status">
-                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                  <span>{{ advice }}</span>
-                </p>
-              }
-              @if (rateWarning(); as warning) {
-                <p class="detail__warning" role="status">
-                  <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-                  <span>{{ warning }}</span>
-                </p>
-              }
-
-              <lpg-section-card heading="Price" [hasHeaderActions]="type.is_active">
-                @if (type.is_active) {
-                  <button
-                    headerActions
-                    pButton
-                    type="button"
-                    size="small"
-                    data-action="price"
-                    (click)="priceRequested.emit(type)"
-                  >
-                    <i class="pi pi-indian-rupee" aria-hidden="true"></i>
-                    <span>{{ priceRows().length > 0 ? 'Change price' : 'Set price' }}</span>
-                  </button>
-                }
-                @if (priceRows().length > 0) {
-                  <lpg-detail-list>
-                    @for (row of priceRows(); track row.id) {
-                      <lpg-detail-item [label]="row.label">
-                        {{ row.amount }}
-                        <span class="detail__since">since {{ row.since }}</span>
-                      </lpg-detail-item>
+              <div class="modal-actions">
+                <button pButton type="button" severity="secondary" (click)="editing.set(false)">
+                  Cancel
+                </button>
+                <button pButton type="submit" [disabled]="saving()">
+                  @if (saving()) {
+                    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                  }
+                  Save changes
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="detail-view">
+              <div class="detail-view__fields">
+                <div>
+                  <h2 class="detail__name">{{ type.name }}</h2>
+                  <div class="detail__tags">
+                    <p-tag
+                      [severity]="type.is_active ? 'success' : 'warn'"
+                      [value]="type.is_active ? 'Active' : 'Inactive'"
+                    />
+                    @if (!type.size_code) {
+                      <p-tag severity="warn" value="Not a standard size" />
                     }
-                  </lpg-detail-list>
-                } @else {
-                  <p class="detail__note">No price yet.</p>
+                  </div>
+                </div>
+
+                @if (usageError(); as error) {
+                  <div class="detail__note" role="alert">
+                    <span>Couldn't check where this type is used. {{ error }}</span>
+                    <button
+                      pButton
+                      type="button"
+                      size="small"
+                      severity="secondary"
+                      (click)="retry()"
+                    >
+                      Retry
+                    </button>
+                  </div>
                 }
-                @if (historyRows().length > 0) {
-                  <details class="detail__history">
-                    <summary>Other prices ({{ historyRows().length }})</summary>
+                @if (offListAdvice(); as advice) {
+                  <p class="detail__warning" role="status">
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                    <span>{{ advice }}</span>
+                  </p>
+                }
+                @if (rateWarning(); as warning) {
+                  <p class="detail__warning" role="status">
+                    <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                    <span>{{ warning }}</span>
+                  </p>
+                }
+
+                <lpg-section-card heading="Price" [hasHeaderActions]="type.is_active">
+                  @if (type.is_active) {
+                    <button
+                      headerActions
+                      pButton
+                      type="button"
+                      size="small"
+                      data-action="price"
+                      (click)="priceRequested.emit(type)"
+                    >
+                      <i class="pi pi-indian-rupee" aria-hidden="true"></i>
+                      <span>{{ priceRows().length > 0 ? 'Change price' : 'Set price' }}</span>
+                    </button>
+                  }
+                  @if (priceRows().length > 0) {
                     <lpg-detail-list>
-                      @for (row of historyRows(); track row.id) {
+                      @for (row of priceRows(); track row.id) {
                         <lpg-detail-item [label]="row.label">
                           {{ row.amount }}
-                          <span class="detail__since">from {{ row.since }}</span>
+                          <span class="detail__since">since {{ row.since }}</span>
                         </lpg-detail-item>
                       }
                     </lpg-detail-list>
-                  </details>
+                  } @else {
+                    <p class="detail__note">No price yet.</p>
+                  }
+                  @if (historyRows().length > 0) {
+                    <details class="detail__history">
+                      <summary>Other prices ({{ historyRows().length }})</summary>
+                      <lpg-detail-list>
+                        @for (row of historyRows(); track row.id) {
+                          <lpg-detail-item [label]="row.label">
+                            {{ row.amount }}
+                            <span class="detail__since">from {{ row.since }}</span>
+                          </lpg-detail-item>
+                        }
+                      </lpg-detail-list>
+                    </details>
+                  }
+                </lpg-section-card>
+
+                <lpg-section-card heading="Details">
+                  <lpg-detail-list>
+                    <lpg-detail-item label="Category">{{
+                      category(type.category)
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="Gas weight">{{
+                      weight(type.weight_kg)
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="HSN code">{{
+                      type.hsn_code ?? 'Not set'
+                    }}</lpg-detail-item>
+                    <lpg-detail-item label="GST rate">{{ gstRate(type) }}</lpg-detail-item>
+                  </lpg-detail-list>
+                </lpg-section-card>
+
+                @if (deleteBlockedReason(); as reason) {
+                  <p class="detail__note" id="cylinder-delete-reason">{{ reason }}</p>
                 }
-              </lpg-section-card>
+              </div>
 
-              <lpg-section-card heading="Details">
-                <lpg-detail-list>
-                  <lpg-detail-item label="Category">{{ category(type.category) }}</lpg-detail-item>
-                  <lpg-detail-item label="Gas weight">{{ weight(type.weight_kg) }}</lpg-detail-item>
-                  <lpg-detail-item label="HSN code">{{
-                    type.hsn_code ?? 'Not set'
-                  }}</lpg-detail-item>
-                  <lpg-detail-item label="GST rate">{{ gstRate(type) }}</lpg-detail-item>
-                </lpg-detail-list>
-              </lpg-section-card>
-
-              @if (deleteBlockedReason(); as reason) {
-                <p class="detail__note" id="cylinder-delete-reason">{{ reason }}</p>
-              }
+              <div class="modal-actions">
+                <button
+                  pButton
+                  type="button"
+                  severity="danger"
+                  [outlined]="true"
+                  data-action="delete"
+                  [disabled]="!canDelete()"
+                  [attr.aria-describedby]="deleteBlockedReason() ? 'cylinder-delete-reason' : null"
+                  (click)="confirmDelete(type)"
+                >
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                  <span>Delete</span>
+                </button>
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  data-action="toggle-active"
+                  (click)="activeToggled.emit(type)"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-ban]="type.is_active"
+                    [class.pi-check-circle]="!type.is_active"
+                    aria-hidden="true"
+                  ></i>
+                  <span>{{ type.is_active ? 'Deactivate' : 'Activate' }}</span>
+                </button>
+                <button
+                  pButton
+                  type="button"
+                  data-action="edit"
+                  [disabled]="!usage()"
+                  (click)="startEdit(type)"
+                >
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                  <span>Edit</span>
+                </button>
+              </div>
             </div>
-
-            <div class="modal-actions">
-              <button
-                pButton
-                type="button"
-                severity="danger"
-                [outlined]="true"
-                data-action="delete"
-                [disabled]="!canDelete()"
-                [attr.aria-describedby]="deleteBlockedReason() ? 'cylinder-delete-reason' : null"
-                (click)="confirmDelete(type)"
-              >
-                <i class="pi pi-trash" aria-hidden="true"></i>
-                <span>Delete</span>
-              </button>
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                data-action="toggle-active"
-                (click)="activeToggled.emit(type)"
-              >
-                <i
-                  class="pi"
-                  [class.pi-ban]="type.is_active"
-                  [class.pi-check-circle]="!type.is_active"
-                  aria-hidden="true"
-                ></i>
-                <span>{{ type.is_active ? 'Deactivate' : 'Activate' }}</span>
-              </button>
-              <button
-                pButton
-                type="button"
-                data-action="edit"
-                [disabled]="!usage()"
-                (click)="startEdit(type)"
-              >
-                <i class="pi pi-pencil" aria-hidden="true"></i>
-                <span>Edit</span>
-              </button>
-            </div>
-          </div>
+          }
         }
-      }
+      </ng-template>
     </p-drawer>
   `,
   styles: [

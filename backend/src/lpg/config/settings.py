@@ -339,6 +339,18 @@ class Settings(BaseSettings):
     # omc_scraper.py`'s module docstring for what was actually tried).
     omc_rate_provider: str = "none"
 
+    # -- Map search and road paths (feature 82, ADR-083) --------------------
+    # LocationIQ, free plan: 5,000 requests a day, 2 a second, shared with the
+    # driver and customer apps, which use the same key. Read from the
+    # environment only (`LPG_LOCATIONIQ_API_KEY`); never committed, never sent
+    # to a browser. Unset = place search answers "unavailable" and the admin
+    # types a route's start and end by hand.
+    locationiq_api_key: SecretStr | None = None
+    locationiq_base_url: str = "https://api.locationiq.com/v1"
+    locationiq_timeout_seconds: float = Field(default=4.0, gt=0)
+    #: The free plan lets answers be kept at most 48 hours; stay well inside.
+    place_search_cache_ttl_seconds: int = Field(default=24 * 3600, ge=0, le=48 * 3600)
+
     # -- Online payments (Razorpay, ADR-053) -------------------------------
     # `payments_provider` picks the adapter in `infrastructure/payments/
     # factory.py`. Credentials are unset by default: payment endpoints then

@@ -30,7 +30,7 @@ import {
   PreviewDialog,
   type PreviewData,
   type ChipSeverity,
-  bookingSourceLabel,
+  orderPreviewData,
   formatCurrencyInr,
   toSentenceCase,
   SectionCardComponent,
@@ -49,7 +49,6 @@ import {
   type CylinderTypeResponse,
   type InvoiceResponse,
   type OnlinePaymentResponse,
-  type OrderResponse,
   type StaffPaymentMethod,
   type UpiQrResponse,
 } from '@lpg/shared/data-access';
@@ -173,14 +172,10 @@ export class InvoiceDetailDrawer implements OnInit {
   // Customer/Order "quick view" — a lightweight read-only preview so
   // clicking a reference number from the invoice drawer doesn't navigate
   // away and lose the invoice context. Customer preview renders through the
-  // shared `PreviewDialog`; Order preview keeps its own dialog since it has
-  // a line item list that doesn't fit the shared component's field grid.
+  // shared `PreviewDialog`, and so does the order preview (`orderPreviewData`).
   protected readonly customerPreviewDialog =
     viewChild.required<PreviewDialog>('customerPreviewDialog');
-
-  protected readonly showOrderPreview = signal(false);
-  protected readonly orderPreview = signal<OrderResponse | null>(null);
-  protected readonly orderPreviewLoading = signal(false);
+  protected readonly orderPreviewDialog = viewChild.required<PreviewDialog>('orderPreviewDialog');
 
   private static readonly CUSTOMER_STATUS_SEVERITY: Record<string, ChipSeverity> = {
     onboarding: 'warn',
@@ -198,27 +193,9 @@ export class InvoiceDetailDrawer implements OnInit {
     expired: 'danger',
   };
 
-  private static readonly ORDER_STATUS_SEVERITY: Record<string, ChipSeverity> = {
-    draft: 'secondary',
-    booked: 'info',
-    confirmed: 'info',
-    assigned: 'warn',
-    ready_for_dispatch: 'warn',
-    out_for_delivery: 'warn',
-    delivered: 'success',
-    failed_delivery: 'danger',
-    cancelled: 'danger',
-    closed: 'success',
-  };
-
   protected readonly toSentenceCase = toSentenceCase;
-  protected readonly bookingSourceLabel = bookingSourceLabel;
   protected readonly invoiceStatusLabel = invoiceStatusLabel;
   protected readonly invoiceStatusSeverity = invoiceStatusSeverity;
-
-  protected orderStatusSeverity(status: string): ChipSeverity {
-    return InvoiceDetailDrawer.ORDER_STATUS_SEVERITY[status] ?? 'secondary';
-  }
 
   protected readonly paymentMethodLabel = (method: string): string =>
     this.paymentMethodOptions.find((o) => o.value === method)?.label ??
@@ -604,17 +581,18 @@ export class InvoiceDetailDrawer implements OnInit {
   }
 
   protected openOrderPreview(orderId: string): void {
-    this.showOrderPreview.set(true);
-    this.orderPreviewLoading.set(true);
-    this.orderPreview.set(null);
+    const dialog = this.orderPreviewDialog();
+    dialog.open();
     this.orderService.getOrder(orderId).subscribe({
-      next: (order) => {
-        this.orderPreview.set(order);
-        this.orderPreviewLoading.set(false);
-      },
+      next: (order) =>
+        dialog.showData(
+          orderPreviewData(
+            order,
+            (id) => this.cylinderTypeNameById().get(id) ?? 'Cylinder Type ' + id,
+          ),
+        ),
       error: () => {
-        this.orderPreviewLoading.set(false);
-        this.showOrderPreview.set(false);
+        dialog.close();
         this.messageService.add({
           severity: 'error',
           summary: 'Error',

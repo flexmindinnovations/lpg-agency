@@ -53,6 +53,7 @@ def test_the_catalog_is_consistent() -> None:
         ("/customers/onboarding-drafts", "customers"),
         ("/orders/123/dispatch", "orders"),
         ("/routes/1/weighment", "dispatch"),
+        ("/route-management/places", "route_management"),
         ("/drivers/me", "drivers"),
         ("/vehicles/1/details", "vehicles"),
         ("/vehicles/1/collections", "inventory"),
@@ -94,7 +95,7 @@ def test_always_on_paths_belong_to_no_module(path: str) -> None:
 
 
 def test_a_new_agency_gets_every_module_but_the_extras() -> None:
-    extras = {"ai_command_center", "scales", "cylinder_units"}
+    extras = {"ai_command_center", "scales", "cylinder_units", "route_management"}
     assert set(MODULES_ON_FOR_NEW_AGENCY) == MODULE_KEYS - extras
     # Everything a new agency starts with has what it needs switched on too.
     starting = set(MODULES_ON_FOR_NEW_AGENCY)
@@ -123,6 +124,7 @@ async def test_modules_are_reported_with_whether_a_new_agency_gets_them() -> Non
         "ai_command_center",
         "scales",
         "cylinder_units",
+        "route_management",
     }
 
 

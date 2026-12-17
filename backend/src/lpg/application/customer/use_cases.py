@@ -22,12 +22,32 @@ if TYPE_CHECKING:
 
     from lpg.application.accounting.ports import InvoiceRepository
     from lpg.application.common.ports import FileStorage, UnitOfWork
+    from lpg.application.customer.address_geocoding import AddressGeocoder
     from lpg.application.customer.ports import (
         ConsumerNumberSequence,
         CustomerRepository,
         DocumentOcrPort,
         OnboardingDraftRepository,
     )
+
+
+async def _pin_for(
+    geocoder: AddressGeocoder | None,
+    *,
+    line_1: str,
+    area: str | None,
+    city: str | None,
+    pincode: str | None,
+    latitude: float | None,
+    longitude: float | None,
+) -> tuple[float | None, float | None]:
+    """The map pin to save: the one given, else one looked up (best effort)."""
+    if latitude is not None and longitude is not None:
+        return latitude, longitude
+    if geocoder is None or not pincode or not line_1.strip():
+        return latitude, longitude
+    found = await geocoder.locate(line_1=line_1, area=area, city=city, pincode=pincode.strip())
+    return found if found is not None else (latitude, longitude)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,9 +79,15 @@ class RegisterCustomerCommand(Command):
 
 
 class RegisterCustomerUseCase:
-    def __init__(self, repository: CustomerRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: CustomerRepository,
+        unit_of_work: UnitOfWork,
+        geocoder: AddressGeocoder | None = None,
+    ) -> None:
         self._repository = repository
         self._unit_of_work = unit_of_work
+        self._geocoder = geocoder
 
     async def execute(self, command: RegisterCustomerCommand) -> Customer:
         # Check uniqueness of phone
@@ -101,6 +127,15 @@ class RegisterCustomerUseCase:
         )
 
         if command.line_1:
+            latitude, longitude = await _pin_for(
+                self._geocoder,
+                line_1=command.line_1,
+                area=command.area,
+                city=command.city,
+                pincode=command.pincode,
+                latitude=command.latitude,
+                longitude=command.longitude,
+            )
             customer.add_address(
                 line_1=command.line_1,
                 line_2=command.line_2,
@@ -111,8 +146,8 @@ class RegisterCustomerUseCase:
                 state=command.state,
                 pincode=command.pincode,
                 address_type=command.address_type or "delivery",
-                latitude=command.latitude,
-                longitude=command.longitude,
+                latitude=latitude,
+                longitude=longitude,
             )
 
         await self._repository.save(customer)
@@ -229,9 +264,15 @@ class AddCustomerAddressCommand(Command):
 
 
 class AddCustomerAddressUseCase:
-    def __init__(self, repository: CustomerRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: CustomerRepository,
+        unit_of_work: UnitOfWork,
+        geocoder: AddressGeocoder | None = None,
+    ) -> None:
         self._repository = repository
         self._unit_of_work = unit_of_work
+        self._geocoder = geocoder
 
     async def execute(self, command: AddCustomerAddressCommand) -> uuid.UUID:
         customer = await self._repository.get_by_id(command.customer_id)
@@ -239,6 +280,15 @@ class AddCustomerAddressUseCase:
             msg = f"No customer visible with id {command.customer_id}."
             raise NotFoundError(msg, customer_id=str(command.customer_id))
 
+        latitude, longitude = await _pin_for(
+            self._geocoder,
+            line_1=command.line_1,
+            area=command.area,
+            city=command.city,
+            pincode=command.pincode,
+            latitude=command.latitude,
+            longitude=command.longitude,
+        )
         addr_id = customer.add_address(
             line_1=command.line_1,
             line_2=command.line_2,
@@ -249,8 +299,8 @@ class AddCustomerAddressUseCase:
             state=command.state,
             pincode=command.pincode,
             address_type=command.address_type,
-            latitude=command.latitude,
-            longitude=command.longitude,
+            latitude=latitude,
+            longitude=longitude,
         )
 
         await self._repository.save(customer)
@@ -276,9 +326,15 @@ class UpdateCustomerAddressCommand(Command):
 
 
 class UpdateCustomerAddressUseCase:
-    def __init__(self, repository: CustomerRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: CustomerRepository,
+        unit_of_work: UnitOfWork,
+        geocoder: AddressGeocoder | None = None,
+    ) -> None:
         self._repository = repository
         self._unit_of_work = unit_of_work
+        self._geocoder = geocoder
 
     async def execute(self, command: UpdateCustomerAddressCommand) -> None:
         customer = await self._repository.get_by_id(command.customer_id)
@@ -286,6 +342,15 @@ class UpdateCustomerAddressUseCase:
             msg = f"No customer visible with id {command.customer_id}."
             raise NotFoundError(msg, customer_id=str(command.customer_id))
 
+        latitude, longitude = await _pin_for(
+            self._geocoder,
+            line_1=command.line_1,
+            area=command.area,
+            city=command.city,
+            pincode=command.pincode,
+            latitude=command.latitude,
+            longitude=command.longitude,
+        )
         customer.update_address(
             address_id=command.address_id,
             line_1=command.line_1,
@@ -297,8 +362,8 @@ class UpdateCustomerAddressUseCase:
             state=command.state,
             pincode=command.pincode,
             address_type=command.address_type,
-            latitude=command.latitude,
-            longitude=command.longitude,
+            latitude=latitude,
+            longitude=longitude,
         )
 
         await self._repository.save(customer)

@@ -1,0 +1,83 @@
+<div class="routes-container">
+  <div class="page-header">
+    <ng-template lpgHeaderTitlePortal>
+      <lpg-page-header
+        title="Routes"
+        subtitle="The roads you drive again and again, and the customers on each."
+      />
+    </ng-template>
+  </div>
+
+  @if (errorMessage(); as msg) {
+  <p-message severity="error">{{ msg }}</p-message>
+  }
+
+  <ng-template lpgPageActions>
+    <button *lpgHasPermission="'routes:manage'" pButton type="button" (click)="openEditor(null)">
+      <i class="pi pi-plus"></i>
+      <span>New master route</span>
+    </button>
+  </ng-template>
+
+  <div class="data-toolbar">
+    <div class="search-bar data-toolbar__filters">
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          id="master-route-search"
+          class="search-input"
+          pInputText
+          type="text"
+          aria-label="Search routes"
+          placeholder="Search by route or place..."
+          [value]="searchQuery()"
+          (input)="onSearch($event)"
+        />
+      </p-iconfield>
+      @if (!singleBranch()) {
+      <p-select
+        [filter]="true"
+        [resetFilterOnHide]="true"
+        [options]="branches()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All branches"
+        [showClear]="true"
+        ariaLabel="Filter by branch"
+        [ngModel]="branchFilter()"
+        (ngModelChange)="branchFilter.set($event)"
+      />
+      }
+    </div>
+  </div>
+
+  <section class="grid-section">
+    <lpg-data-grid
+      [rows]="rows()"
+      [columns]="columns"
+      [loading]="loading()"
+      ariaLabel="Master routes"
+    />
+  </section>
+  <p class="routes-hint">
+    Start a route in Dispatch each day to make that day's trip. Orders from the customers on a route
+    join that trip by themselves; any other order is added by hand.
+  </p>
+</div>
+
+<lpg-master-route-drawer
+  [(visible)]="showEditor"
+  [branches]="branches()"
+  [master]="editing()"
+  [defaultBranchId]="branchFilter()"
+  (saved)="onSaved($event)"
+/>
+<lpg-master-route-detail-drawer
+  [(visible)]="showDetail"
+  [masterRouteId]="detailId()"
+  [masterRouteName]="detailName()"
+  (notFound)="load()"
+  (editRequested)="editFromDetail($event)"
+  (activeChangeRequested)="setActive($event.id, $event.isActive)"
+  (membersChanged)="load()"
+/>

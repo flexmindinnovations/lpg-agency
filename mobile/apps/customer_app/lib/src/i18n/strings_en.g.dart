@@ -83,6 +83,7 @@ class CustomerStrings$orders$en {
 
 	// Translations
 	late final CustomerStrings$orders$search$en search = CustomerStrings$orders$search$en.internal(_root);
+	late final CustomerStrings$orders$tracking$en tracking = CustomerStrings$orders$tracking$en.internal(_root);
 }
 
 // Path: invoice
@@ -202,6 +203,18 @@ class CustomerStrings$orders$search$en {
 	String get noMatch => 'No orders match your search.';
 }
 
+// Path: orders.tracking
+class CustomerStrings$orders$tracking$en {
+	CustomerStrings$orders$tracking$en.internal(this._root);
+
+	final CustomerStrings _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'On route {number: String}'
+	String onRoute({required String number}) => 'On route ${number}';
+}
+
 /// The flat map containing all translations for locale <en>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -219,6 +232,7 @@ extension on CustomerStrings {
 			'orders.search.hint' => 'Search by order number, status or date',
 			'orders.search.clear' => 'Clear search',
 			'orders.search.noMatch' => 'No orders match your search.',
+			'orders.tracking.onRoute' => ({required String number}) => 'On route ${number}',
 			'invoice.title' => 'INVOICE',
 			'invoice.billedTo' => 'Billed to',
 			'invoice.order' => 'Order',

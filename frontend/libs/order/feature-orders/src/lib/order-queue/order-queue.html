@@ -110,184 +110,6 @@
         </p>
       </div>
     </ng-template>
-
-    <form
-      [formGroup]="createForm"
-      (ngSubmit)="onSubmitCreate()"
-      (keydown.control.enter)="onSubmitCreate()"
-      (keydown.meta.enter)="onSubmitCreate()"
-      class="dialog-form"
-    >
-      <div class="dialog-form__fields">
-        <lpg-form-field
-          label="Customer"
-          for="create_customer"
-          [control]="createForm.controls.customer"
-          [messages]="fieldMessages.customer"
-        >
-          <lpg-search-select
-            inputId="create_customer"
-            formControlName="customer"
-            [search]="searchCustomers"
-            [itemLabel]="customerName"
-            [itemDetail]="customerFacts"
-            placeholder="Select a customer"
-            searchHint="Name, phone or consumer no."
-            noMatchMessage="No customers match"
-          />
-        </lpg-form-field>
-
-        @if (selectedCustomer(); as customer) {
-        <lpg-form-field
-          label="Delivery address"
-          for="create_address"
-          [control]="createForm.controls.address_id"
-          [messages]="fieldMessages.address_id"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="create_address"
-            formControlName="address_id"
-            [options]="customer.addresses"
-            [optionLabel]="'line_1'"
-            optionValue="id"
-            placeholder="Select an address"
-            (onChange)="onAddressChange($event.value)"
-            [fluid]="true"
-          >
-            <ng-template #selectedItem let-address>{{ addressLabel(address) }}</ng-template>
-            <ng-template #item let-address>{{ addressLabel(address) }}</ng-template>
-          </p-select>
-        </lpg-form-field>
-
-        <lpg-form-field
-          label="Booked via"
-          for="create_booking_source"
-          [optional]="true"
-          hint="Recorded automatically as Dashboard. Change it only for an order the customer placed by phone, in person or on WhatsApp."
-          [control]="createForm.controls.booking_source"
-        >
-          <p-select
-            [filter]="true"
-            [resetFilterOnHide]="true"
-            inputId="create_booking_source"
-            formControlName="booking_source"
-            [options]="bookingSourceOptions"
-            optionLabel="label"
-            optionValue="value"
-            [fluid]="true"
-          ></p-select>
-        </lpg-form-field>
-
-        <lpg-form-field
-          label="Requested delivery date"
-          for="create_requested_date"
-          [control]="createForm.controls.requested_date"
-          [messages]="fieldMessages.requested_date"
-        >
-          <p-datepicker
-            inputId="create_requested_date"
-            formControlName="requested_date"
-            [showIcon]="true"
-            iconDisplay="input"
-            [dateFormat]="dateInputFormat"
-            [placeholder]="dateInputPlaceholder"
-            [minDate]="today"
-            appendTo="body"
-            [fluid]="true"
-          ></p-datepicker>
-        </lpg-form-field>
-
-        <div class="lines-header">
-          <label id="create_lines_label">Cylinders</label>
-          <button
-            pButton
-            type="button"
-            text
-            size="small"
-            severity="secondary"
-            [disabled]="cylinderTypes().length === 0"
-            (click)="addLine()"
-          >
-            <i class="pi pi-plus"></i>
-            <span>Add another cylinder</span>
-          </button>
-        </div>
-        @if (!cylinderTypesLoading() && cylinderTypes().length === 0) {
-        <p-message severity="warn" variant="simple" size="small">
-          @if (unorderableTypes(); as missing) { @if (missing.length > 0) {
-          <span>No cylinder can be booked for this customer right now:</span>
-          <ul class="unorderable">
-            @for (type of missing; track type.cylinder_type_id) {
-            <li><strong>{{ type.name }}</strong>: {{ type.reasons.join('. ') }}</li>
-            }
-          </ul>
-          } @else {
-          <span
-            >There is no active cylinder type. Add or activate one under Cylinders & Prices.</span
-          >
-          } } @else {
-          <span>
-            No cylinder can be booked for this customer right now. A cylinder shows here only when
-            it is active, has a price for this customer's type at their branch, and has filled
-            stock.
-          </span>
-          }
-        </p-message>
-        } @else if (unorderableTypes()?.length) {
-        <div class="unorderable-note">
-          <span>Not available for this customer:</span>
-          <ul class="unorderable">
-            @for (type of unorderableTypes(); track type.cylinder_type_id) {
-            <li><strong>{{ type.name }}</strong>: {{ type.reasons.join('. ') }}</li>
-            }
-          </ul>
-        </div>
-        }
-        <div class="lines" formArrayName="lines" aria-labelledby="create_lines_label">
-          @for (line of lines.controls; track $index) {
-          <div [formGroupName]="$index" class="line-row">
-            <p-select
-              [filter]="true"
-              [resetFilterOnHide]="true"
-              formControlName="cylinder_type_id"
-              [options]="cylinderTypeOptions()"
-              optionLabel="label"
-              optionValue="value"
-              [loading]="cylinderTypesLoading()"
-              placeholder="Cylinder type"
-              ariaLabel="Cylinder type"
-              class="line-row__type"
-              [fluid]="true"
-            ></p-select>
-            <p-inputnumber
-              formControlName="quantity"
-              [min]="1"
-              [max]="availableFor(line.controls.cylinder_type_id.value) ?? undefined"
-              ariaLabel="Quantity"
-              class="line-row__qty"
-              [fluid]="true"
-            />
-            <button
-              pButton
-              type="button"
-              text
-              severity="danger"
-              iconOnly
-              aria-label="Remove line"
-              [disabled]="lines.length <= 1"
-              (click)="removeLine($index)"
-            >
-              <i class="pi pi-trash"></i>
-            </button>
-          </div>
-          }
-        </div>
-        }
-      </div>
-    </form>
-
     <ng-template #footer>
       <div class="modal-actions">
         <button pButton type="button" severity="secondary" text (click)="closeCreateDrawer()">
@@ -302,6 +124,184 @@
           @if (loading()) {<i class="pi pi-spin pi-spinner"></i> }Book
         </button>
       </div>
+    </ng-template>
+    <ng-template #content>
+      <form
+        [formGroup]="createForm"
+        (ngSubmit)="onSubmitCreate()"
+        (keydown.control.enter)="onSubmitCreate()"
+        (keydown.meta.enter)="onSubmitCreate()"
+        class="dialog-form"
+      >
+        <div class="dialog-form__fields">
+          <lpg-form-field
+            label="Customer"
+            for="create_customer"
+            [control]="createForm.controls.customer"
+            [messages]="fieldMessages.customer"
+          >
+            <lpg-search-select
+              inputId="create_customer"
+              formControlName="customer"
+              [search]="searchCustomers"
+              [itemLabel]="customerName"
+              [itemDetail]="customerFacts"
+              placeholder="Select a customer"
+              searchHint="Name, phone or consumer no."
+              noMatchMessage="No customers match"
+            />
+          </lpg-form-field>
+
+          @if (selectedCustomer(); as customer) {
+          <lpg-form-field
+            label="Delivery address"
+            for="create_address"
+            [control]="createForm.controls.address_id"
+            [messages]="fieldMessages.address_id"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="create_address"
+              formControlName="address_id"
+              [options]="customer.addresses"
+              [optionLabel]="'line_1'"
+              optionValue="id"
+              placeholder="Select an address"
+              (onChange)="onAddressChange($event.value)"
+              [fluid]="true"
+            >
+              <ng-template #selectedItem let-address>{{ addressLabel(address) }}</ng-template>
+              <ng-template #item let-address>{{ addressLabel(address) }}</ng-template>
+            </p-select>
+          </lpg-form-field>
+
+          <lpg-form-field
+            label="Booked via"
+            for="create_booking_source"
+            [optional]="true"
+            hint="Recorded automatically as Dashboard. Change it only for an order the customer placed by phone, in person or on WhatsApp."
+            [control]="createForm.controls.booking_source"
+          >
+            <p-select
+              [filter]="true"
+              [resetFilterOnHide]="true"
+              inputId="create_booking_source"
+              formControlName="booking_source"
+              [options]="bookingSourceOptions"
+              optionLabel="label"
+              optionValue="value"
+              [fluid]="true"
+            ></p-select>
+          </lpg-form-field>
+
+          <lpg-form-field
+            label="Requested delivery date"
+            for="create_requested_date"
+            [control]="createForm.controls.requested_date"
+            [messages]="fieldMessages.requested_date"
+          >
+            <p-datepicker
+              inputId="create_requested_date"
+              formControlName="requested_date"
+              [showIcon]="true"
+              iconDisplay="input"
+              [dateFormat]="dateInputFormat"
+              [placeholder]="dateInputPlaceholder"
+              [minDate]="today"
+              appendTo="body"
+              [fluid]="true"
+            ></p-datepicker>
+          </lpg-form-field>
+
+          <div class="lines-header">
+            <label id="create_lines_label">Cylinders</label>
+            <button
+              pButton
+              type="button"
+              text
+              size="small"
+              severity="secondary"
+              [disabled]="cylinderTypes().length === 0"
+              (click)="addLine()"
+            >
+              <i class="pi pi-plus"></i>
+              <span>Add another cylinder</span>
+            </button>
+          </div>
+          @if (!cylinderTypesLoading() && cylinderTypes().length === 0) {
+          <p-message severity="warn" variant="simple" size="small">
+            @if (unorderableTypes(); as missing) { @if (missing.length > 0) {
+            <span>No cylinder can be booked for this customer right now:</span>
+            <ul class="unorderable">
+              @for (type of missing; track type.cylinder_type_id) {
+              <li><strong>{{ type.name }}</strong>: {{ type.reasons.join('. ') }}</li>
+              }
+            </ul>
+            } @else {
+            <span
+              >There is no active cylinder type. Add or activate one under Cylinders & Prices.</span
+            >
+            } } @else {
+            <span>
+              No cylinder can be booked for this customer right now. A cylinder shows here only when
+              it is active, has a price for this customer's type at their branch, and has filled
+              stock.
+            </span>
+            }
+          </p-message>
+          } @else if (unorderableTypes()?.length) {
+          <div class="unorderable-note">
+            <span>Not available for this customer:</span>
+            <ul class="unorderable">
+              @for (type of unorderableTypes(); track type.cylinder_type_id) {
+              <li><strong>{{ type.name }}</strong>: {{ type.reasons.join('. ') }}</li>
+              }
+            </ul>
+          </div>
+          }
+          <div class="lines" formArrayName="lines" aria-labelledby="create_lines_label">
+            @for (line of lines.controls; track $index) {
+            <div [formGroupName]="$index" class="line-row">
+              <p-select
+                [filter]="true"
+                [resetFilterOnHide]="true"
+                formControlName="cylinder_type_id"
+                [options]="cylinderTypeOptions()"
+                optionLabel="label"
+                optionValue="value"
+                [loading]="cylinderTypesLoading()"
+                placeholder="Cylinder type"
+                ariaLabel="Cylinder type"
+                class="line-row__type"
+                [fluid]="true"
+              ></p-select>
+              <p-inputnumber
+                formControlName="quantity"
+                [min]="1"
+                [max]="availableFor(line.controls.cylinder_type_id.value) ?? undefined"
+                ariaLabel="Quantity"
+                class="line-row__qty"
+                [fluid]="true"
+              />
+              <button
+                pButton
+                type="button"
+                text
+                severity="danger"
+                iconOnly
+                aria-label="Remove line"
+                [disabled]="lines.length <= 1"
+                (click)="removeLine($index)"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </form>
     </ng-template>
   </p-drawer>
 </div>
