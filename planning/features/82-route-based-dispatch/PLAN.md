@@ -154,6 +154,9 @@ the new module keep today's flow unchanged.
 - DO-23 (one open trip per crew) becomes one open trip per crew per shift, to
   match D-22 (several shifts a day). The owner has asked to leave this until
   phase 2 starts; phase 1 does not touch it.
+  **Update 2026-12-17 (owner):** DO-23 is now one open trip per crew **per day**,
+  so trips can be saved ahead (ADR-084 amendment). The per-shift version stays
+  in phase 2.
 
 ### Interruptions: accident, illness, breakdown, puncture (phase 2)
 

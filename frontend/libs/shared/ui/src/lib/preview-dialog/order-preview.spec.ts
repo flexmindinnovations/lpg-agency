@@ -32,6 +32,28 @@ describe('orderPreviewData', () => {
     expect(data.tags).toEqual([{ label: 'Out for delivery', severity: 'warn' }]);
   });
 
+  it('says who the order is for, first, and leaves it out when the customer is not known', () => {
+    const customer = {
+      full_name: 'Suresh Babu',
+      phone_number: '9876543210',
+      consumer_number: '123',
+    };
+
+    const known = orderPreviewData(order({ customer }), name).fields;
+    expect(known.slice(0, 3)).toEqual([
+      { label: 'Customer', value: 'Suresh Babu' },
+      { label: 'Phone', value: '9876543210' },
+      { label: 'Consumer No', value: '123' },
+    ]);
+
+    const noNumber = orderPreviewData(
+      order({ customer: { ...customer, consumer_number: null } }),
+      name,
+    );
+    expect(noNumber.fields.map((f) => f.label)).not.toContain('Consumer No');
+    expect(orderPreviewData(order(), name).fields.map((f) => f.label)).not.toContain('Customer');
+  });
+
   it('falls back to the id when the order has no number', () => {
     expect(orderPreviewData(order({ order_number: null }), name).title).toBe('o1');
   });

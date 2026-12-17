@@ -8,6 +8,7 @@ import {
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -40,25 +41,13 @@ import {
   type PlaceChoice,
   type TypedPlace,
 } from '../place-search';
-
-/** A driver or van the office can pick; `disabled` when already on a trip. */
-export interface CrewOption {
-  readonly id: string;
-  readonly label: string;
-  readonly disabled: boolean;
-}
+import { dateOnly, dayCrew, markBusy, type CrewOption } from '../day-crew';
 
 /** India time, where every agency's day starts and ends. */
 const INDIA_OFFSET = '+05:30';
 const DEFAULT_CORRIDOR_KM = 3;
 const MAX_CORRIDOR_KM = 25;
 const PINCODE = /^[1-9][0-9]{5}$/;
-
-function dateOnly(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
 
 /** The pincodes in what staff typed: six digits each, split on commas or spaces. */
 export function parsePincodes(text: string): { valid: string[]; invalid: string[] } {
@@ -126,6 +115,14 @@ export class NewRouteDrawer {
   protected readonly day = signal<Date>(new Date());
   protected readonly driverId = signal<string | null>(null);
   protected readonly vehicleId = signal<string | null>(null);
+  /** Who has an open trip on the chosen day; a saved trip for another day does not block a crew. */
+  private readonly crew = dayCrew(this.visible, this.day);
+  protected readonly driverChoices = computed(() =>
+    markBusy(this.drivers(), this.crew.busy().drivers),
+  );
+  protected readonly vehicleChoices = computed(() =>
+    markBusy(this.vehicles(), this.crew.busy().vehicles),
+  );
   protected readonly start = signal<PlaceChoice | null>(null);
   protected readonly end = signal<PlaceChoice | null>(null);
   protected readonly corridorKm = signal<number>(DEFAULT_CORRIDOR_KM);
@@ -177,6 +174,16 @@ export class NewRouteDrawer {
     effect(() => {
       if (!this.visible()) return;
       this.reset();
+    });
+    // A driver or van picked earlier may be busy on the day just chosen.
+    effect(() => {
+      const busy = this.crew.busy();
+      untracked(() => {
+        const driver = this.driverId();
+        if (driver !== null && busy.drivers.has(driver)) this.driverId.set(null);
+        const vehicle = this.vehicleId();
+        if (vehicle !== null && busy.vehicles.has(vehicle)) this.vehicleId.set(null);
+      });
     });
   }
 

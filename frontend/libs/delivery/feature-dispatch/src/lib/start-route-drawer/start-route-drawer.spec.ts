@@ -71,13 +71,17 @@ interface Form {
   extraOrders: () => { number: string }[];
   addExtra: (orderId: string | null) => void;
   removeExtra: (orderId: string) => void;
-  isCollapsed: (addressId: string) => boolean;
-  toggle: (addressId: string) => void;
+  routeOrderRows: () => { id: string; number: string; customer: string }[];
+  routeOrderColumns: { field: string; onLinkClick?: (row: { id: string }) => void }[];
+  extraOrderColumns: { field: string; cellRendererParams?: Record<string, unknown> }[];
   members: () => unknown[] | null;
   customersWithOrders: () => { customer: string; orders: { number: string }[] }[];
   orderCount: () => number;
   visible: () => boolean;
-  save: () => void;
+  save: (addAnother?: boolean) => void;
+  driverChoices: () => { id: string; label: string; disabled: boolean }[];
+  vehicleChoices: () => { id: string; label: string; disabled: boolean }[];
+  savedNote: () => string | null;
 }
 
 describe('StartRouteDrawer', () => {
@@ -153,42 +157,29 @@ describe('StartRouteDrawer', () => {
       expect(form.customersWithOrders().map((row) => row.customer)).toEqual(['Rao Stores']);
     });
 
-    it('folds a customer away and opens it again', () => {
-      const { form } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
-      expect(form.isCollapsed('a1')).toBe(false);
+    it('has one table row for each order, with the customer beside it', () => {
+      const { form } = openWithOrders([
+        waiting('1', 'a1', '2026-12-16'),
+        waiting('2', 'a1', '2026-12-16'),
+        waiting('3', 'a2', '2026-12-16'),
+      ]);
 
-      form.toggle('a1');
-      expect(form.isCollapsed('a1')).toBe(true);
-      expect(form.isCollapsed('a2')).toBe(false);
-
-      form.toggle('a1');
-      expect(form.isCollapsed('a1')).toBe(false);
+      expect(form.routeOrderRows().map((row) => [row.number, row.customer])).toEqual([
+        ['ORD-1', 'SS Gas Agency'],
+        ['ORD-2', 'SS Gas Agency'],
+        ['ORD-3', 'Rao Stores'],
+      ]);
     });
 
-    it('shows each order number as a button that asks the page to open that order', () => {
-      const { fixture } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
+    it('makes the order number a link that asks the page to open that order', () => {
+      const { fixture, form } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
       const opened = jest.fn();
       fixture.componentInstance.orderOpened.subscribe(opened);
 
-      const button = fixture.nativeElement.ownerDocument.body.querySelector(
-        '.start-orders__order',
-      ) as HTMLButtonElement;
-      button.click();
+      const link = form.routeOrderColumns.find((column) => column.field === 'number');
+      link?.onLinkClick?.({ id: '1' });
 
-      expect(button.textContent?.trim()).toBe('ORD-1');
       expect(opened).toHaveBeenCalledWith('1');
-    });
-
-    it('hides the orders of a folded customer and says so to a screen reader', () => {
-      const { fixture, form } = openWithOrders([waiting('1', 'a1', '2026-12-16')]);
-      form.toggle('a1');
-      fixture.detectChanges();
-      const body = fixture.nativeElement.ownerDocument.body as HTMLElement;
-
-      expect(body.querySelector('.start-orders__order')).toBeNull();
-      expect(body.querySelector('.start-orders__toggle')?.getAttribute('aria-expanded')).toBe(
-        'false',
-      );
     });
 
     it('says when nobody has an order yet', () => {
@@ -235,11 +226,24 @@ describe('StartRouteDrawer', () => {
       expect(form.extraChoices().map((choice) => choice.id)).toEqual(['4', '5']);
     });
 
+    it('lets an added order be removed from its row', () => {
+      const { form } = openWithExtras();
+      form.addExtra('4');
+      const column = form.extraOrderColumns.find((c) => c.field === 'actions');
+      const [remove] = column?.cellRendererParams?.['actions'] as {
+        onAction: (row: { id: string }) => void;
+      }[];
+
+      remove.onAction({ id: '4' });
+
+      expect(form.extraOrders()).toEqual([]);
+    });
+
     it('puts the added orders on the trip right after starting it', () => {
       const { fixture, form, http } = openWithExtras();
       const started = jest.fn();
       const missed = jest.fn();
-      fixture.componentInstance.started.subscribe(started);
+      fixture.componentInstance.saved.subscribe(started);
       fixture.componentInstance.extraOrdersMissed.subscribe(missed);
       form.driverId.set('d1');
       form.vehicleId.set('v1');
@@ -265,7 +269,7 @@ describe('StartRouteDrawer', () => {
       const { fixture, form, http } = openWithExtras();
       const started = jest.fn();
       const missed = jest.fn();
-      fixture.componentInstance.started.subscribe(started);
+      fixture.componentInstance.saved.subscribe(started);
       fixture.componentInstance.extraOrdersMissed.subscribe(missed);
       form.driverId.set('d1');
       form.vehicleId.set('v1');
@@ -290,7 +294,7 @@ describe('StartRouteDrawer', () => {
     it('starts with no orders added when none were picked', () => {
       const { fixture, form, http } = openWithExtras();
       const started = jest.fn();
-      fixture.componentInstance.started.subscribe(started);
+      fixture.componentInstance.saved.subscribe(started);
       form.driverId.set('d1');
       form.vehicleId.set('v1');
 
@@ -299,6 +303,122 @@ describe('StartRouteDrawer', () => {
 
       http.expectNone(ASSIGN);
       expect(started).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('who is busy on the chosen day', () => {
+    const ROUTES = 'http://test/api/v1/routes';
+
+    function trip(id: string, driverId: string, vehicleId: string, status: string) {
+      return { id, driver_id: driverId, vehicle_id: vehicleId, status };
+    }
+
+    function openOnTheDay() {
+      const opened = open([master()]);
+      opened.fixture.detectChanges(); // the day the test set is now the one asked about
+      return opened;
+    }
+
+    it('asks for the trips of the chosen day only', () => {
+      const { http } = openOnTheDay();
+
+      const asked = http.match((r) => r.url === ROUTES).map((r) => r.request.params);
+      const last = asked[asked.length - 1];
+      expect(last?.get('date_from')).toBe('2026-12-16');
+      expect(last?.get('date_to')).toBe('2026-12-16');
+    });
+
+    it('greys out a driver and a van that have an open trip that day', () => {
+      const { fixture, form, http } = openOnTheDay();
+
+      http
+        .match((r) => r.url === ROUTES)
+        .forEach((r) =>
+          r.flush({
+            items: [trip('t1', 'd1', 'v1', 'planned')],
+            total: 1,
+            page: 1,
+            page_size: 100,
+          }),
+        );
+      fixture.detectChanges();
+
+      expect(form.driverChoices().map((d) => [d.id, d.disabled])).toEqual([
+        ['d1', true],
+        ['d2', false],
+      ]);
+      expect(form.driverChoices()[0]?.label).toBe('Ravi (on a trip that day)');
+      expect(form.vehicleChoices().map((v) => v.disabled)).toEqual([true]);
+    });
+
+    it('leaves a crew free whose trip is finished or cancelled', () => {
+      const { fixture, form, http } = openOnTheDay();
+
+      http
+        .match((r) => r.url === ROUTES)
+        .forEach((r) =>
+          r.flush({
+            items: [trip('t1', 'd1', 'v1', 'cancelled'), trip('t2', 'd2', 'v1', 'reconciled')],
+            total: 2,
+            page: 1,
+            page_size: 100,
+          }),
+        );
+      fixture.detectChanges();
+
+      expect(form.driverChoices().every((d) => !d.disabled)).toBe(true);
+    });
+
+    it('lets go of a driver picked earlier who is busy on the day just chosen', () => {
+      const { fixture, form, http } = openOnTheDay();
+      form.driverId.set('d1');
+
+      http
+        .match((r) => r.url === ROUTES)
+        .forEach((r) =>
+          r.flush({ items: [trip('t1', 'd1', 'v9', 'loaded')], total: 1, page: 1, page_size: 100 }),
+        );
+      fixture.detectChanges();
+
+      expect(form.driverId()).toBeNull();
+    });
+  });
+
+  describe('saving a trip', () => {
+    function readyToSave() {
+      const opened = open([master()]);
+      opened.form.driverId.set('d1');
+      opened.form.vehicleId.set('v1');
+      return opened;
+    }
+
+    it('closes the drawer and says the trip is saved', () => {
+      const { fixture, form, http } = readyToSave();
+      const saved = jest.fn();
+      fixture.componentInstance.saved.subscribe(saved);
+
+      form.save();
+      http.expectOne(`${API}/m1/start`).flush({ id: 'r1', plan: { number: 'R-7' } });
+
+      expect(saved).toHaveBeenCalledTimes(1);
+      expect(form.visible()).toBe(false);
+    });
+
+    it('stays open for the next trip with the driver and van cleared', () => {
+      const { fixture, form, http } = readyToSave();
+      const saved = jest.fn();
+      fixture.componentInstance.saved.subscribe(saved);
+
+      form.save(true);
+      http.expectOne(`${API}/m1/start`).flush({ id: 'r1', plan: { number: 'R-7' } });
+
+      expect(saved).toHaveBeenCalledTimes(1);
+      expect(form.visible()).toBe(true);
+      expect(form.driverId()).toBeNull();
+      expect(form.vehicleId()).toBeNull();
+      expect(form.masterId()).toBe('m1');
+      expect(form.savedNote()).toContain('Route R-7 is saved');
+      expect(form.canSave()).toBe(false);
     });
   });
 

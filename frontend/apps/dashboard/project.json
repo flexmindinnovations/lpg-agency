@@ -68,6 +68,10 @@
         "development": {
           "buildTarget": "dashboard:build:development",
           "proxyConfig": "apps/dashboard/proxy.conf.json"
+        },
+        "local": {
+          "buildTarget": "dashboard:build:development",
+          "proxyConfig": "apps/dashboard/proxy.local.conf.json"
         }
       },
       "dependsOn": ["ensure-prime-license"]

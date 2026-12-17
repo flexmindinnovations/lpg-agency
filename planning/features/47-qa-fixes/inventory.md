@@ -90,6 +90,7 @@ Branch `qa-fix/inventory`. Paths below are relative to the repo root.
 - **Verified by:** unit tests for the register walk-back and for return-to-OMC, plus integration tests.
 
 ### DO-23: one open trip per driver and van
+- **Amended 2026-12-17 (ADR-084):** one open trip per driver and van **per day**. A saved trip for another day does not block the crew; starting a trip (load and dispatch) needs the crew to be off any other started trip.
 - **Change:**
   - Planning a route, or assigning an order that creates one, refuses a driver or van that already has a planned, loaded or in-progress trip.
   - Errors: 409 `DRIVER_ALREADY_ON_TRIP` / `VEHICLE_ALREADY_ON_TRIP`.

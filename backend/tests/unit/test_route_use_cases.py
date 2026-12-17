@@ -10,7 +10,7 @@ repository's `save()` was called and `commit()` was never called.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
@@ -38,6 +38,7 @@ from lpg.application.delivery.use_cases import (
     PlanRouteUseCase,
     UpdateRouteStatusCommand,
     UpdateRouteStatusUseCase,
+    ensure_crew_is_not_on_the_road,
 )
 from lpg.application.inventory.ports import ReconciliationRecordEntry
 from lpg.domain.common.base import InvariantViolation
@@ -140,6 +141,7 @@ def mock_route_repo() -> MagicMock:
     repo.lock_crew = AsyncMock()
     repo.get_active_route_for_driver = AsyncMock(return_value=None)
     repo.get_active_route_for_vehicle = AsyncMock(return_value=None)
+    repo.find_open_route = AsyncMock(return_value=None)
     repo.get_stop_owner = AsyncMock(return_value=None)
     return repo
 
@@ -255,7 +257,7 @@ class TestPlanRouteUseCase:
             vehicle_id=uuid.uuid4(),
             status="in_progress",
         )
-        mock_route_repo.get_active_route_for_driver.return_value = open_trip
+        mock_route_repo.find_open_route.return_value = open_trip
 
         with pytest.raises(DriverAlreadyOnTripError):
             await PlanRouteUseCase(mock_route_repo, mock_uow).execute(
@@ -274,14 +276,17 @@ class TestPlanRouteUseCase:
         self, mock_route_repo: MagicMock, mock_uow: MagicMock
     ) -> None:
         vehicle_id = uuid.uuid4()
-        mock_route_repo.get_active_route_for_vehicle.return_value = Route(
-            route_id=uuid.uuid4(),
-            tenant_id=uuid.uuid4(),
-            branch_id=uuid.uuid4(),
-            driver_id=uuid.uuid4(),
-            vehicle_id=vehicle_id,
-            status="loaded",
-        )
+        mock_route_repo.find_open_route.side_effect = [
+            None,
+            Route(
+                route_id=uuid.uuid4(),
+                tenant_id=uuid.uuid4(),
+                branch_id=uuid.uuid4(),
+                driver_id=uuid.uuid4(),
+                vehicle_id=vehicle_id,
+                status="loaded",
+            ),
+        ]
 
         with pytest.raises(VehicleAlreadyOnTripError):
             await PlanRouteUseCase(mock_route_repo, mock_uow).execute(
@@ -293,6 +298,94 @@ class TestPlanRouteUseCase:
                 )
             )
         mock_route_repo.save.assert_not_called()
+
+    async def test_the_crew_is_checked_for_the_day_of_the_trip(
+        self, mock_route_repo: MagicMock, mock_uow: MagicMock
+    ) -> None:
+        # Trips can be saved for several days ahead with the same crew: only
+        # an open trip on the SAME day blocks a new one.
+        driver_id, vehicle_id = uuid.uuid4(), uuid.uuid4()
+        day = datetime(2026, 12, 18, tzinfo=UTC)
+
+        await PlanRouteUseCase(mock_route_repo, mock_uow).execute(
+            PlanRouteCommand(
+                tenant_id=uuid.uuid4(),
+                branch_id=uuid.uuid4(),
+                driver_id=driver_id,
+                vehicle_id=vehicle_id,
+                route_date=day,
+            )
+        )
+
+        mock_route_repo.find_open_route.assert_any_await(
+            driver_id=driver_id, route_date=date(2026, 12, 18)
+        )
+        mock_route_repo.find_open_route.assert_any_await(
+            vehicle_id=vehicle_id, route_date=date(2026, 12, 18)
+        )
+
+    async def test_the_day_is_the_india_day_of_the_trip(
+        self, mock_route_repo: MagicMock, mock_uow: MagicMock
+    ) -> None:
+        # A trip for 17 December starts at India midnight, 18:30 UTC on the 16th.
+        driver_id = uuid.uuid4()
+
+        await PlanRouteUseCase(mock_route_repo, mock_uow).execute(
+            PlanRouteCommand(
+                tenant_id=uuid.uuid4(),
+                branch_id=uuid.uuid4(),
+                driver_id=driver_id,
+                vehicle_id=uuid.uuid4(),
+                route_date=datetime(2026, 12, 16, 18, 30, tzinfo=UTC),
+            )
+        )
+
+        mock_route_repo.find_open_route.assert_any_await(
+            driver_id=driver_id, route_date=date(2026, 12, 17)
+        )
+
+    async def test_a_trip_cannot_start_while_its_driver_is_out_on_another(
+        self, mock_route_repo: MagicMock
+    ) -> None:
+        route = Route(
+            route_id=uuid.uuid4(),
+            tenant_id=uuid.uuid4(),
+            branch_id=uuid.uuid4(),
+            driver_id=uuid.uuid4(),
+            vehicle_id=uuid.uuid4(),
+            status="planned",
+        )
+        mock_route_repo.find_open_route.side_effect = [
+            Route(
+                route_id=uuid.uuid4(),
+                tenant_id=route.tenant_id,
+                branch_id=route.branch_id,
+                driver_id=route.driver_id,
+                vehicle_id=uuid.uuid4(),
+                status="in_progress",
+            ),
+        ]
+
+        with pytest.raises(DriverAlreadyOnTripError):
+            await ensure_crew_is_not_on_the_road(mock_route_repo, route)
+
+        mock_route_repo.find_open_route.assert_awaited_once_with(
+            driver_id=route.driver_id, started_only=True, excluding=route.id
+        )
+
+    async def test_a_trip_can_start_when_its_crew_has_only_saved_trips(
+        self, mock_route_repo: MagicMock
+    ) -> None:
+        route = Route(
+            route_id=uuid.uuid4(),
+            tenant_id=uuid.uuid4(),
+            branch_id=uuid.uuid4(),
+            driver_id=uuid.uuid4(),
+            vehicle_id=uuid.uuid4(),
+            status="planned",
+        )
+
+        await ensure_crew_is_not_on_the_road(mock_route_repo, route)  # no error
 
 
 # ==========================================================================

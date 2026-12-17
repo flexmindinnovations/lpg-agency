@@ -12,9 +12,11 @@ All commands follow the pattern established in Phase 8 (customer use cases):
 
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass
-from datetime import date  # noqa: TC003
+from datetime import date
 from typing import TYPE_CHECKING
+from zoneinfo import ZoneInfo
 
 from lpg.application.common.cqrs import Command, Query
 from lpg.application.common.errors import (
@@ -36,7 +38,6 @@ from lpg.domain.delivery.vehicle import Vehicle
 from lpg.domain.order.vehicle_capacity_checker import VehicleCapacityChecker
 
 if TYPE_CHECKING:
-    import datetime
     import uuid
     from collections.abc import Sequence
 
@@ -545,26 +546,72 @@ class GetActiveRouteForDriverQuery:
 # ---------------------------------------------------------------------------
 
 
+_IST = ZoneInfo("Asia/Kolkata")
+
+
+def _day_of(route_date: date | datetime.datetime) -> date:
+    """The India business day of a trip's date (a trip starts at India midnight)."""
+    if isinstance(route_date, datetime.datetime):
+        return (route_date.astimezone(_IST) if route_date.tzinfo else route_date).date()
+    return route_date
+
+
 async def ensure_crew_is_free(
-    repository: RouteRepository, *, driver_id: uuid.UUID, vehicle_id: uuid.UUID
+    repository: RouteRepository,
+    *,
+    driver_id: uuid.UUID,
+    vehicle_id: uuid.UUID,
+    route_date: date | datetime.datetime,
 ) -> None:
-    """One open trip per driver and per vehicle (DO-23). Takes the crew lock
-    first, so the check holds until this transaction commits. Every path that
-    opens a new trip calls this — the dashboard's own "on a trip" hint is a
-    convenience, not the guard."""
+    """One open trip per driver and per vehicle **per day** (DO-23, amended
+    2026-12-17): trips may be saved for several days ahead with the same crew,
+    but never two on one day. Takes the crew lock first, so the check holds
+    until this transaction commits. Every path that opens a new trip calls
+    this; the dashboard's own "on a trip" hint is a convenience, not the guard.
+    """
+    day = _day_of(route_date)
     await repository.lock_crew(driver_id, vehicle_id)
-    driver_trip = await repository.get_active_route_for_driver(driver_id)
+    driver_trip = await repository.find_open_route(driver_id=driver_id, route_date=day)
     if driver_trip is not None:
         msg = (
-            f"This driver already has an open trip ({driver_trip.status.replace('_', ' ')}). "
-            "Add the orders to that trip, or wait until it is finished."
+            f"This driver already has an open trip on {day:%d %b %Y} "
+            f"({driver_trip.status.replace('_', ' ')}). "
+            "Add the orders to that trip, or choose another driver or day."
         )
         raise DriverAlreadyOnTripError(msg, route_id=str(driver_trip.id))
-    vehicle_trip = await repository.get_active_route_for_vehicle(vehicle_id)
+    vehicle_trip = await repository.find_open_route(vehicle_id=vehicle_id, route_date=day)
     if vehicle_trip is not None:
         msg = (
-            f"This vehicle is already on an open trip ({vehicle_trip.status.replace('_', ' ')}). "
-            "Choose another vehicle, or wait until that trip is finished."
+            f"This vehicle already has an open trip on {day:%d %b %Y} "
+            f"({vehicle_trip.status.replace('_', ' ')}). "
+            "Choose another vehicle or day."
+        )
+        raise VehicleAlreadyOnTripError(msg, route_id=str(vehicle_trip.id))
+
+
+async def ensure_crew_is_not_on_the_road(repository: RouteRepository, route: Route) -> None:
+    """A saved trip can only be started when its driver and van are not out on
+    another trip (loaded or on the road) — saving trips ahead is allowed, being
+    in two places is not."""
+    await repository.lock_crew(route.driver_id, route.vehicle_id)
+    driver_trip = await repository.find_open_route(
+        driver_id=route.driver_id, started_only=True, excluding=route.id
+    )
+    if driver_trip is not None:
+        msg = (
+            "This driver is already out on another trip "
+            f"({driver_trip.status.replace('_', ' ')}). "
+            "Finish that trip first."
+        )
+        raise DriverAlreadyOnTripError(msg, route_id=str(driver_trip.id))
+    vehicle_trip = await repository.find_open_route(
+        vehicle_id=route.vehicle_id, started_only=True, excluding=route.id
+    )
+    if vehicle_trip is not None:
+        msg = (
+            "This vehicle is already out on another trip "
+            f"({vehicle_trip.status.replace('_', ' ')}). "
+            "Finish that trip first."
         )
         raise VehicleAlreadyOnTripError(msg, route_id=str(vehicle_trip.id))
 
@@ -601,7 +648,10 @@ class PlanRouteUseCase:
 
     async def execute(self, command: PlanRouteCommand) -> Route:
         await ensure_crew_is_free(
-            self._repository, driver_id=command.driver_id, vehicle_id=command.vehicle_id
+            self._repository,
+            driver_id=command.driver_id,
+            vehicle_id=command.vehicle_id,
+            route_date=command.route_date or datetime.datetime.now(datetime.UTC),
         )
         route = Route(
             route_id=self._repository.next_id(),
@@ -905,6 +955,8 @@ class LoadAndDispatchRouteUseCase:
         if route.status not in ("planned", "loaded"):
             msg = "Only a trip that hasn't left yet can be loaded and dispatched."
             raise ConflictError(msg, route_id=str(route.id), status=route.status)
+        if route.status == "planned":
+            await ensure_crew_is_not_on_the_road(self._route_repository, route)
 
         waiting = await self._orders_waiting_on_route(route)
         new_orders = await self._new_orders(route, command.order_ids)

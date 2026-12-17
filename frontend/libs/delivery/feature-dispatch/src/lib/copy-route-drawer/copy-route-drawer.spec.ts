@@ -91,4 +91,86 @@ describe('CopyRouteDrawer', () => {
       (fixture.componentInstance as unknown as { error: () => string | null }).error(),
     ).toBeTruthy();
   });
+
+  describe('who is busy on the day of the copy', () => {
+    const ROUTES = 'http://test/api/v1/routes';
+    const source = {
+      id: 'r1',
+      plan: { number: 'RT-1' },
+      driver_id: 'd1',
+      vehicle_id: 'v1',
+    } as unknown as RouteResponse;
+
+    function openOn(day: Date, trips: unknown[]) {
+      const opened = open();
+      opened.fixture.componentRef.setInput('route', source);
+      opened.fixture.componentRef.setInput('drivers', [
+        { id: 'd1', label: 'Asha', disabled: false },
+        { id: 'd2', label: 'Ravi', disabled: false },
+      ]);
+      opened.component.day.set(day);
+      opened.fixture.detectChanges();
+      opened.http
+        .match((r) => r.url === ROUTES)
+        .forEach((r) => r.flush({ items: trips, total: trips.length, page: 1, page_size: 100 }));
+      opened.fixture.detectChanges();
+      return opened;
+    }
+
+    type Busy = {
+      driverChoices: () => { id: string; disabled: boolean }[];
+      sameCrewNote: () => string | null;
+      driverId: { set: (id: string | null) => void };
+      save: () => void;
+    };
+
+    it('asks for the trips of the chosen day only', () => {
+      const { fixture, component, http } = open();
+      component.day.set(new Date(2026, 11, 20));
+      fixture.detectChanges();
+
+      const asked = http.match((r) => r.url === ROUTES);
+      const last = asked[asked.length - 1]?.request.params;
+      expect(last?.get('date_from')).toBe('2026-12-20');
+      expect(last?.get('date_to')).toBe('2026-12-20');
+    });
+
+    it('greys out a driver with an open trip that day, and no one else', () => {
+      const { fixture } = openOn(new Date(2026, 11, 20), [
+        { id: 't', driver_id: 'd2', vehicle_id: 'v9', status: 'planned' },
+      ]);
+      const view = fixture.componentInstance as unknown as Busy;
+
+      expect(view.driverChoices().map((d) => [d.id, d.disabled])).toEqual([
+        ['d1', false],
+        ['d2', true],
+      ]);
+    });
+
+    it('warns and refuses to copy while the kept driver is busy that day', () => {
+      const { fixture, http } = openOn(new Date(2026, 11, 20), [
+        { id: 't', driver_id: 'd1', vehicle_id: 'v9', status: 'loaded' },
+      ]);
+      const view = fixture.componentInstance as unknown as Busy;
+
+      expect(view.sameCrewNote()).toBe(
+        'The same driver already has a trip that day. Choose another driver.',
+      );
+      view.save();
+      http.expectNone(`${API}/routes/r1/copy`);
+    });
+
+    it('lets the copy go once another driver is chosen', () => {
+      const { fixture, http } = openOn(new Date(2026, 11, 20), [
+        { id: 't', driver_id: 'd1', vehicle_id: 'v9', status: 'loaded' },
+      ]);
+      const view = fixture.componentInstance as unknown as Busy;
+
+      view.driverId.set('d2');
+      view.save();
+
+      expect(view.sameCrewNote()).toBeNull();
+      expect(http.expectOne(`${API}/routes/r1/copy`).request.body.driver_id).toBe('d2');
+    });
+  });
 });

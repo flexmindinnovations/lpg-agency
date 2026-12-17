@@ -53,15 +53,46 @@ describe('FeatureDispatch with modules switched off', () => {
     expect(http.match((r) => r.url === `${API}/routes/route-9`)).toHaveLength(1);
   });
 
-  it('shows the one Start a trip button to staff who manage routes', () => {
+  it('words the Start trip button by the orders going, and mentions loading only when it loads', () => {
+    const { component } = open([]);
+    const sheet = component as unknown as {
+      tripOrderIds: { set: (ids: Set<string>) => void };
+      tripSpares: { set: (spares: Record<string, number>) => void };
+      tripSubmitLabel: () => string;
+    };
+
+    sheet.tripOrderIds.set(new Set(['a']));
+    expect(sheet.tripSubmitLabel()).toBe('Start trip with 1 order');
+
+    sheet.tripOrderIds.set(new Set(['a', 'b']));
+    expect(sheet.tripSubmitLabel()).toBe('Start trip with 2 orders');
+  });
+
+  it('offers Start trip in the table only on a saved trip that has not left', () => {
+    const { component } = open([]);
+    const actions = component.routeColumns.find((c) => c.header === 'Actions');
+    const list = actions?.cellRendererParams?.['actions'] as {
+      text: string;
+      icon: string;
+      visible?: (route: { status: string }) => boolean;
+    }[];
+    const start = list.find((action) => action.text === 'Start trip');
+
+    expect(start?.icon).toContain('pi-play');
+    expect(start?.visible?.({ status: 'planned' })).toBe(true);
+    expect(start?.visible?.({ status: 'loaded' })).toBe(false);
+    expect(start?.visible?.({ status: 'in_progress' })).toBe(false);
+  });
+
+  it('shows the one Create a trip button to staff who manage routes', () => {
     expect(open([], ['routes:manage']).component.canManageRoutes()).toBe(true);
   });
 
-  it('shows no Start a trip button to staff who may not manage routes', () => {
+  it('shows no Create a trip button to staff who may not manage routes', () => {
     expect(open([]).component.canManageRoutes()).toBe(false);
   });
 
-  it('shows no Start a trip button while route management is off', () => {
+  it('shows no Create a trip button while route management is off', () => {
     expect(open(['route_management'], ['routes:manage']).component.canManageRoutes()).toBe(false);
   });
 

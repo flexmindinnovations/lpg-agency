@@ -747,10 +747,25 @@
 .trip-order__info {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-inline-size: 0;
 }
 
-.trip-order__number {
+.trip-order__number.p-button {
+  padding: 0;
+  min-block-size: 0;
+  block-size: auto;
+  font-weight: var(--typography-label-font-weight);
+}
+
+.trip-order__who {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.trip-order__customer {
   font-weight: var(--typography-label-font-weight);
 }
 

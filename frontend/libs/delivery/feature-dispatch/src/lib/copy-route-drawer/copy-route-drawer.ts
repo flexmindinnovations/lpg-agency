@@ -8,6 +8,7 @@ import {
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -24,13 +25,7 @@ import {
   type CopyRouteRequest,
   type RouteResponse,
 } from '@lpg/shared/data-access';
-import type { CrewOption } from '../new-route-drawer/new-route-drawer';
-
-function dateOnly(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
+import { dateOnly, dayCrew, markBusy, type CrewOption } from '../day-crew';
 
 function tomorrow(): Date {
   const day = new Date();
@@ -76,6 +71,28 @@ export class CopyRouteDrawer {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Who has an open trip on the chosen day; a saved trip for another day does not block a crew. */
+  private readonly crew = dayCrew(this.visible, this.day);
+  protected readonly driverChoices = computed(() =>
+    markBusy(this.drivers(), this.crew.busy().drivers),
+  );
+  protected readonly vehicleChoices = computed(() =>
+    markBusy(this.vehicles(), this.crew.busy().vehicles),
+  );
+  /** Left as "Same driver" / "Same vehicle", the copy keeps the original's, who may be busy that day. */
+  protected readonly sameCrewNote = computed(() => {
+    const route = this.route();
+    if (!route) return null;
+    const busy = this.crew.busy();
+    const driver = this.driverId() === null && busy.drivers.has(route.driver_id);
+    const vehicle = this.vehicleId() === null && busy.vehicles.has(route.vehicle_id);
+    if (driver && vehicle)
+      return 'The same driver and van already have a trip that day. Choose others.';
+    if (driver) return 'The same driver already has a trip that day. Choose another driver.';
+    if (vehicle) return 'The same van already has a trip that day. Choose another van.';
+    return null;
+  });
+
   protected readonly title = computed(() => {
     const number = this.route()?.plan?.number;
     return number ? `Copy ${number}` : 'Copy route';
@@ -91,11 +108,21 @@ export class CopyRouteDrawer {
       this.error.set(null);
       this.saving.set(false);
     });
+    // A driver or van picked earlier may be busy on the day just chosen.
+    effect(() => {
+      const busy = this.crew.busy();
+      untracked(() => {
+        const driver = this.driverId();
+        if (driver !== null && busy.drivers.has(driver)) this.driverId.set(null);
+        const vehicle = this.vehicleId();
+        if (vehicle !== null && busy.vehicles.has(vehicle)) this.vehicleId.set(null);
+      });
+    });
   }
 
   protected save(): void {
     const route = this.route();
-    if (!route || this.saving()) return;
+    if (!route || this.saving() || this.sameCrewNote() !== null) return;
     const request: CopyRouteRequest = {
       route_date: dateOnly(this.day()),
       driver_id: this.driverId(),

@@ -169,4 +169,32 @@ describe('NewRouteDrawer', () => {
       cutoff_at: null,
     });
   });
+
+  it('greys out a driver and van with an open trip on the chosen day only', () => {
+    const { fixture, component, http } = open();
+    const view = component as unknown as {
+      driverChoices: () => { id: string; label: string; disabled: boolean }[];
+      vehicleChoices: () => { disabled: boolean }[];
+    };
+    fixture.detectChanges();
+
+    const asked = http.match((r) => r.url === 'http://test/api/v1/routes');
+    const day = asked[asked.length - 1]?.request.params.get('date_from');
+    expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    asked.forEach((r) =>
+      r.flush({
+        items: [{ id: 't', driver_id: 'd1', vehicle_id: 'v1', status: 'planned' }],
+        total: 1,
+        page: 1,
+        page_size: 100,
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(view.driverChoices()[0]).toMatchObject({
+      label: 'Asha (on a trip that day)',
+      disabled: true,
+    });
+    expect(view.vehicleChoices()[0]?.disabled).toBe(true);
+  });
 });
