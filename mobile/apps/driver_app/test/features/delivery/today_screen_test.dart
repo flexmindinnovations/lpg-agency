@@ -22,6 +22,8 @@ RouteCashHandover _cashView() => RouteCashHandover(
 
 RouteSummary _route({
   String status = 'in_progress',
+  DateTime? date,
+  String? routeNumber,
   List<RouteStopSummary> stops = const [
     RouteStopSummary(
       id: 's1',
@@ -42,8 +44,9 @@ RouteSummary _route({
   status: status,
   driverId: 'driver-1',
   vehicleId: 'vehicle-1',
-  date: DateTime(2026, 10, 20),
+  date: date ?? DateTime(2026, 10, 20),
   stops: stops,
+  routeNumber: routeNumber,
 );
 
 class _FakeController extends LocationSharingController {
@@ -120,6 +123,36 @@ void main() {
       expect(find.text('Delivered'), findsOneWidget);
       expect(find.text('Remaining'), findsOneWidget);
       expect(find.text('Failed'), findsOneWidget);
+    });
+
+    testWidgets('calls a trip saved for a later day the next trip', (
+      tester,
+    ) async {
+      final later = DateTime.now().add(const Duration(days: 3));
+      await tester.pumpWidget(
+        _screen(
+          route: _route(
+            status: 'planned',
+            date: later,
+            routeNumber: 'RT-20261221-01',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Next trip'), findsOneWidget);
+      expect(find.text("Today's route"), findsNothing);
+      expect(find.textContaining('RT-20261221-01'), findsOneWidget);
+    });
+
+    testWidgets("calls a trip of today or earlier today's route", (
+      tester,
+    ) async {
+      await tester.pumpWidget(_screen(route: _route()));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Today's route"), findsOneWidget);
+      expect(find.text('Next trip'), findsNothing);
     });
 
     testWidgets('puts a large "Open this stop" button on the next stop', (

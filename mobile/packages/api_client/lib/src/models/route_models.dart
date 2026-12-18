@@ -41,6 +41,12 @@ class RouteLoadLine {
   final int quantity;
 }
 
+/// The India business day of [moment] as a date with no time.
+DateTime indiaDay(DateTime moment) {
+  final india = moment.toUtc().add(const Duration(hours: 5, minutes: 30));
+  return DateTime.utc(india.year, india.month, india.day);
+}
+
 /// A delivery route — mirrors the backend's `RouteResponse`. Kept separate
 /// from the dashboard's richer route model: the Driver App only needs the
 /// status, the ordered stops and the van-load manifest.
@@ -54,6 +60,9 @@ class RouteSummary {
     this.date,
     this.loadedLines = const [],
     this.loadConfirmedAt,
+    this.routeNumber,
+    this.startLabel,
+    this.endLabel,
   });
 
   factory RouteSummary.fromJson(Map<String, dynamic> json) => RouteSummary(
@@ -77,7 +86,18 @@ class RouteSummary {
     loadConfirmedAt: json['load_confirmed_at'] == null
         ? null
         : DateTime.tryParse(json['load_confirmed_at'] as String),
+    routeNumber: _plan(json)?['number'] as String?,
+    startLabel: _placeLabel(_plan(json)?['start']),
+    endLabel: _placeLabel(_plan(json)?['end']),
   );
+
+  static Map<String, dynamic>? _plan(Map<String, dynamic> json) =>
+      json['plan'] as Map<String, dynamic>?;
+
+  static String? _placeLabel(Object? point) {
+    final label = (point as Map<String, dynamic>?)?['label'] as String?;
+    return label == null || label.trim().isEmpty ? null : label.trim();
+  }
 
   final String id;
   final String status;
@@ -85,6 +105,25 @@ class RouteSummary {
   final String vehicleId;
   final DateTime? date;
   final List<RouteStopSummary> stops;
+
+  /// The route's number (e.g. "RT-20261217-01") and the two ends of its road,
+  /// for a trip made by route-based dispatch; `null` for a trip planned the
+  /// old way.
+  final String? routeNumber;
+  final String? startLabel;
+  final String? endLabel;
+
+  /// "Start to end", or `null` when the trip has no road.
+  String? get road => startLabel == null || endLabel == null
+      ? null
+      : '${_firstPart(startLabel!)} to ${_firstPart(endLabel!)}';
+
+  static String _firstPart(String label) => label.split(',').first.trim();
+
+  /// The India business day of the trip, as a date with no time. A trip for
+  /// 17 Dec starts at India midnight, which is 18:30 UTC on the 16th, so the
+  /// UTC date is the wrong day. `null` when the server sent no date.
+  DateTime? get day => date == null ? null : indiaDay(date!);
 
   /// What the office loaded onto the van (empty until the route is loaded).
   final List<RouteLoadLine> loadedLines;

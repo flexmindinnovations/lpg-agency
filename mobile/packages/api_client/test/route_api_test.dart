@@ -48,6 +48,45 @@ void main() {
       expect(route.stops.single.orderNumber, 'ORD000027');
     });
 
+    test(
+      'getMyActiveRoute parses the route number and road of a plan',
+      () async {
+        final client = ApiClient(baseUrl: 'https://api.test');
+        client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {
+          return jsonResponse({
+            ..._routeJson(status: 'planned'),
+            'date': '2026-12-16T18:30:00Z',
+            'plan': {
+              'number': 'RT-20261217-01',
+              'start': {'label': 'Kondhwa, Pune, Maharashtra'},
+              'end': {'label': 'Hadapsar, Pune, Maharashtra'},
+            },
+          }, 200);
+        });
+
+        final result = await RouteApi(client.dio).getMyActiveRoute();
+
+        final route = result.when(onSuccess: (r) => r, onFailure: (_) => null)!;
+        expect(route.routeNumber, 'RT-20261217-01');
+        expect(route.road, 'Kondhwa to Hadapsar');
+        // India midnight of the 17th is the 16th in UTC.
+        expect(route.day, DateTime.utc(2026, 12, 17));
+      },
+    );
+
+    test('a trip planned the old way has no route number or road', () async {
+      final client = ApiClient(baseUrl: 'https://api.test');
+      client.dio.httpClientAdapter = FakeHttpClientAdapter(
+        (options) => jsonResponse(_routeJson(), 200),
+      );
+
+      final result = await RouteApi(client.dio).getMyActiveRoute();
+
+      final route = result.when(onSuccess: (r) => r, onFailure: (_) => null)!;
+      expect(route.routeNumber, isNull);
+      expect(route.road, isNull);
+    });
+
     test('getMyActiveRoute parses the van-load manifest', () async {
       final client = ApiClient(baseUrl: 'https://api.test');
       client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {

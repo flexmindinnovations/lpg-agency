@@ -68,11 +68,25 @@ class _SendOutSheetState extends ConsumerState<SendOutSheet> {
     return null;
   }
 
+  /// The day a new trip for this order would be planned for. The crew checks
+  /// are per day: a driver or van with a trip saved for another day is free.
+  DateTime get _tripDay {
+    final requested = _order.requestedDate;
+    final now = DateTime.now();
+    return indiaDay(requested.isAfter(now) ? requested : now);
+  }
+
   String _tripLabel(RouteSummary trip, FleetData fleet) {
     final orders = trip.stops.length;
-    return '${fleet.driverName(trip.driverId)} · '
-        '${fleet.vehicleName(trip.vehicleId)} · '
-        '$orders ${orders == 1 ? 'order' : 'orders'}';
+    final day = trip.day;
+    return [
+      if (day != null)
+        LpgFormat.shortDate(DateTime(day.year, day.month, day.day)),
+      ?trip.routeNumber,
+      fleet.driverName(trip.driverId),
+      fleet.vehicleName(trip.vehicleId),
+      '$orders ${orders == 1 ? 'order' : 'orders'}',
+    ].join(' · ');
   }
 
   /// [warehouseId] is the godown the sheet is showing, which is the first
@@ -169,7 +183,7 @@ class _SendOutSheetState extends ConsumerState<SendOutSheet> {
             : inBranch.isEmpty
             ? 'No driver is registered in this order\'s branch.'
             : inBranch.any((d) => d.isActive && busyDrivers.contains(d.id))
-            ? 'Every active driver here is already on a trip.'
+            ? 'Every active driver here is already on a trip that day.'
             : 'No driver in this branch is active (on leave or inactive).',
       );
     }
@@ -183,7 +197,7 @@ class _SendOutSheetState extends ConsumerState<SendOutSheet> {
             : inBranch.isEmpty
             ? 'No van is registered in this order\'s branch.'
             : inBranch.any((v) => v.isActive && busyVehicles.contains(v.id))
-            ? 'Every active van here is already on a trip.'
+            ? 'Every active van here is already on a trip that day.'
             : 'No van in this branch is active (in maintenance or inactive).',
       );
     }
@@ -223,11 +237,13 @@ class _SendOutSheetState extends ConsumerState<SendOutSheet> {
     final trip = _selectedTrip(trips);
     final isNewTrip = trip == null;
 
-    // A driver or van can only be on one open trip anywhere, so who is busy
-    // comes from every branch's trips, not just this order's branch.
+    // A driver or van can be on only one open trip per day, anywhere, so who
+    // is busy comes from every branch's trips on this trip's day.
     final everyTrip = ref.watch(dispatchTripsProvider).value ?? trips;
-    final busyDrivers = {for (final t in everyTrip) t.driverId};
-    final busyVehicles = {for (final t in everyTrip) t.vehicleId};
+    final tripDay = _tripDay;
+    final sameDay = tripsOnDay(everyTrip, tripDay);
+    final busyDrivers = {for (final t in sameDay) t.driverId};
+    final busyVehicles = {for (final t in sameDay) t.vehicleId};
     final drivers = {
       for (final d in fleet.drivers)
         if (d.isActive &&

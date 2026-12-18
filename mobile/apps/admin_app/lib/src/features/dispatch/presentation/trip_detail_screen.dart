@@ -177,9 +177,18 @@ class _TripDetailScreenState extends ConsumerState<TripDetailScreen>
                           ),
                         ],
                       ),
-                      if (trip.date != null)
+                      if (trip.routeNumber != null)
                         Text(
-                          LpgFormat.date(trip.date!.toLocal()),
+                          [trip.routeNumber!, ?trip.road].join(' · '),
+                          style: text.bodySmall?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      if (trip.day case final day?)
+                        Text(
+                          LpgFormat.date(
+                            DateTime(day.year, day.month, day.day),
+                          ),
                           style: text.bodySmall?.copyWith(
                             color: colors.textSecondary,
                           ),

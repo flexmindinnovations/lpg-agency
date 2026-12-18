@@ -264,9 +264,15 @@ class _TripTile extends StatelessWidget {
           leadingIcon: LpgIcons.truck,
           leadingTone: severity.tone,
           title: title,
-          subtitle: total == 0
-              ? 'No orders on this trip yet'
-              : '$done of $total ${total == 1 ? 'stop' : 'stops'} done',
+          subtitle: [
+            // Trips are saved for several days ahead: say which day this is.
+            if (trip.day case final day?)
+              LpgFormat.shortDate(DateTime(day.year, day.month, day.day)),
+            ?trip.routeNumber,
+            total == 0
+                ? 'No orders on this trip yet'
+                : '$done of $total ${total == 1 ? 'stop' : 'stops'} done',
+          ].join(' · '),
           trailing: LpgStatusBadge(
             label: tripStatusLabel(trip.status),
             severity: severity,

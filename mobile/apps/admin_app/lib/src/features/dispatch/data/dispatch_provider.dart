@@ -22,7 +22,12 @@ final dispatchTripsProvider = FutureProvider<List<RouteSummary>>((ref) async {
         throw ApiException(failure);
     }
   }
-  trips.sort((a, b) => compareTrips(a.status, b.status));
+  // Busiest first; trips saved for several days ahead go by day within a status.
+  trips.sort((a, b) {
+    final byStatus = compareTrips(a.status, b.status);
+    if (byStatus != 0) return byStatus;
+    return (a.day ?? DateTime(0)).compareTo(b.day ?? DateTime(0));
+  });
   return trips;
 });
 

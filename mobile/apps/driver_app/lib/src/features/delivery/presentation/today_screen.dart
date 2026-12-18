@@ -112,10 +112,16 @@ class _RouteHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicle = ref.watch(driverProfileProvider).value?.vehicle;
+    final day = route.day;
     final subtitle = [
-      if (route.date case final date?) LpgFormat.date(date),
+      if (day != null) LpgFormat.date(DateTime(day.year, day.month, day.day)),
+      ?route.routeNumber,
+      ?route.road,
       if (vehicle != null) vehicle.registrationNumber,
     ].join(' · ');
+    // Trips are saved ahead: the one nearest today is shown, and one for a
+    // later day must not read as today's.
+    final isLater = day != null && day.isAfter(indiaDay(DateTime.now()));
     final colors = context.lpgColors;
     final text = context.lpgText;
     final total = route.stops.length;
@@ -133,7 +139,7 @@ class _RouteHero extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  "Today's route",
+                  isLater ? 'Next trip' : "Today's route",
                   style: text.titleSmall?.copyWith(color: colors.heroMuted),
                 ),
               ),
