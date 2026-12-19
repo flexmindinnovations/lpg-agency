@@ -190,6 +190,30 @@ void main() {
       expect(find.text('Order ORD000003'), findsOneWidget);
     });
 
+    testWidgets('lists only a few later stops of a long run, with See all', (
+      tester,
+    ) async {
+      final stops = [
+        for (var i = 1; i <= 40; i++)
+          RouteStopSummary(
+            id: 's$i',
+            orderId: 'o$i',
+            orderNumber: 'ORD${i.toString().padLeft(6, '0')}',
+            sequenceNumber: i,
+            status: 'pending',
+          ),
+      ];
+      await tester.pumpWidget(_screen(route: _route(stops: stops)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Then · 39 more stops'), findsOneWidget);
+      expect(find.text('See all'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Order ORD000004'), 200);
+      expect(find.text('Order ORD000004'), findsOneWidget);
+      expect(find.text('Order ORD000005'), findsNothing);
+      expect(find.text('Order ORD000040'), findsNothing);
+    });
+
     testWidgets('shows no later stops when only one is left', (tester) async {
       await tester.pumpWidget(_screen(route: _route()));
       await tester.pumpAndSettle();

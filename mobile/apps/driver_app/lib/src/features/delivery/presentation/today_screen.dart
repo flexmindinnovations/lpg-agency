@@ -78,8 +78,15 @@ class TodayScreen extends ConsumerWidget {
                     title:
                         'Then · ${_laterStops(route).length} more '
                         '${_laterStops(route).length == 1 ? 'stop' : 'stops'}',
+                    // A long run is read in full on the Deliveries tab.
+                    actionLabel: _laterStops(route).length > _laterStopsShown
+                        ? 'See all'
+                        : null,
+                    onAction: () => context.goNamed('deliveries'),
                   ),
-                  _LaterStops(stops: _laterStops(route)),
+                  _LaterStops(
+                    stops: _laterStops(route).take(_laterStopsShown).toList(),
+                  ),
                 ],
                 const _CashInHandCard(),
                 const LpgSectionHeader(title: 'Live location'),
@@ -209,6 +216,10 @@ class _RouteHero extends ConsumerWidget {
     );
   }
 }
+
+/// How many of the later stops Today lists; a run of 30 or 40 would push the
+/// next stop's neighbours (cash, live location) off the screen.
+const _laterStopsShown = 3;
 
 bool _isOpen(RouteStopSummary s) =>
     s.status != 'delivered' && s.status != 'failed';
