@@ -10,6 +10,7 @@ import '../../profile/data/profile_provider.dart';
 import '../../van_load/data/van_load_provider.dart';
 import '../data/active_route_provider.dart';
 import 'widgets/location_sharing_card.dart';
+import 'widgets/stop_tile.dart';
 
 /// The Driver App's home tab: today's route at a glance — status, progress,
 /// the next stop to hit, and the live-location-sharing switch.
@@ -72,6 +73,14 @@ class TodayScreen extends ConsumerWidget {
                 _RouteHero(route: route),
                 const LpgSectionHeader(title: 'Up next'),
                 _NextStopCard(route: route),
+                if (_laterStops(route).isNotEmpty) ...[
+                  LpgSectionHeader(
+                    title:
+                        'Then · ${_laterStops(route).length} more '
+                        '${_laterStops(route).length == 1 ? 'stop' : 'stops'}',
+                  ),
+                  _LaterStops(stops: _laterStops(route)),
+                ],
                 const _CashInHandCard(),
                 const LpgSectionHeader(title: 'Live location'),
                 LocationSharingCard(route: route),
@@ -199,6 +208,34 @@ class _RouteHero extends ConsumerWidget {
       ),
     );
   }
+}
+
+bool _isOpen(RouteStopSummary s) =>
+    s.status != 'delivered' && s.status != 'failed';
+
+/// The stops still to do after the next one, in route order, so the driver
+/// sees the whole run and not only the first stop.
+List<RouteStopSummary> _laterStops(RouteSummary route) =>
+    route.stops.where(_isOpen).skip(1).toList();
+
+class _LaterStops extends StatelessWidget {
+  const _LaterStops({required this.stops});
+
+  final List<RouteStopSummary> stops;
+
+  @override
+  Widget build(BuildContext context) => LpgGroupedList(
+    children: [
+      for (final stop in stops)
+        StopTile(
+          stop: stop,
+          onTap: () => context.goNamed(
+            'stop',
+            pathParameters: {'orderId': stop.orderId},
+          ),
+        ),
+    ],
+  );
 }
 
 class _NextStopCard extends StatelessWidget {

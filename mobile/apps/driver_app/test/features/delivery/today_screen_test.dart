@@ -155,6 +155,48 @@ void main() {
       expect(find.text('Next trip'), findsNothing);
     });
 
+    testWidgets('lists the stops after the next one', (tester) async {
+      const stops = [
+        RouteStopSummary(
+          id: 's1',
+          orderId: 'a1',
+          orderNumber: 'ORD000001',
+          sequenceNumber: 1,
+          status: 'pending',
+        ),
+        RouteStopSummary(
+          id: 's2',
+          orderId: 'a2',
+          orderNumber: 'ORD000002',
+          sequenceNumber: 2,
+          status: 'pending',
+        ),
+        RouteStopSummary(
+          id: 's3',
+          orderId: 'a3',
+          orderNumber: 'ORD000003',
+          sequenceNumber: 3,
+          status: 'pending',
+        ),
+      ];
+      await tester.pumpWidget(_screen(route: _route(stops: stops)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Order ORD000001'), findsOneWidget);
+      expect(find.text('Then · 2 more stops'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Order ORD000002'), 200);
+      expect(find.text('Order ORD000002'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Order ORD000003'), 200);
+      expect(find.text('Order ORD000003'), findsOneWidget);
+    });
+
+    testWidgets('shows no later stops when only one is left', (tester) async {
+      await tester.pumpWidget(_screen(route: _route()));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('more stop'), findsNothing);
+    });
+
     testWidgets('puts a large "Open this stop" button on the next stop', (
       tester,
     ) async {
