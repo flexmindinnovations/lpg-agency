@@ -7,7 +7,7 @@ Mocked repositories and unit of work — no database. The count is recorded as
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -51,7 +51,9 @@ def _van(route: Route, balances: dict[tuple[uuid.UUID, str], int]) -> InventoryL
     )
 
 
-def _record(location: InventoryLocation, *, approved: bool) -> ReconciliationRecordEntry:
+def _record(
+    location: InventoryLocation, *, approved: bool, recorded_at: datetime | None = None
+) -> ReconciliationRecordEntry:
     return ReconciliationRecordEntry(
         id=uuid.uuid4(),
         tenant_id=location.tenant_id,
@@ -64,6 +66,7 @@ def _record(location: InventoryLocation, *, approved: bool) -> ReconciliationRec
         recorded_by=uuid.uuid4(),
         approved_by=uuid.uuid4() if approved else None,
         approved_at=datetime.now(UTC) if approved else None,
+        recorded_at=recorded_at or datetime.now(UTC),
     )
 
 
@@ -167,6 +170,23 @@ class TestGetRouteReturnCount:
         )
 
         assert result.state == "approved"
+
+    async def test_an_approval_from_before_the_trip_does_not_count(
+        self, route_repo: MagicMock, inventory_repo: MagicMock, reconciliation_repo: MagicMock
+    ) -> None:
+        route = _route()
+        route_repo.get_by_id.return_value = route
+        van = _van(route, {(TYPE_14, "filled"): 1})
+        inventory_repo.get_by_location_ref.return_value = van
+        reconciliation_repo.list_for_location.return_value = [
+            _record(van, approved=True, recorded_at=route.date - timedelta(days=3))
+        ]
+
+        result = await self._use_case(route_repo, inventory_repo, reconciliation_repo).execute(
+            GetRouteReturnCountQuery(route_id=route.id)
+        )
+
+        assert result.state == "none"
 
     async def test_another_drivers_route_is_not_found(
         self, route_repo: MagicMock, inventory_repo: MagicMock, reconciliation_repo: MagicMock

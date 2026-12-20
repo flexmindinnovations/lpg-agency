@@ -13,6 +13,7 @@ const RECORDS = `${API}/inventory-locations/vehicle/${VEHICLE}/reconciliation-re
 const route = {
   id: 'r1',
   vehicle_id: VEHICLE,
+  date: '2026-12-18T04:00:00Z',
   plan: { number: 'RT-20261218-02' },
   loaded_lines: [{ cylinder_type_id: 't19', quantity: 8 }],
 } as unknown as RouteResponse;
@@ -26,6 +27,7 @@ function record(over: Record<string, unknown> = {}) {
     actual_quantity: 2,
     variance: 0,
     recorded_by: 'u-counter',
+    recorded_at: '2026-12-18T12:00:00Z',
     state: 'pending',
     ...over,
   };
@@ -147,5 +149,19 @@ describe('SettleTripDrawer', () => {
     component.settle();
 
     expect(http.expectOne(`${API}/routes/r1/reconcile`).request.method).toBe('POST');
+  });
+
+  it('asks for a new count when the approval is from before the trip', () => {
+    const { component, http } = open(['inventory:load']);
+    answer(http, [], [record({ state: 'approved', recorded_at: '2026-12-15T12:00:00Z' })]);
+
+    expect(component.step()).toBe('count');
+  });
+
+  it('accepts a count recorded the evening of the trip day, settled next morning', () => {
+    const { component, http } = open(['inventory:load']);
+    answer(http, [], [record({ state: 'approved', recorded_at: '2026-12-18T16:00:00Z' })]);
+
+    expect(component.step()).toBe('settle');
   });
 });

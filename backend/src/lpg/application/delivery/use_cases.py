@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     )
     from lpg.application.inventory.ports import (
         InventoryLocationRepository,
+        ReconciliationRecordEntry,
         ReconciliationRecordRepository,
     )
     from lpg.application.order.ports import OrderRepository
@@ -1156,11 +1157,27 @@ class CompleteRouteReconciliationUseCase:
         if record is None or record.approved_by is None:
             msg = "This route's vehicle has no approved reconciliation yet."
             raise RouteReconciliationPendingError(msg, route_id=str(route.id))
+        if not _count_covers_trip(record, route):
+            msg = (
+                "This van's last approved count is from before this trip. "
+                "Count the van again and get the new count approved."
+            )
+            raise RouteReconciliationPendingError(msg, route_id=str(route.id))
 
         route.change_status("reconciled")
         await self._route_repository.save(route)
         await self._unit_of_work.commit()
         return route
+
+
+def _count_covers_trip(record: ReconciliationRecordEntry, route: Route) -> bool:
+    """BR-14 asks for a daily count: an approval recorded before the trip's
+    own (India) day says nothing about this trip, so it cannot settle it. A
+    count recorded that evening and approved or settled the next morning is
+    fine, which is why this compares with the trip's day and not today."""
+    if record.recorded_at is None:
+        return False
+    return record.recorded_at.astimezone(_IST).date() >= route.date.astimezone(_IST).date()
 
 
 # ==========================================================================
@@ -1244,7 +1261,7 @@ class GetRouteReturnCountUseCase:
         records = await self._reconciliation_repository.list_for_location(location.id, limit=50)
         if any(record.state == "pending" for record in records):
             state = "pending"
-        elif records and records[0].state == "approved":
+        elif records and records[0].state == "approved" and _count_covers_trip(records[0], route):
             state = "approved"
         else:
             state = "none"

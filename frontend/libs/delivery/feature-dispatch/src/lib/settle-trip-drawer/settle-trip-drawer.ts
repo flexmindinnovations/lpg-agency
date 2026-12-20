@@ -65,6 +65,11 @@ export function statusWord(status: string): string {
   );
 }
 
+/** The India calendar day (UTC+5:30) of a timestamp, as `YYYY-MM-DD`. */
+function indiaDay(timestamp: string): string {
+  return new Date(new Date(timestamp).getTime() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
 /**
  * Settling a trip that is back needs the van's stock counted and the count
  * approved by someone else (BR-14, D-16). This walks staff through it in
@@ -116,10 +121,17 @@ export class SettleTripDrawer {
   );
 
   protected readonly pending = computed(() => this.records().filter((r) => r.state === 'pending'));
-  /** The server settles on the van's latest count being approved. */
+  /**
+   * The server settles on the van's latest count being approved *and* not
+   * older than the trip (BR-14: a daily count). Counted that evening and
+   * settled next morning is fine; an approval from before the trip is not.
+   */
   protected readonly approvedCount = computed(() => {
     const latest = this.records()[0];
-    return latest?.state === 'approved' ? latest : null;
+    if (latest?.state !== 'approved') return null;
+    const tripDay = this.route()?.date;
+    if (!tripDay || !latest.recorded_at) return null;
+    return indiaDay(latest.recorded_at) >= indiaDay(tripDay) ? latest : null;
   });
 
   protected readonly step = computed<SettleStep>(() => {

@@ -14,3 +14,8 @@
 - **Not checked:** a real backend (no integration test; no local database), a real device, the count end to end against the dashboard.
 - **Known limits:** a "pending" or "approved" state is read from the van's records only, so an old approval can hide the nudge for a new trip (same gap as the daily-count rule above). A cash handover queued for the same trip also makes the count screen say "Queued" until it syncs (both use the route id).
 
+**2026-12-20 (count must cover the trip):** Settling now needs the van's latest count to be approved **and recorded on or after the trip's own India day** (BR-14, a daily count). An approval from before the trip no longer lets a later trip settle: the server answers `ROUTE_RECONCILIATION_PENDING` ("This van's last approved count is from before this trip. Count the van again…"), the settle drawer goes back to the count step, and the Driver app's "Count your van" card returns. A count recorded the evening of the trip and approved or settled the next morning is still fine. This also closes the first "known limit" above.
+- **Decision to confirm:** "same day" is read as *the trip's day*, not the day of settling, so a driver's evening count can be approved and settled next morning. If you want it strictly the day of settling, say so.
+- **Checked:** backend unit tests (2113, 2 new + 2 updated), ruff, mypy; dashboard `feature-dispatch` tests (155, 2 new), lint, `nx build dashboard`.
+- **Not checked:** against a real backend.
+

@@ -7,7 +7,7 @@
 - [x] 5. Driver return count: backend endpoints and use cases, Driver app screen and Today nudge, tests (see STATUS).
 
 ## Found, not done
-- Settling checks only that the van's *latest* count is approved, not its date, so an old approval lets any later trip settle. BR-14 asks for a daily count. Needs an owner decision (backend rule).
+- ~~Settling checked only the latest count, not its date.~~ Done 2026-12-20: the count must be from the trip's day or later (see STATUS).
 - Reject a count inside the drawer (needs a reason box).
 - The Admin mobile app has no settle screen; trips are settled on the dashboard. (The Driver app now counts the van.)
 - An integration test for the return-count endpoints (needs a local database).
