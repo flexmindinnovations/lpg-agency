@@ -31,7 +31,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { DatePipe, formatDate } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
@@ -49,6 +49,7 @@ import {
 } from '../add-orders-drawer/add-orders-drawer';
 import { AddressesToFixDrawer } from '../addresses-to-fix-drawer/addresses-to-fix-drawer';
 import { CopyRouteDrawer } from '../copy-route-drawer/copy-route-drawer';
+import { SettleTripDrawer } from '../settle-trip-drawer/settle-trip-drawer';
 import { NewRouteDrawer } from '../new-route-drawer/new-route-drawer';
 import { firstPart } from '../place-search';
 import { dayCrew, markBusy } from '../day-crew';
@@ -147,7 +148,7 @@ function errorMessageFor(error: unknown, isOn: (module: string) => boolean = () 
       if (!isOn('inventory')) {
         return "This trip's vehicle needs an approved reconciliation before it can be settled. That is done in Inventory, which is switched off for this agency. Ask your platform administrator to switch it on.";
       }
-      return "This trip's vehicle needs an approved reconciliation before it can be settled. Approve one from Inventory first.";
+      return "This trip's vehicle needs an approved reconciliation before it can be settled. Use Settle this trip on the trip to count the van and get the count approved.";
     case 'INVALID_STATE_TRANSITION':
       return 'That action is not valid for the trip in its current state.';
     case 'INSUFFICIENT_STOCK':
@@ -200,6 +201,7 @@ type TripAction = 'cancel' | 'optimize' | 'reconcile';
     NewRouteDrawer,
     StartRouteDrawer,
     CopyRouteDrawer,
+    SettleTripDrawer,
     AddOrdersDrawer,
     AddressesToFixDrawer,
   ],
@@ -234,6 +236,7 @@ export class FeatureDispatch implements OnInit {
     this.masterRoutes().filter((m) => m.is_active),
   );
   protected readonly showCopyRoute = signal(false);
+  protected readonly showSettleTrip = signal(false);
   protected readonly showAddOrders = signal(false);
   protected readonly addOrdersRouteId = signal<string | null>(null);
   protected readonly addOrdersOrderId = signal<string | null>(null);
@@ -250,7 +253,6 @@ export class FeatureDispatch implements OnInit {
   private readonly weighmentService = inject(WeighmentService);
   private readonly authTokenStore = inject(AuthTokenStore);
   private readonly notify = inject(NotifyService);
-  private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly wsService = inject(WebSocketService);
@@ -1313,34 +1315,18 @@ export class FeatureDispatch implements OnInit {
     });
   }
 
-  protected goToInventoryReconciliation(): void {
-    const route = this.selectedRoute();
-    if (!route) {
-      void this.router.navigate(['/inventory']);
+  /** "Settle trip": with Inventory on, the guided steps; with it off, the server's own answer. */
+  protected onSettleTrip(): void {
+    if (this.hasInventory()) {
+      this.showSettleTrip.set(true);
       return;
     }
+    this.onReconcileRoute();
+  }
 
-    let cylinderTypeId: string | undefined;
-    for (const stop of route.stops ?? []) {
-      const order = this.orderById().get(stop.order_id);
-      if (order?.lines && order.lines.length > 0) {
-        cylinderTypeId = order.lines[0].cylinder_type_id;
-        break;
-      }
-    }
-    if (!cylinderTypeId && route.loaded_lines && route.loaded_lines.length > 0) {
-      cylinderTypeId = route.loaded_lines[0].cylinder_type_id;
-    }
-
-    const queryParams: Record<string, string> = {
-      type: 'vehicle',
-      id: route.vehicle_id,
-    };
-    if (cylinderTypeId) {
-      queryParams['cylinder_type_id'] = cylinderTypeId;
-    }
-
-    void this.router.navigate(['/inventory'], { queryParams });
+  protected onTripSettled(): void {
+    this.refreshSelectedRoute();
+    this.refreshAfterMutation('Trip settled.');
   }
 
   protected openCashHandoverForm(): void {

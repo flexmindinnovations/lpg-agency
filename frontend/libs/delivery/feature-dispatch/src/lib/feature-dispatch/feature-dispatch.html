@@ -701,7 +701,7 @@
           <span>Cancel trip</span>
         </button>
         } @if (canReconcileRoute()) {
-        <button pButton type="button" [disabled]="loading()" (click)="onReconcileRoute()">
+        <button pButton type="button" [disabled]="loading()" (click)="onSettleTrip()">
           <i [class]="isRunning('reconcile') ? 'pi pi-spin pi-spinner' : 'pi pi-check-square'"></i>
           <span>Settle trip</span>
         </button>
@@ -749,15 +749,17 @@
             which is switched off for this agency.</span
           >
           } @else {
-          <span>Settling needs an approved reconciliation for this vehicle.</span>
+          <span
+            >This trip is back. To settle it, count the cylinders left on the van and have someone
+            approve the count. We'll walk you through it.</span
+          >
           <button
             pButton
             type="button"
-            text
             class="reconcile-inventory-link"
-            (click)="goToInventoryReconciliation()"
+            (click)="showSettleTrip.set(true)"
           >
-            <span>Go to Inventory</span>
+            <span>Settle this trip</span>
             <i class="pi pi-arrow-right" aria-hidden="true"></i>
           </button>
           }
@@ -1012,3 +1014,9 @@
   (counted)="addressesToFixCount.set($event)"
 />
 }
+<lpg-settle-trip-drawer
+  [(visible)]="showSettleTrip"
+  [route]="selectedRoute()"
+  [cylinderNames]="cylinderTypeNameById()"
+  (settled)="onTripSettled()"
+/>

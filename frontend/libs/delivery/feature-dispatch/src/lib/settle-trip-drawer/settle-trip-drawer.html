@@ -1,0 +1,179 @@
+<p-drawer
+  [(visible)]="visible"
+  position="right"
+  [modal]="true"
+  styleClass="!w-full md:!w-[var(--drawer-width)]"
+  [header]="title()"
+>
+  <ng-template #content>
+    <div class="dialog-form">
+      <div class="dialog-form__fields">
+        <p class="settle-intro">
+          Before a trip is settled, the cylinders left on its van are counted and someone else
+          approves the count. It keeps the stock honest. Three short steps:
+        </p>
+
+        @if (error(); as msg) {
+        <p-message severity="error">{{ msg }}</p-message>
+        } @if (loading()) {
+        <p class="settle-hint">Loading the van's stock…</p>
+        } @else {
+
+        <lpg-section-card heading="1. Count the van">
+          <ng-container headerActions>
+            <p-tag
+              [value]="step() === 'count' ? 'Do this now' : 'Done'"
+              [severity]="step() === 'count' ? 'info' : 'success'"
+            />
+          </ng-container>
+          @if (step() !== 'count') {
+          <p class="settle-hint">The van was counted.</p>
+          } @else {
+          <p class="settle-hint">
+            Look at the van and count what is really on it. The numbers are what the books show; if
+            they match, leave them and press the button.
+          </p>
+          @if (!canCount()) {
+          <p-message severity="warn">
+            You don't have permission to count stock. Ask someone in the office who does, then come
+            back to this trip.
+          </p-message>
+          } @else if (rows().length === 0) {
+          <p class="settle-hint">The van has no stock on record and nothing was loaded on it.</p>
+          } @else {
+          <table class="settle-table">
+            <thead>
+              <tr>
+                <th scope="col">Cylinder</th>
+                <th scope="col" class="settle-num">In the books</th>
+                <th scope="col" class="settle-num">On the van</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.cylinderTypeId + row.status) {
+              <tr>
+                <td>{{ row.name }} · {{ statusWord(row.status) }}</td>
+                <td class="settle-num">{{ row.recorded }}</td>
+                <td class="settle-num">
+                  <input
+                    pInputText
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    step="1"
+                    class="settle-input"
+                    [id]="'settle_' + row.cylinderTypeId + '_' + row.status"
+                    [attr.aria-label]="'Counted ' + row.name + ' ' + statusWord(row.status)"
+                    [value]="row.actual"
+                    (input)="setActual(row, $any($event.target).valueAsNumber)"
+                  />
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+          @if (differs()) {
+          <p-message severity="warn">
+            The count differs from the books. That is allowed; a manager will see the difference
+            when they approve it.
+          </p-message>
+          }
+          <div class="settle-step-actions">
+            <button pButton type="button" [disabled]="working()" (click)="submitCount()">
+              @if (working()) {<i class="pi pi-spin pi-spinner"></i> } {{ differs() ? 'Send the
+              count for approval' : 'The count matches, send it' }}
+            </button>
+          </div>
+          } }
+        </lpg-section-card>
+
+        <lpg-section-card heading="2. Get the count approved">
+          <ng-container headerActions>
+            <p-tag
+              [value]="step() === 'approve' ? 'Do this now' : step() === 'settle' ? 'Done' : 'Next'"
+              [severity]="step() === 'approve' ? 'info' : step() === 'settle' ? 'success' : 'secondary'"
+            />
+          </ng-container>
+          @if (step() === 'approve') {
+          <table class="settle-table">
+            <thead>
+              <tr>
+                <th scope="col">Cylinder</th>
+                <th scope="col" class="settle-num">In the books</th>
+                <th scope="col" class="settle-num">Counted</th>
+                <th scope="col" class="settle-num">Difference</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (record of pending(); track record.id) {
+              <tr>
+                <td>{{ typeName(record.cylinder_type_id) }} · {{ statusWord(record.status) }}</td>
+                <td class="settle-num">{{ record.expected_quantity }}</td>
+                <td class="settle-num">{{ record.actual_quantity }}</td>
+                <td class="settle-num" [class.settle-diff]="record.variance !== 0">
+                  {{ record.variance > 0 ? '+' : '' }}{{ record.variance }}
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+          @if (canApproveAny()) {
+          <p class="settle-hint">Check the numbers above, then approve.</p>
+          <div class="settle-step-actions">
+            <button pButton type="button" [disabled]="working()" (click)="approveAll()">
+              @if (working()) {<i class="pi pi-spin pi-spinner"></i> } Approve the count
+            </button>
+          </div>
+          } @else {
+          <p-message severity="info">
+            @if (canApprove()) { You made this count, so someone else has to approve it. } @else {
+            Approving needs a Warehouse Manager or an Agency Admin. } Ask them to open this trip in
+            Dispatch and press <strong>Settle this trip</strong>. They can approve it from there.
+          </p-message>
+          }
+          <p class="settle-hint">
+            Counted wrong? Open
+            <button pButton type="button" text class="settle-link" (click)="openInventory()">
+              Inventory
+            </button>
+            to reject the count and count again.
+          </p>
+          } @else if (step() === 'count') {
+          <p class="settle-hint">
+            After the count is sent, a Warehouse Manager or an Agency Admin checks it here. It
+            cannot be the person who counted.
+          </p>
+          } @else {
+          <p class="settle-hint">The van's count was approved.</p>
+          }
+        </lpg-section-card>
+
+        <lpg-section-card heading="3. Settle the trip">
+          <ng-container headerActions>
+            <p-tag
+              [value]="step() === 'settle' ? 'Do this now' : 'Next'"
+              [severity]="step() === 'settle' ? 'info' : 'secondary'"
+            />
+          </ng-container>
+          @if (step() === 'settle') {
+          <p class="settle-hint">The count is approved. You can settle the trip now.</p>
+          <div class="settle-step-actions">
+            <button pButton type="button" [disabled]="working()" (click)="settle()">
+              @if (working()) {<i class="pi pi-spin pi-spinner"></i> } Settle the trip
+            </button>
+          </div>
+          } @else {
+          <p class="settle-hint">Available once the count is approved.</p>
+          }
+        </lpg-section-card>
+        }
+      </div>
+
+      <div class="modal-actions">
+        <button pButton type="button" severity="secondary" (click)="visible.set(false)">
+          Close
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</p-drawer>
