@@ -33,7 +33,9 @@ from lpg.api.v1.dependencies.delivery import (
     get_load_and_dispatch_route_use_case,
     get_load_vehicle_for_route_use_case,
     get_optimize_route_sequence_use_case,
+    get_record_route_return_count_use_case,
     get_route_repository,
+    get_route_return_count_use_case,
 )
 from lpg.api.v1.dependencies.identity import get_current_principal, require_permission
 from lpg.api.v1.dependencies.order import get_idempotency_service
@@ -45,8 +47,10 @@ from lpg.api.v1.schemas.route import (
     LoadVehicleRequest,
     OptimizeRouteResponse,
     PlanRouteRequest,
+    RecordReturnCountRequest,
     RoutePageResponse,
     RouteResponse,
+    RouteReturnCountResponse,
     UpdateRouteStatusRequest,
 )
 from lpg.application.common.errors import NotFoundError
@@ -66,6 +70,8 @@ from lpg.application.delivery.use_cases import (
     GetActiveRouteForDriverQuery,
     GetActiveRouteForDriverUseCase,
     GetRouteQuery,
+    GetRouteReturnCountQuery,
+    GetRouteReturnCountUseCase,
     GetRouteUseCase,
     ListRoutesQuery,
     ListRoutesUseCase,
@@ -76,6 +82,9 @@ from lpg.application.delivery.use_cases import (
     LoadVehicleLine,
     PlanRouteCommand,
     PlanRouteUseCase,
+    RecordRouteReturnCountCommand,
+    RecordRouteReturnCountUseCase,
+    ReturnCountLine,
     UpdateRouteStatusCommand,
     UpdateRouteStatusUseCase,
 )
@@ -373,6 +382,78 @@ async def load_and_dispatch_route(
         )
     )
     return RouteResponse.model_validate(route)
+
+
+@router.get(
+    "/{route_id}/return-count",
+    response_model=RouteReturnCountResponse,
+    summary="What the driver counts on the van at the end of a trip",
+    dependencies=[Depends(require_permission("routes:deliver"))],
+)
+async def get_route_return_count(
+    route_id: uuid.UUID,
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    driver_repository: Annotated[DriverRepository, Depends(get_driver_repository)],
+    use_case: Annotated[GetRouteReturnCountUseCase, Depends(get_route_return_count_use_case)],
+) -> RouteReturnCountResponse:
+    """The lines to count (cylinder type and status — never the expected
+    quantity, so the count is blind) and whether a count is already waiting
+    for approval. A driver sees only their own route; another's is `404`."""
+    scoped_driver_id, _ = await _resolve_read_scope(principal, driver_repository)
+    result = await use_case.execute(
+        GetRouteReturnCountQuery(route_id=route_id, expected_driver_id=scoped_driver_id)
+    )
+    return RouteReturnCountResponse.model_validate(result)
+
+
+@router.post(
+    "/{route_id}/return-count",
+    response_model=RouteReturnCountResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Driver counts the van at the end of a trip",
+    dependencies=[Depends(require_permission("routes:deliver"))],
+)
+async def record_route_return_count(
+    http_request: Request,
+    route_id: uuid.UUID,
+    body: RecordReturnCountRequest,
+    principal: Annotated[AuthenticatedPrincipal, Depends(get_current_principal)],
+    driver_repository: Annotated[DriverRepository, Depends(get_driver_repository)],
+    use_case: Annotated[
+        RecordRouteReturnCountUseCase, Depends(get_record_route_return_count_use_case)
+    ],
+    idempotency_service: Annotated[IdempotencyService, Depends(get_idempotency_service)],
+) -> RouteReturnCountResponse:
+    """Records the driver's count as **pending** reconciliation counts, one
+    per line, in one transaction. Stock does not change until a manager (not
+    the driver) approves it in Inventory; the trip can be settled after that.
+    `409` if the trip is not `completed` or a count is already waiting.
+    `Idempotency-Key` optional (the offline Driver App sends one)."""
+    actor_id = _require_actor(principal)
+    scoped_driver_id, _ = await _resolve_read_scope(principal, driver_repository)
+
+    async def _operation() -> dict[str, Any]:
+        result = await use_case.execute(
+            RecordRouteReturnCountCommand(
+                route_id=route_id,
+                recorded_by=actor_id,
+                lines=[
+                    ReturnCountLine(line.cylinder_type_id, line.status, line.actual_quantity)
+                    for line in body.lines
+                ],
+                expected_driver_id=scoped_driver_id,
+            )
+        )
+        return RouteReturnCountResponse.model_validate(result).model_dump(mode="json")
+
+    result = await run_idempotent(
+        idempotency_service,
+        tenant_id=principal.tenant_id,
+        idempotency_key=http_request.headers.get("Idempotency-Key"),
+        fingerprint_payload={"route_id": str(route_id), **body.model_dump(mode="json")},
+        operation=_operation,
+    )
+    return RouteReturnCountResponse.model_validate(result)
 
 
 @router.post(

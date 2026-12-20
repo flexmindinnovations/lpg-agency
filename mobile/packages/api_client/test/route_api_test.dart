@@ -279,5 +279,63 @@ void main() {
       final routes = result.when(onSuccess: (r) => r, onFailure: (_) => null);
       expect(routes, hasLength(1));
     });
+
+    test('getReturnCount reads the lines to count and the state', () async {
+      final client = ApiClient(baseUrl: 'https://api.test');
+      client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {
+        expect(options.path, '/api/v1/routes/route-1/return-count');
+        return jsonResponse({
+          'route_id': 'route-1',
+          'state': 'none',
+          'slots': [
+            {'cylinder_type_id': 'ct-1', 'status': 'filled'},
+            {'cylinder_type_id': 'ct-1', 'status': 'empty'},
+          ],
+        }, 200);
+      });
+
+      final result = await RouteApi(client.dio).getReturnCount('route-1');
+
+      final count = result.when(onSuccess: (c) => c, onFailure: (_) => null);
+      expect(count!.needsCounting, isTrue);
+      expect(count.slots.map((s) => s.status), ['filled', 'empty']);
+    });
+
+    test(
+      'submitReturnCount posts every line with an idempotency key',
+      () async {
+        final client = ApiClient(baseUrl: 'https://api.test');
+        client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {
+          expect(options.method, 'POST');
+          expect(options.path, '/api/v1/routes/route-1/return-count');
+          expect(options.headers['Idempotency-Key'], isNotNull);
+          expect(options.data, {
+            'lines': [
+              {
+                'cylinder_type_id': 'ct-1',
+                'status': 'filled',
+                'actual_quantity': 3,
+              },
+            ],
+          });
+          return jsonResponse({
+            'route_id': 'route-1',
+            'state': 'pending',
+            'slots': <Object>[],
+          }, 201);
+        });
+
+        final result = await RouteApi(client.dio).submitReturnCount('route-1', [
+          const ReturnCountLine(
+            cylinderTypeId: 'ct-1',
+            status: 'filled',
+            actualQuantity: 3,
+          ),
+        ]);
+
+        final count = result.when(onSuccess: (c) => c, onFailure: (_) => null);
+        expect(count!.isPending, isTrue);
+      },
+    );
   });
 }

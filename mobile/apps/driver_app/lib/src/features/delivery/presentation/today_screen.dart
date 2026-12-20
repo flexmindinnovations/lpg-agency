@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../i18n/driver_strings.dart';
 import '../../cash_handover/data/cash_handover_provider.dart';
 import '../../profile/data/profile_provider.dart';
+import '../../return_count/data/return_count_provider.dart';
 import '../../van_load/data/van_load_provider.dart';
 import '../data/active_route_provider.dart';
 import 'widgets/location_sharing_card.dart';
@@ -27,6 +28,7 @@ class TodayScreen extends ConsumerWidget {
         onRefresh: () {
           ref.invalidate(routeHistoryProvider);
           ref.invalidate(pendingCashHandoversProvider);
+          ref.invalidate(pendingReturnCountsProvider);
           ref.invalidate(myCashInHandProvider);
           ref.invalidate(pendingLoadProvider);
           return ref.refresh(activeRouteProvider.future);
@@ -57,8 +59,12 @@ class TodayScreen extends ConsumerWidget {
             final pendingCash =
                 ref.watch(pendingCashHandoversProvider).value ?? const [];
             final pendingLoad = ref.watch(pendingLoadProvider).value;
+            final pendingCounts =
+                ref.watch(pendingReturnCountsProvider).value ?? const [];
             final sections = <Widget>[
               if (pendingLoad != null) _PendingLoadCard(route: pendingLoad),
+              for (final finished in pendingCounts)
+                _PendingReturnCountCard(route: finished),
               for (final view in pendingCash) _PendingCashCard(view: view),
               if (route == null)
                 const Padding(
@@ -339,6 +345,33 @@ class _PendingLoadCard extends StatelessWidget {
           : "$total cylinder${total == 1 ? '' : 's'} for today's route",
       onTap: () =>
           context.pushNamed('vanLoad', pathParameters: {'routeId': route.id}),
+    );
+  }
+}
+
+/// Nudge shown once a trip finishes and the van has not been counted: the
+/// count is what lets the office settle the trip. The route is gone from
+/// `activeRouteProvider` by then, so this is the driver's way back to it.
+class _PendingReturnCountCard extends StatelessWidget {
+  const _PendingReturnCountCard({required this.route});
+
+  final RouteSummary route;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = route.day;
+    return LpgActionCard(
+      icon: LpgIcons.cylinder,
+      title: 'Count your van',
+      message:
+          'Your ${day == null ? '' : '${LpgFormat.date(day)} '}trip is '
+          'finished. Count the cylinders left on the van so the office '
+          'can close the trip.',
+      actionLabel: 'Count van',
+      onTap: () => context.pushNamed(
+        'returnCount',
+        pathParameters: {'routeId': route.id},
+      ),
     );
   }
 }

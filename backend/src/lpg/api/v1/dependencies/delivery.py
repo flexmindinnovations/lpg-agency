@@ -31,8 +31,10 @@ from lpg.application.delivery.use_cases import (
     AssignOrderToRouteUseCase,
     CompleteRouteReconciliationUseCase,
     ConfirmRouteLoadUseCase,
+    GetRouteReturnCountUseCase,
     LoadAndDispatchRouteUseCase,
     LoadVehicleForRouteUseCase,
+    RecordRouteReturnCountUseCase,
 )
 from lpg.application.inventory.ports import (
     InventoryLocationRepository,
@@ -202,6 +204,35 @@ def get_complete_route_reconciliation_use_case(
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
 ) -> CompleteRouteReconciliationUseCase:
     return CompleteRouteReconciliationUseCase(
+        route_repository, inventory_location_repository, reconciliation_repository, unit_of_work
+    )
+
+
+def get_route_return_count_use_case(
+    route_repository: Annotated[RouteRepository, Depends(get_route_repository)],
+    inventory_location_repository: Annotated[
+        InventoryLocationRepository, Depends(get_inventory_location_repository)
+    ],
+    reconciliation_repository: Annotated[
+        ReconciliationRecordRepository, Depends(get_reconciliation_record_repository)
+    ],
+) -> GetRouteReturnCountUseCase:
+    return GetRouteReturnCountUseCase(
+        route_repository, inventory_location_repository, reconciliation_repository
+    )
+
+
+def get_record_route_return_count_use_case(
+    route_repository: Annotated[RouteRepository, Depends(get_route_repository)],
+    inventory_location_repository: Annotated[
+        InventoryLocationRepository, Depends(get_inventory_location_repository)
+    ],
+    reconciliation_repository: Annotated[
+        ReconciliationRecordRepository, Depends(get_reconciliation_record_repository)
+    ],
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> RecordRouteReturnCountUseCase:
+    return RecordRouteReturnCountUseCase(
         route_repository, inventory_location_repository, reconciliation_repository, unit_of_work
     )
 

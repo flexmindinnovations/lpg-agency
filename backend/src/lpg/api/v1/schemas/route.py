@@ -129,3 +129,30 @@ class LoadAndDispatchRequest(BaseModel):
     order_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
     #: Spare cylinders to carry on top of what the orders need.
     extra_lines: list[LoadVehicleLineRequest] = Field(default_factory=list, max_length=50)
+
+
+class ReturnCountSlotResponse(BaseModel):
+    """One line the driver counts. No expected quantity: a blind count."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    cylinder_type_id: uuid.UUID
+    status: str
+
+
+class RouteReturnCountResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    route_id: uuid.UUID
+    state: Literal["none", "pending", "approved"]
+    slots: list[ReturnCountSlotResponse]
+
+
+class ReturnCountLineRequest(BaseModel):
+    cylinder_type_id: uuid.UUID
+    status: str = Field(min_length=1, max_length=20)
+    actual_quantity: int = Field(ge=0, le=100_000)
+
+
+class RecordReturnCountRequest(BaseModel):
+    lines: list[ReturnCountLineRequest] = Field(min_length=1, max_length=50)

@@ -10729,6 +10729,24 @@
         "title": "RecordPaymentRequest",
         "type": "object"
       },
+      "RecordReturnCountRequest": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnCountLineRequest"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "title": "RecordReturnCountRequest",
+        "type": "object"
+      },
       "RecordWeighmentRequest": {
         "properties": {
           "cylinder_type_id": {
@@ -11955,6 +11973,54 @@
         "title": "ResolveComplaintRequest",
         "type": "object"
       },
+      "ReturnCountLineRequest": {
+        "properties": {
+          "actual_quantity": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Actual Quantity",
+            "type": "integer"
+          },
+          "cylinder_type_id": {
+            "format": "uuid",
+            "title": "Cylinder Type Id",
+            "type": "string"
+          },
+          "status": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cylinder_type_id",
+          "status",
+          "actual_quantity"
+        ],
+        "title": "ReturnCountLineRequest",
+        "type": "object"
+      },
+      "ReturnCountSlotResponse": {
+        "description": "One line the driver counts. No expected quantity: a blind count.",
+        "properties": {
+          "cylinder_type_id": {
+            "format": "uuid",
+            "title": "Cylinder Type Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cylinder_type_id",
+          "status"
+        ],
+        "title": "ReturnCountSlotResponse",
+        "type": "object"
+      },
       "ReviewCashHandoverRequest": {
         "properties": {
           "note": {
@@ -12270,6 +12336,38 @@
           "version"
         ],
         "title": "RouteResponse",
+        "type": "object"
+      },
+      "RouteReturnCountResponse": {
+        "properties": {
+          "route_id": {
+            "format": "uuid",
+            "title": "Route Id",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnCountSlotResponse"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "pending",
+              "approved"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route_id",
+          "state",
+          "slots"
+        ],
+        "title": "RouteReturnCountResponse",
         "type": "object"
       },
       "RouteStopResponse": {
@@ -28136,6 +28234,102 @@
           }
         },
         "summary": "Close out a route once its vehicle has been reconciled",
+        "tags": [
+          "Routes"
+        ]
+      }
+    },
+    "/api/v1/routes/{route_id}/return-count": {
+      "get": {
+        "description": "The lines to count (cylinder type and status — never the expected\nquantity, so the count is blind) and whether a count is already waiting\nfor approval. A driver sees only their own route; another's is `404`.",
+        "operationId": "get_route_return_count_api_v1_routes__route_id__return_count_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteReturnCountResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the driver counts on the van at the end of a trip",
+        "tags": [
+          "Routes"
+        ]
+      },
+      "post": {
+        "description": "Records the driver's count as **pending** reconciliation counts, one\nper line, in one transaction. Stock does not change until a manager (not\nthe driver) approves it in Inventory; the trip can be settled after that.\n`409` if the trip is not `completed` or a count is already waiting.\n`Idempotency-Key` optional (the offline Driver App sends one).",
+        "operationId": "record_route_return_count_api_v1_routes__route_id__return_count_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "route_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Route Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordReturnCountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteReturnCountResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Driver counts the van at the end of a trip",
         "tags": [
           "Routes"
         ]

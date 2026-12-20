@@ -3,6 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver_app/src/features/cash_handover/data/cash_handover_provider.dart';
 import 'package:driver_app/src/features/delivery/data/active_route_provider.dart';
 import 'package:driver_app/src/features/profile/data/profile_provider.dart';
+import 'package:driver_app/src/features/return_count/data/return_count_provider.dart';
 import 'package:driver_app/src/features/delivery/data/location_sharing.dart';
 import 'package:driver_app/src/features/delivery/presentation/today_screen.dart';
 import 'package:driver_app/src/i18n/driver_strings.dart';
@@ -67,6 +68,7 @@ Widget _screen({
   RouteSummary? route,
   RouteCashHandover? pendingCash,
   RouteSummary? pendingLoad,
+  List<RouteSummary> pendingCounts = const [],
 }) => ProviderScope(
   overrides: [
     activeRouteProvider.overrideWith((ref) async => route),
@@ -86,6 +88,7 @@ Widget _screen({
     ),
     pendingCashHandoversProvider.overrideWith((ref) async => [?pendingCash]),
     pendingLoadProvider.overrideWith((ref) async => pendingLoad),
+    pendingReturnCountsProvider.overrideWith((ref) async => pendingCounts),
     locationSharingControllerProvider.overrideWithValue(_FakeController()),
     locationSharingStateProvider.overrideWith(
       (ref) => Stream.value(const LocationSharingState()),
@@ -252,6 +255,27 @@ void main() {
 
       expect(find.text('Cash reconciliation pending'), findsOneWidget);
       expect(find.textContaining('Declare ₹1,200.00'), findsOneWidget);
+    });
+
+    testWidgets('nudges the driver to count the van after a finished trip', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _screen(pendingCounts: [_route(status: 'completed')]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Count your van'), findsOneWidget);
+      expect(find.text('Count van'), findsOneWidget);
+    });
+
+    testWidgets('no van-count nudge when nothing needs counting', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_screen());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Count your van'), findsNothing);
     });
 
     testWidgets('nudges the driver to check the van load', (tester) async {

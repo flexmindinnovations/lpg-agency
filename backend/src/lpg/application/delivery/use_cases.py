@@ -30,11 +30,16 @@ from lpg.application.common.errors import (
     ValidationError,
     VehicleAlreadyOnTripError,
 )
-from lpg.application.inventory.use_cases import GetOrCreateInventoryLocationUseCase
+from lpg.application.inventory.use_cases import (
+    CreateReconciliationRecordCommand,
+    CreateReconciliationRecordUseCase,
+    GetOrCreateInventoryLocationUseCase,
+)
 from lpg.domain.delivery.compliance_document import ComplianceDocument
 from lpg.domain.delivery.driver import Driver
 from lpg.domain.delivery.route import LoadedLine, Route
 from lpg.domain.delivery.vehicle import Vehicle
+from lpg.domain.inventory.inventory_location import CYLINDER_STATUSES
 from lpg.domain.order.vehicle_capacity_checker import VehicleCapacityChecker
 
 if TYPE_CHECKING:
@@ -1156,6 +1161,184 @@ class CompleteRouteReconciliationUseCase:
         await self._route_repository.save(route)
         await self._unit_of_work.commit()
         return route
+
+
+# ==========================================================================
+# Driver's return count (end of trip)
+# ==========================================================================
+
+
+@dataclass(frozen=True, slots=True)
+class ReturnCountSlot:
+    """One thing the driver counts: a cylinder type in a status. Deliberately
+    carries no expected quantity — the driver counts what is on the van, not
+    what the books say (a blind count), so the variance is honest."""
+
+    cylinder_type_id: uuid.UUID
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class RouteReturnCount:
+    route_id: uuid.UUID
+    #: `none` (nothing counted yet), `pending` (counted, waiting for a manager)
+    #: or `approved` (the van's latest count is approved).
+    state: str
+    slots: list[ReturnCountSlot]
+
+
+@dataclass(frozen=True, slots=True)
+class ReturnCountLine:
+    cylinder_type_id: uuid.UUID
+    status: str
+    actual_quantity: int
+
+
+@dataclass(frozen=True, slots=True)
+class GetRouteReturnCountQuery(Query):
+    route_id: uuid.UUID
+    #: Set for a `driver` principal: another driver's route is a 404.
+    expected_driver_id: uuid.UUID | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RecordRouteReturnCountCommand(Command):
+    route_id: uuid.UUID
+    recorded_by: uuid.UUID
+    lines: list[ReturnCountLine]
+    expected_driver_id: uuid.UUID | None = None
+
+
+async def _visible_route(
+    repository: RouteRepository, route_id: uuid.UUID, expected_driver_id: uuid.UUID | None
+) -> Route:
+    route = await repository.get_by_id(route_id)
+    if route is None or (expected_driver_id is not None and route.driver_id != expected_driver_id):
+        msg = f"No route visible with id {route_id}."
+        raise NotFoundError(msg, route_id=str(route_id))
+    return route
+
+
+class GetRouteReturnCountUseCase:
+    """What the driver should count on the van at the end of a trip, and
+    whether a count is already waiting for approval."""
+
+    def __init__(
+        self,
+        route_repository: RouteRepository,
+        inventory_location_repository: InventoryLocationRepository,
+        reconciliation_repository: ReconciliationRecordRepository,
+    ) -> None:
+        self._route_repository = route_repository
+        self._inventory_repository = inventory_location_repository
+        self._reconciliation_repository = reconciliation_repository
+
+    async def execute(self, query: GetRouteReturnCountQuery) -> RouteReturnCount:
+        route = await _visible_route(
+            self._route_repository, query.route_id, query.expected_driver_id
+        )
+        location = await self._inventory_repository.get_by_location_ref("vehicle", route.vehicle_id)
+        slots = _return_count_slots(route, location)
+        if location is None:
+            return RouteReturnCount(route.id, "none", slots)
+        records = await self._reconciliation_repository.list_for_location(location.id, limit=50)
+        if any(record.state == "pending" for record in records):
+            state = "pending"
+        elif records and records[0].state == "approved":
+            state = "approved"
+        else:
+            state = "none"
+        return RouteReturnCount(route.id, state, slots)
+
+
+def _return_count_slots(route: Route, location: InventoryLocation | None) -> list[ReturnCountSlot]:
+    """Everything the books say is on the van, plus a `filled` line for each
+    type the trip loaded that the books show none of — so a driver can say
+    "I have none left" rather than the line being missing."""
+    seen: set[tuple[uuid.UUID, str]] = set()
+    slots: list[ReturnCountSlot] = []
+    if location is not None:
+        for (type_id, status), quantity in location.balances.items():
+            if status in CYLINDER_STATUSES and quantity > 0:
+                seen.add((type_id, status))
+                slots.append(ReturnCountSlot(type_id, status))
+    for line in route.loaded_lines:
+        if (line.cylinder_type_id, "filled") not in seen:
+            seen.add((line.cylinder_type_id, "filled"))
+            slots.append(ReturnCountSlot(line.cylinder_type_id, "filled"))
+    return sorted(slots, key=lambda slot: (str(slot.cylinder_type_id), slot.status))
+
+
+class RecordRouteReturnCountUseCase:
+    """The driver counts the van at the end of the trip. Records one *pending*
+    count per line, all in one transaction. Stock does not change: a manager
+    (never the driver who counted) approves it, then the trip can be settled.
+    """
+
+    def __init__(
+        self,
+        route_repository: RouteRepository,
+        inventory_location_repository: InventoryLocationRepository,
+        reconciliation_repository: ReconciliationRecordRepository,
+        unit_of_work: UnitOfWork,
+    ) -> None:
+        self._route_repository = route_repository
+        self._inventory_repository = inventory_location_repository
+        self._reconciliation_repository = reconciliation_repository
+        self._unit_of_work = unit_of_work
+        self._create_record = CreateReconciliationRecordUseCase(
+            inventory_location_repository, reconciliation_repository, unit_of_work
+        )
+
+    async def execute(self, command: RecordRouteReturnCountCommand) -> RouteReturnCount:
+        route = await _visible_route(
+            self._route_repository, command.route_id, command.expected_driver_id
+        )
+        if route.status != "completed":
+            msg = "The van can be counted once the trip is finished."
+            raise ConflictError(msg, route_id=str(route.id), status=route.status)
+        self._validate(command.lines)
+
+        location = await self._inventory_repository.get_by_location_ref("vehicle", route.vehicle_id)
+        if location is not None:
+            records = await self._reconciliation_repository.list_for_location(
+                location.id, state="pending", limit=1
+            )
+            if records:
+                msg = "This van's count is already waiting for approval."
+                raise ConflictError(msg, route_id=str(route.id))
+
+        for line in command.lines:
+            await self._create_record.stage(
+                CreateReconciliationRecordCommand(
+                    tenant_id=route.tenant_id,
+                    location_type="vehicle",
+                    location_ref_id=route.vehicle_id,
+                    cylinder_type_id=line.cylinder_type_id,
+                    status=line.status,
+                    actual_quantity=line.actual_quantity,
+                    recorded_by=command.recorded_by,
+                )
+            )
+        await self._unit_of_work.commit()
+        return RouteReturnCount(route.id, "pending", [])
+
+    @staticmethod
+    def _validate(lines: list[ReturnCountLine]) -> None:
+        if not lines:
+            msg = "Count at least one cylinder type."
+            raise ValidationError(msg)
+        keys = [(line.cylinder_type_id, line.status) for line in lines]
+        if len(set(keys)) != len(keys):
+            msg = "Each cylinder type and status can be counted only once."
+            raise ValidationError(msg)
+        for line in lines:
+            if line.status not in CYLINDER_STATUSES:
+                msg = f"'{line.status}' is not a status a count can use."
+                raise ValidationError(msg, status=line.status)
+            if line.actual_quantity < 0:
+                msg = "A count cannot be negative."
+                raise ValidationError(msg)
 
 
 class UpdateRouteStatusUseCase:
