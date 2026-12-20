@@ -13,5 +13,36 @@
     "failedSheet": {
       "title": "Why did the delivery fail?"
     }
+  },
+  "returnCount": {
+    "title": "Count your van",
+    "nudge": {
+      "title": "Count your van",
+      "messageOnDay": "Your {day: String} trip is finished. Count the cylinders left on the van so the office can close the trip.",
+      "message": "Your trip is finished. Count the cylinders left on the van so the office can close the trip.",
+      "action": "Count van"
+    },
+    "intro": "Trip finished. Count every cylinder still on the van and type how many you see. The office checks it against the books.",
+    "nothingOnVan": "The books show nothing on this van. Tell the office if you still have cylinders on board.",
+    "fieldHint": "How many?",
+    "send": "Send count",
+    "enterEveryLine": "Enter a number for every line. Type 0 if none.",
+    "confirmTitle": "Send your count",
+    "confirmMessage": "You counted {total: int} cylinders on the van. The office will check it. Send it?",
+    "sent": "Count sent to the office.",
+    "sendFailed": "Couldn't send your count: {error: String}",
+    "loadFailed": "Could not load this route.\n{error: String}",
+    "queued": {
+      "title": "Queued",
+      "message": "Your count is saved.\nIt will be sent once you are back online."
+    },
+    "pending": {
+      "title": "Waiting for the office",
+      "message": "Your count is with the office. They will check it, then the trip can be settled."
+    },
+    "approved": {
+      "title": "Count approved",
+      "message": "The office approved the count. Nothing more to do."
+    }
   }
 }

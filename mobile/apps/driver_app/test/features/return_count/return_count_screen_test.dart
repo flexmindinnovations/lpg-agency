@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:driver_app/src/features/return_count/data/return_count_provider.dart';
 import 'package:driver_app/src/features/return_count/presentation/return_count_screen.dart';
 import 'package:driver_app/src/features/van_load/data/van_load_provider.dart';
+import 'package:driver_app/src/i18n/driver_strings.dart';
 import 'package:driver_app/src/offline/pending_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -51,6 +52,7 @@ Widget _host(
   ],
   child: MaterialApp(
     theme: LpgTheme.light,
+    localizationsDelegates: driverLocalizationsDelegates,
     home: const ReturnCountScreen(routeId: 'r1'),
   ),
 );

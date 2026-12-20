@@ -360,14 +360,14 @@ class _PendingReturnCountCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = route.day;
+    final strings = context.strings.returnCount.nudge;
     return LpgActionCard(
       icon: LpgIcons.cylinder,
-      title: 'Count your van',
-      message:
-          'Your ${day == null ? '' : '${LpgFormat.date(day)} '}trip is '
-          'finished. Count the cylinders left on the van so the office '
-          'can close the trip.',
-      actionLabel: 'Count van',
+      title: strings.title,
+      message: day == null
+          ? strings.message
+          : strings.messageOnDay(day: LpgFormat.date(day)),
+      actionLabel: strings.action,
       onTap: () => context.pushNamed(
         'returnCount',
         pathParameters: {'routeId': route.id},

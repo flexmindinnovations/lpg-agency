@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../i18n/driver_strings.dart';
 import '../../../offline/delivery_mutations.dart';
 import '../../../offline/pending_sync.dart';
 import '../../van_load/data/van_load_provider.dart';
@@ -46,9 +47,7 @@ class _ReturnCountScreenState extends ConsumerState<ReturnCountScreen> {
     for (final slot in count.slots) {
       final quantity = int.tryParse(_controllerFor(slot).text.trim());
       if (quantity == null || quantity < 0) {
-        setState(
-          () => _error = 'Enter a number for every line. Type 0 if none.',
-        );
+        setState(() => _error = context.strings.returnCount.enterEveryLine);
         return;
       }
       lines.add(
@@ -62,10 +61,10 @@ class _ReturnCountScreenState extends ConsumerState<ReturnCountScreen> {
 
     final confirmed = await LpgFeedback.confirm(
       context,
-      title: 'Send your count',
-      message:
-          'You counted ${lines.fold<int>(0, (sum, l) => sum + l.actualQuantity)} '
-          'cylinders on the van. The office will check it. Send it?',
+      title: context.strings.returnCount.confirmTitle,
+      message: context.strings.returnCount.confirmMessage(
+        total: lines.fold<int>(0, (sum, l) => sum + l.actualQuantity),
+      ),
     );
     if (confirmed != true || !mounted) return;
 
@@ -81,7 +80,7 @@ class _ReturnCountScreenState extends ConsumerState<ReturnCountScreen> {
       if (!mounted) return;
       setState(() {
         _submitting = false;
-        _error = "Couldn't send your count: $e";
+        _error = context.strings.returnCount.sendFailed(error: '$e');
       });
       return;
     }
@@ -90,7 +89,7 @@ class _ReturnCountScreenState extends ConsumerState<ReturnCountScreen> {
     ref.invalidate(routeReturnCountProvider(widget.routeId));
     LpgFeedback.showToast(
       context,
-      'Count sent to the office.',
+      context.strings.returnCount.sent,
       tone: LpgTone.success,
     );
     setState(() => _submitting = false);
@@ -108,31 +107,30 @@ class _ReturnCountScreenState extends ConsumerState<ReturnCountScreen> {
         false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Count your van')),
+      appBar: AppBar(title: Text(context.strings.returnCount.title)),
       body: countAsync.when(
         loading: () => const LpgSkeletonList(itemCount: 3),
         error: (err, _) => LpgErrorState(
-          message: 'Could not load this route.\n$err',
+          message: context.strings.returnCount.loadFailed(error: '$err'),
           onRetry: () =>
               ref.invalidate(routeReturnCountProvider(widget.routeId)),
         ),
         data: (count) {
           if (queued || count.isPending) {
+            final strings = context.strings.returnCount;
             return LpgEmptyState(
-              title: queued ? 'Queued' : 'Waiting for the office',
+              title: queued ? strings.queued.title : strings.pending.title,
               message: queued
-                  ? 'Your count is saved.\nIt will be sent once you are back '
-                        'online.'
-                  : 'Your count is with the office. They will check it, '
-                        'then the trip can be settled.',
+                  ? strings.queued.message
+                  : strings.pending.message,
               icon: queued ? LpgIcons.upload : LpgIcons.pending,
               tone: LpgTone.info,
             );
           }
           if (count.isApproved) {
-            return const LpgEmptyState(
-              title: 'Count approved',
-              message: 'The office approved the count. Nothing more to do.',
+            return LpgEmptyState(
+              title: context.strings.returnCount.approved.title,
+              message: context.strings.returnCount.approved.message,
               icon: LpgIcons.successFilled,
               tone: LpgTone.success,
             );
@@ -186,15 +184,12 @@ class _Form extends StatelessWidget {
         LpgBanner(
           tone: LpgTone.info,
           icon: LpgIcons.cylinder,
-          message:
-              'Trip finished. Count every cylinder still on the van and '
-              'type how many you see. The office checks it against the books.',
+          message: context.strings.returnCount.intro,
         ),
         const SizedBox(height: LpgSpacing.md),
         if (count.slots.isEmpty)
           Text(
-            'The books show nothing on this van. Tell the office if you '
-            'still have cylinders on board.',
+            context.strings.returnCount.nothingOnVan,
             style: text.bodyMedium?.copyWith(color: colors.textSecondary),
           )
         else
@@ -210,7 +205,7 @@ class _Form extends StatelessWidget {
                     label:
                         '${names[slot.cylinderTypeId] ?? 'Cylinder'} · '
                         '${returnCountStatusLabel(slot.status)}',
-                    hintText: 'How many?',
+                    hintText: context.strings.returnCount.fieldHint,
                     controller: controllerFor(slot),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -222,7 +217,7 @@ class _Form extends StatelessWidget {
         const SizedBox(height: LpgSpacing.xl),
         if (count.slots.isNotEmpty)
           LpgButton(
-            label: 'Send count',
+            label: context.strings.returnCount.send,
             icon: LpgIcons.check,
             expand: true,
             isLoading: submitting,
