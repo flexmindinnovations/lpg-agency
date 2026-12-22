@@ -8,6 +8,7 @@ import 'package:design_system/design_system.dart';
 import 'package:driver_app/src/features/cash_handover/data/cash_handover_provider.dart';
 import 'package:driver_app/src/features/delivery/data/active_route_provider.dart';
 import 'package:driver_app/src/features/delivery/presentation/today_screen.dart';
+import 'package:driver_app/src/features/return_count/data/return_count_provider.dart';
 import 'package:driver_app/src/features/van_load/data/van_load_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,6 +53,7 @@ Future<void> _pump(
         activeRouteProvider.overrideWith(body),
         pendingCashHandoversProvider.overrideWith((ref) async => []),
         pendingLoadProvider.overrideWith((ref) async => null),
+        pendingReturnCountsProvider.overrideWith((ref) async => []),
         myCashInHandProvider.overrideWith((ref) async => null),
         routeHistoryProvider.overrideWith((ref) async => []),
       ],

@@ -781,17 +781,8 @@
   white-space: nowrap;
 }
 
-/* `overflow-x: auto` clips on the other axis too, so the focus ring of the
-   Spare field (it sits outside the field) was cut off on the last row. The
-   wrap is padded by the ring's reach and pulled back by the same amount, so
-   the ring fits and the table keeps its place. */
 .load-sheet-wrap {
-  --load-sheet-ring-reach: calc(
-    var(--component-focus-ring-width) + var(--component-focus-ring-offset)
-  );
   overflow-x: auto;
-  padding: var(--load-sheet-ring-reach);
-  margin: calc(-1 * var(--load-sheet-ring-reach));
 }
 
 .load-sheet {
@@ -821,10 +812,4 @@
 .load-sheet__short {
   display: block;
   font-weight: var(--typography-label-font-weight);
-}
-
-/* PrimeNG renders the spare input outside this component's view, so the
-   width has to reach through encapsulation. */
-:host ::ng-deep .load-sheet__spare {
-  inline-size: 4.5rem;
 }

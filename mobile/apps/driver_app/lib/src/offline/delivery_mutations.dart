@@ -133,6 +133,24 @@ class DeliveryMutations {
     );
   }
 
+  /// The driver's end-of-trip count of the van. Queued like the cash
+  /// handover so it is not lost in a dead zone; the office approves it.
+  Future<void> submitReturnCount({
+    required String routeId,
+    required List<ReturnCountLine> lines,
+  }) {
+    return _coordinator.enqueueOperation(
+      'route_return_count',
+      jsonEncode({
+        'path': '/api/v1/routes/$routeId/return-count',
+        'body': {
+          'lines': [for (final line in lines) line.toJson()],
+        },
+        'aggregateId': routeId,
+      }),
+    );
+  }
+
   /// `out_for_delivery → delivered` with proof of delivery. The signature
   /// and photo are optional — only what was captured is uploaded. `dacCode` is
   /// the OMC's own separate Delivery Authentication Code (Phase 20

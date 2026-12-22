@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import '../../../i18n/driver_strings.dart';
 import '../../cash_handover/data/cash_handover_provider.dart';
 import '../../profile/data/profile_provider.dart';
+import '../../return_count/data/return_count_provider.dart';
 import '../../van_load/data/van_load_provider.dart';
 import '../data/active_route_provider.dart';
 import 'widgets/location_sharing_card.dart';
+import 'widgets/stop_tile.dart';
 
 /// The Driver App's home tab: today's route at a glance — status, progress,
 /// the next stop to hit, and the live-location-sharing switch.
@@ -26,6 +28,7 @@ class TodayScreen extends ConsumerWidget {
         onRefresh: () {
           ref.invalidate(routeHistoryProvider);
           ref.invalidate(pendingCashHandoversProvider);
+          ref.invalidate(pendingReturnCountsProvider);
           ref.invalidate(myCashInHandProvider);
           ref.invalidate(pendingLoadProvider);
           return ref.refresh(activeRouteProvider.future);
@@ -56,8 +59,12 @@ class TodayScreen extends ConsumerWidget {
             final pendingCash =
                 ref.watch(pendingCashHandoversProvider).value ?? const [];
             final pendingLoad = ref.watch(pendingLoadProvider).value;
+            final pendingCounts =
+                ref.watch(pendingReturnCountsProvider).value ?? const [];
             final sections = <Widget>[
               if (pendingLoad != null) _PendingLoadCard(route: pendingLoad),
+              for (final finished in pendingCounts)
+                _PendingReturnCountCard(route: finished),
               for (final view in pendingCash) _PendingCashCard(view: view),
               if (route == null)
                 const Padding(
@@ -72,6 +79,21 @@ class TodayScreen extends ConsumerWidget {
                 _RouteHero(route: route),
                 const LpgSectionHeader(title: 'Up next'),
                 _NextStopCard(route: route),
+                if (_laterStops(route).isNotEmpty) ...[
+                  LpgSectionHeader(
+                    title:
+                        'Then · ${_laterStops(route).length} more '
+                        '${_laterStops(route).length == 1 ? 'stop' : 'stops'}',
+                    // A long run is read in full on the Deliveries tab.
+                    actionLabel: _laterStops(route).length > _laterStopsShown
+                        ? 'See all'
+                        : null,
+                    onAction: () => context.goNamed('deliveries'),
+                  ),
+                  _LaterStops(
+                    stops: _laterStops(route).take(_laterStopsShown).toList(),
+                  ),
+                ],
                 const _CashInHandCard(),
                 const LpgSectionHeader(title: 'Live location'),
                 LocationSharingCard(route: route),
@@ -112,10 +134,16 @@ class _RouteHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicle = ref.watch(driverProfileProvider).value?.vehicle;
+    final day = route.day;
     final subtitle = [
-      if (route.date case final date?) LpgFormat.date(date),
+      if (day != null) LpgFormat.date(DateTime(day.year, day.month, day.day)),
+      ?route.routeNumber,
+      ?route.road,
       if (vehicle != null) vehicle.registrationNumber,
     ].join(' · ');
+    // Trips are saved ahead: the one nearest today is shown, and one for a
+    // later day must not read as today's.
+    final isLater = day != null && day.isAfter(indiaDay(DateTime.now()));
     final colors = context.lpgColors;
     final text = context.lpgText;
     final total = route.stops.length;
@@ -133,7 +161,7 @@ class _RouteHero extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  "Today's route",
+                  isLater ? 'Next trip' : "Today's route",
                   style: text.titleSmall?.copyWith(color: colors.heroMuted),
                 ),
               ),
@@ -193,6 +221,38 @@ class _RouteHero extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// How many of the later stops Today lists; a run of 30 or 40 would push the
+/// next stop's neighbours (cash, live location) off the screen.
+const _laterStopsShown = 3;
+
+bool _isOpen(RouteStopSummary s) =>
+    s.status != 'delivered' && s.status != 'failed';
+
+/// The stops still to do after the next one, in route order, so the driver
+/// sees the whole run and not only the first stop.
+List<RouteStopSummary> _laterStops(RouteSummary route) =>
+    route.stops.where(_isOpen).skip(1).toList();
+
+class _LaterStops extends StatelessWidget {
+  const _LaterStops({required this.stops});
+
+  final List<RouteStopSummary> stops;
+
+  @override
+  Widget build(BuildContext context) => LpgGroupedList(
+    children: [
+      for (final stop in stops)
+        StopTile(
+          stop: stop,
+          onTap: () => context.goNamed(
+            'stop',
+            pathParameters: {'orderId': stop.orderId},
+          ),
+        ),
+    ],
+  );
 }
 
 class _NextStopCard extends StatelessWidget {
@@ -285,6 +345,33 @@ class _PendingLoadCard extends StatelessWidget {
           : "$total cylinder${total == 1 ? '' : 's'} for today's route",
       onTap: () =>
           context.pushNamed('vanLoad', pathParameters: {'routeId': route.id}),
+    );
+  }
+}
+
+/// Nudge shown once a trip finishes and the van has not been counted: the
+/// count is what lets the office settle the trip. The route is gone from
+/// `activeRouteProvider` by then, so this is the driver's way back to it.
+class _PendingReturnCountCard extends StatelessWidget {
+  const _PendingReturnCountCard({required this.route});
+
+  final RouteSummary route;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = route.day;
+    final strings = context.strings.returnCount.nudge;
+    return LpgActionCard(
+      icon: LpgIcons.cylinder,
+      title: strings.title,
+      message: day == null
+          ? strings.message
+          : strings.messageOnDay(day: LpgFormat.date(day)),
+      actionLabel: strings.action,
+      onTap: () => context.pushNamed(
+        'returnCount',
+        pathParameters: {'routeId': route.id},
+      ),
     );
   }
 }

@@ -89,6 +89,54 @@ final class RouteApi {
     }
   }
 
+  /// What the driver should count on the van at the end of a trip and
+  /// whether a count is already waiting for approval
+  /// (`GET /routes/{id}/return-count`).
+  Future<Result<RouteReturnCount>> getReturnCount(String routeId) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/routes/$routeId/return-count',
+      );
+      if (response.data == null) {
+        return const FailureResult(Failure(message: 'Response data is null'));
+      }
+      return Success(RouteReturnCount.fromJson(response.data!));
+    } on DioException catch (e) {
+      return FailureResult(mapDioError(e));
+    } catch (e) {
+      return FailureResult(Failure(message: e.toString()));
+    }
+  }
+
+  /// The driver's count of the van (`POST /routes/{id}/return-count`). It is
+  /// recorded as pending; a manager approves it. `409` if the trip is not
+  /// finished or a count is already waiting.
+  Future<Result<RouteReturnCount>> submitReturnCount(
+    String routeId,
+    List<ReturnCountLine> lines, {
+    String? idempotencyKey,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/routes/$routeId/return-count',
+        data: {
+          'lines': [for (final line in lines) line.toJson()],
+        },
+        options: Options(
+          headers: {'Idempotency-Key': idempotencyKey ?? const Uuid().v4()},
+        ),
+      );
+      if (response.data == null) {
+        return const FailureResult(Failure(message: 'Response data is null'));
+      }
+      return Success(RouteReturnCount.fromJson(response.data!));
+    } on DioException catch (e) {
+      return FailureResult(mapDioError(e));
+    } catch (e) {
+      return FailureResult(Failure(message: e.toString()));
+    }
+  }
+
   /// Report the driver's current position. Only accepted while the route is
   /// `in_progress` (else the backend answers `409`).
   Future<Result<void>> reportLocation(

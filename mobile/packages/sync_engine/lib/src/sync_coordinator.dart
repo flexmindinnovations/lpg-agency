@@ -570,6 +570,7 @@ class SyncCoordinator {
       case 'order_reschedule':
       case 'cash_handover_declare':
       case 'route_confirm_load':
+      case 'route_return_count':
         final decoded = jsonDecode(op.payload) as Map<String, dynamic>;
         await _apiClient.dio.post(
           decoded['path'] as String,

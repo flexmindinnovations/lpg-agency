@@ -17,6 +17,7 @@ import 'features/notifications/presentation/notifications_screen.dart';
 import 'features/profile/presentation/profile_screen.dart';
 import 'features/shell/presentation/app_shell.dart';
 import 'features/sync/presentation/sync_status_screen.dart';
+import 'features/return_count/presentation/return_count_screen.dart';
 import 'features/van_load/presentation/van_load_screen.dart';
 import 'login_screen.dart';
 import 'splash_screen.dart';
@@ -111,6 +112,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'cashHandover',
         builder: (context, state) => LpgContentWidth(
           child: CashHandoverScreen(routeId: state.pathParameters['routeId']!),
+        ),
+      ),
+      GoRoute(
+        path: '/routes/:routeId/return-count',
+        name: 'returnCount',
+        builder: (context, state) => LpgContentWidth(
+          child: ReturnCountScreen(routeId: state.pathParameters['routeId']!),
         ),
       ),
       GoRoute(

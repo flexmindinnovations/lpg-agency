@@ -463,6 +463,14 @@ class CreateReconciliationRecordUseCase:
     async def execute(
         self, command: CreateReconciliationRecordCommand
     ) -> ReconciliationRecordEntry:
+        record = await self.stage(command)
+        await self._unit_of_work.commit()
+        return record
+
+    async def stage(self, command: CreateReconciliationRecordCommand) -> ReconciliationRecordEntry:
+        """Validates and writes the count **without committing**, so a caller
+        that records several counts in one command (a driver's return count)
+        commits them together."""
         if command.status not in CYLINDER_STATUSES:
             msg = f"Cylinder status '{command.status}' is not valid."
             raise ValidationError(msg, field="status")
@@ -489,7 +497,6 @@ class CreateReconciliationRecordUseCase:
             actual_quantity=command.actual_quantity,
             recorded_by=command.recorded_by,
         )
-        await self._unit_of_work.commit()
         return record
 
 

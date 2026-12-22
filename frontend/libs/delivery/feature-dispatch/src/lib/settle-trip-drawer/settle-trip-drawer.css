@@ -1,0 +1,48 @@
+.settle-intro,
+.settle-hint {
+  margin: 0 0 var(--spacing-md);
+  color: var(--color-text-secondary);
+}
+
+.settle-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  margin-block-end: var(--spacing-md);
+}
+
+.settle-table th,
+.settle-table td {
+  padding: var(--spacing-sm) 0;
+  text-align: start;
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+.settle-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.settle-table .settle-num {
+  text-align: end;
+}
+
+.settle-diff {
+  color: var(--color-status-warning);
+  font-weight: 600;
+}
+
+.settle-step-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--spacing-md);
+}
+
+.settle-link.p-button {
+  padding: 0;
+  min-block-size: 0;
+  block-size: auto;
+}
+
+.settle-input {
+  inline-size: 6rem;
+  text-align: end;
+}

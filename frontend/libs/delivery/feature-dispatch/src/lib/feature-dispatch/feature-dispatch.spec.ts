@@ -57,7 +57,6 @@ describe('FeatureDispatch with modules switched off', () => {
     const { component } = open([]);
     const sheet = component as unknown as {
       tripOrderIds: { set: (ids: Set<string>) => void };
-      tripSpares: { set: (spares: Record<string, number>) => void };
       tripSubmitLabel: () => string;
     };
 

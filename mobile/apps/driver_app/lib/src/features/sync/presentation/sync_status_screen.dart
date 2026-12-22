@@ -201,6 +201,7 @@ class _IssueCard extends StatelessWidget {
       'order_failed_delivery' => 'Failed delivery$ref',
       'order_reschedule' => 'Reschedule$ref',
       'cash_handover_declare' => 'Cash handover$ref',
+      'route_return_count' => 'Van count$ref',
       _ => op.type,
     };
   }

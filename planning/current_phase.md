@@ -35,6 +35,8 @@ LPG Agency Management Platform
 **2026-11-27 sign-in keys:** the repository holds no sign-in keys. Each
 environment generates its own with `backend/scripts/generate_jwt_keys.py`.
 
+**2026-12-20 update:** settling a finished trip is now guided: a drawer walks staff through counting the van, getting the count approved and settling, instead of sending them to Inventory: [`planning/features/83-guided-trip-settlement/`](./features/83-guided-trip-settlement/STATUS.md). Dashboard only; no backend change.
+
 **2026-12-13 update:** route-based dispatch for commercial agencies (the admin creates routes from point A to B each morning; customers are matched to them by pincode and map position; a trip that loses its driver or van is recovered with a relief crew or rescheduled) has the owner's approval for phase 1 (2026-12-14): [`planning/features/82-route-based-dispatch/`](./features/82-route-based-dispatch/PLAN.md), ADR-083 (accepted for phase 1). Phase 1 is under way: the backend and the dashboard screens are built; the customer app and a copy-route button are not.
 
 **2026-11-19 update:** the Home dashboard revamp (animated charts and an answers-first layout, built on existing data) is under way: [`planning/features/65-dashboard-revamp/`](./features/65-dashboard-revamp/STATUS.md), ADR-075, research in `docs/research/dashboard-revamp.md`.

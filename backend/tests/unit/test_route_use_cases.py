@@ -10,7 +10,7 @@ repository's `save()` was called and `commit()` was never called.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
@@ -889,7 +889,11 @@ class TestLoadVehicleForRouteUseCase:
 
 class TestCompleteRouteReconciliationUseCase:
     def _approved_record(
-        self, *, location_id: uuid.UUID, approved_by: uuid.UUID | None
+        self,
+        *,
+        location_id: uuid.UUID,
+        approved_by: uuid.UUID | None,
+        recorded_at: datetime | None = None,
     ) -> ReconciliationRecordEntry:
         return ReconciliationRecordEntry(
             id=uuid.uuid4(),
@@ -903,7 +907,34 @@ class TestCompleteRouteReconciliationUseCase:
             recorded_by=uuid.uuid4(),
             approved_by=approved_by,
             approved_at=datetime.now(UTC) if approved_by is not None else None,
+            recorded_at=recorded_at or datetime.now(UTC),
         )
+
+    async def test_an_approval_from_before_the_trip_cannot_settle_it(
+        self,
+        mock_route_repo: MagicMock,
+        mock_inventory_repo: MagicMock,
+        mock_reconciliation_repo: MagicMock,
+        mock_uow: MagicMock,
+    ) -> None:
+        route = _make_route(status="completed")
+        vehicle_location = _make_vehicle_location(location_ref_id=route.vehicle_id)
+        mock_route_repo.get_by_id.return_value = route
+        mock_inventory_repo.get_by_location_ref.return_value = vehicle_location
+        mock_reconciliation_repo.get_latest_for_location.return_value = self._approved_record(
+            location_id=vehicle_location.id,
+            approved_by=uuid.uuid4(),
+            recorded_at=route.date - timedelta(days=3),
+        )
+
+        use_case = CompleteRouteReconciliationUseCase(
+            mock_route_repo, mock_inventory_repo, mock_reconciliation_repo, mock_uow
+        )
+        with pytest.raises(RouteReconciliationPendingError, match="before this trip"):
+            await use_case.execute(CompleteRouteReconciliationCommand(route_id=route.id))
+
+        mock_route_repo.save.assert_not_called()
+        mock_uow.commit.assert_not_called()
 
     async def test_completes_when_reconciliation_approved(
         self,
