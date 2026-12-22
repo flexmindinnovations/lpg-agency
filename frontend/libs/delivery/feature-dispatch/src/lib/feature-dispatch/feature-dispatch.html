@@ -513,10 +513,6 @@
                 <tr>
                   <th scope="col">Cylinder</th>
                   <th scope="col">For orders</th>
-                  @if (hasInventory()) {
-                  <th scope="col">Already on van</th>
-                  }
-                  <th scope="col">Spare</th>
                   <th scope="col">To load</th>
                   @if (hasInventory()) {
                   <th scope="col">In godown</th>
@@ -528,20 +524,6 @@
                 <tr [class.load-sheet__row--short]="row.short">
                   <th scope="row">{{ row.name }}</th>
                   <td>{{ row.forOrders }}</td>
-                  @if (hasInventory()) {
-                  <td>{{ row.onVan }}</td>
-                  }
-                  <td>
-                    <p-inputnumber
-                      [inputId]="'trip_spare_' + row.id"
-                      [name]="'trip_spare_' + row.id"
-                      [ariaLabel]="'Spare ' + row.name"
-                      [min]="0"
-                      inputStyleClass="load-sheet__spare"
-                      [ngModel]="row.spare"
-                      (ngModelChange)="setTripSpare(row.id, $event)"
-                    />
-                  </td>
                   <td><strong>{{ row.toLoad }}</strong></td>
                   @if (hasInventory()) {
                   <td>
@@ -559,8 +541,8 @@
           </div>
           @if (tripShort()) {
           <p-message severity="error">
-            The godown doesn't have enough filled cylinders. Remove some orders or spares, or
-            receive stock first.
+            The godown doesn't have enough filled cylinders. Remove some orders or receive stock
+            first.
           </p-message>
           } @if (tripOverCapacity()) {
           <p-message severity="warn">

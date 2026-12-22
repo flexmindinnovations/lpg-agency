@@ -665,7 +665,6 @@ export class FeatureDispatch implements OnInit {
   private readonly tripDayCrew = dayCrew(this.showTripSheet, this.tripDate);
   protected readonly tripWarehouseId = signal<string | null>(null);
   protected readonly tripOrderIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly tripSpares = signal<Readonly<Record<string, number>>>({});
   protected readonly tripError = signal<string | null>(null);
   /** Filled cylinders per type — loaded when the godown/van is picked. */
   private readonly godownStock = signal<ReadonlyMap<string, number> | null>(null);
@@ -723,7 +722,6 @@ export class FeatureDispatch implements OnInit {
       if (!picked.has(order.id)) continue;
       for (const line of order.lines) add(line.cylinder_type_id, line.quantity_ordered);
     }
-    const spares = this.tripSpares();
     const godown = this.godownStock();
     const van = this.vanStock();
     return this.cylinderTypes()
@@ -731,15 +729,13 @@ export class FeatureDispatch implements OnInit {
       .map((c) => {
         const forOrders = needed.get(c.id) ?? 0;
         const onVan = van.get(c.id) ?? 0;
-        const spare = spares[c.id] ?? 0;
-        const toLoad = Math.max(0, forOrders - onVan) + spare;
+        const toLoad = Math.max(0, forOrders - onVan);
         const inGodown = godown ? (godown.get(c.id) ?? 0) : null;
         return {
           id: c.id,
           name: c.name,
           forOrders,
           onVan,
-          spare,
           toLoad,
           inGodown,
           short: inGodown !== null && toLoad > inGodown,
@@ -812,7 +808,6 @@ export class FeatureDispatch implements OnInit {
     this.tripVehicleId.set(null);
     this.tripDate.set(new Date());
     this.tripOrderIds.set(new Set(preselectOrder ? [preselectOrder.id] : []));
-    this.tripSpares.set({});
     this.tripError.set(null);
     this.vanStock.set(new Map());
     this.tripCrewNote.set(null);
@@ -855,7 +850,6 @@ export class FeatureDispatch implements OnInit {
     this.tripVehicleId.set(route.vehicle_id);
     this.tripDate.set(new Date(route.date));
     this.tripOrderIds.set(new Set());
-    this.tripSpares.set({});
     this.tripError.set(null);
     this.loadVanStock(route.vehicle_id);
     this.onTripWarehouseChange(this.defaultTripWarehouseId());
@@ -918,10 +912,6 @@ export class FeatureDispatch implements OnInit {
     this.tripOrderIds.set(new Set(picked ? this.tripCandidateOrders().map((o) => o.id) : []));
   }
 
-  protected setTripSpare(cylinderTypeId: string, quantity: number | null): void {
-    this.tripSpares.set({ ...this.tripSpares(), [cylinderTypeId]: Math.max(0, quantity ?? 0) });
-  }
-
   protected onSubmitTrip(): void {
     if (!this.canSubmitTrip()) return;
     this.loading.set(true);
@@ -954,14 +944,10 @@ export class FeatureDispatch implements OnInit {
   private readonly isModuleOn = (module: string) => this.modules.isEnabled(module);
 
   private dispatchTrip(route: RouteResponse): void {
-    const spares = this.tripSpares();
     this.deliveryService
       .loadAndDispatchRoute(route.id, {
         warehouse_id: this.tripWarehouseId() as string,
         order_ids: [...this.tripOrderIds()],
-        extra_lines: Object.entries(spares)
-          .filter(([, quantity]) => quantity > 0)
-          .map(([cylinder_type_id, quantity]) => ({ cylinder_type_id, quantity })),
       })
       .subscribe({
         next: () => {
