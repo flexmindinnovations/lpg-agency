@@ -9,7 +9,8 @@ The agency buys filled cylinders from vendors (OMCs, and private brands such as 
 - **Record the input GST** on each bill (CGST and SGST, or IGST) so it can be totalled for a period.
 - **Type the bill in.** No PDF reading in this feature.
 - **A receipt without a bill is still allowed** (stock can arrive before the bill). Today's vendor-only receipt stays as it is, and it is linked to a bill line later.
-- **Cylinder sizes:** the owner will list every size the vendors sell. Until then 21 kg commercial is known to be missing from the standard list (ADR-079).
+- **Roles confirmed:** bills are recorded, edited and cancelled by agency admin, manager and accountant (`purchases:manage`); payments by agency admin and accountant (`purchases:pay`); receiving stays with `inventory:load`.
+- **Cylinder sizes:** no new sizes. A bill line can name only a cylinder type the agency already has, from the standard list (ADR-079). The sample bill's 21 kg commercial size is not on that list, so a bill like it cannot be recorded until the agency has a matching size; the form says so and points an admin to Cylinders & Prices.
 
 ## Rules proposed here (to be confirmed)
 1. A bill has: vendor, bill number, bill date, due date, terms (free text, for example CASH), notes, and one or more lines. A line has: cylinder type, quantity, rate (up to 4 decimals), GST rate, HSN. The line amount is quantity x rate, rounded to 2 decimals. The system works out sub total, tax and total. A round-off of up to Re 1 is allowed.
@@ -43,8 +44,7 @@ Reading the vendor PDF, purchase orders, debit notes and returns to vendor, vend
 ## Risks
 - The agency GSTIN must be set to split the tax; some agencies may not have set it.
 - A receipt linked to the wrong line: only same vendor and cylinder type are offered, and the quantity must fit.
-- New sizes (21 kg) must exist before a bill can name them.
+- A size on a vendor's bill that the agency does not have (such as 21 kg) blocks recording that line; the form must say what to do.
 
 ## Open for the owner
-1. Confirm the roles for `purchases:manage` and `purchases:pay`.
-2. The list of cylinder sizes the vendors sell.
+None. All questions are answered.

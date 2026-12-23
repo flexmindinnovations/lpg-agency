@@ -1,8 +1,7 @@
 # Tasks - 85 Vendor bills
 
-## Blocked on the owner
-- [ ] Sizes list from the owner; add them to the standard cylinder size list (ADR-079).
-- [ ] Answers to the two open questions in PLAN.md (roles, sizes). Receipt without a bill: decided, kept and linked later.
+## Decided by the owner
+- Roles, sizes (no new ones) and receipts without a bill: see PLAN.md. Nothing is blocked.
 
 ## Backend
 - [ ] 1. Supergas as a supplier brand (vendor, receipt and return codes; migration for the check constraints).
