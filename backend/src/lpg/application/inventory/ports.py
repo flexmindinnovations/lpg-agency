@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from datetime import date, datetime
 
     from lpg.domain.inventory.inventory_location import InventoryLocation
+    from lpg.domain.inventory.vendor import Vendor
 
 
 @dataclass(frozen=True, slots=True)
@@ -338,3 +339,37 @@ class ReorderPolicyRepository(Protocol):
         ...
 
     async def mark_reorder_notified(self, policy_id: uuid.UUID) -> None: ...
+
+
+class VendorRepository(Protocol):
+    """Cylinder suppliers (feature 84). Tenant isolation is row-level security."""
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, vendor: Vendor) -> None: ...
+
+    async def get_by_id(self, vendor_id: uuid.UUID) -> Vendor | None: ...
+
+    async def get_by_name(self, name: str) -> Vendor | None:
+        """A live vendor with this name, ignoring case."""
+        ...
+
+    async def get_by_gstin(self, gstin: str) -> Vendor | None: ...
+
+    async def list_vendors(
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        search: str | None = None,
+        omc: str | None = None,
+        is_active: bool | None = None,
+    ) -> list[Vendor]: ...
+
+    async def count_vendors(
+        self,
+        *,
+        search: str | None = None,
+        omc: str | None = None,
+        is_active: bool | None = None,
+    ) -> int: ...

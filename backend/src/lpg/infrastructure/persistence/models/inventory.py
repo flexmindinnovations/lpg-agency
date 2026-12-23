@@ -278,3 +278,47 @@ class ReorderPolicyModel(Base):
         DateTime(timezone=True), server_default=text("now()")
     )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+
+
+class VendorModel(Base):
+    """Maps `inventory.vendor` (migration `b7c1e4a9d352`): a cylinder supplier."""
+
+    __tablename__ = "vendor"
+    __table_args__ = {"schema": "inventory"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    omc: Mapped[str] = mapped_column(String(20))
+    plant_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    contact_person: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    phone: Mapped[str] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    address_line: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    state_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
+    pincode: Mapped[str | None] = mapped_column(String(6), nullable=True)
+    gstin: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    pan: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    payment_terms: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    bank_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    bank_account_number: Mapped[str | None] = mapped_column(String(18), nullable=True)
+    bank_ifsc: Mapped[str | None] = mapped_column(String(11), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean(), server_default=text("true"))
+
+    # Audit columns
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    is_deleted: Mapped[bool] = mapped_column(Boolean(), server_default=text("false"))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer(), server_default=text("1"))
