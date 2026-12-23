@@ -11,13 +11,13 @@ Work one task at a time; tick only when implemented and verified.
 - [x] 6. Tenant-isolation test for vendors; ruff, `mypy --strict`, `lint-imports`, `pytest`.
 
 ## Dashboard
-- [ ] 7. Data-access: vendor service and generated client types.
-- [ ] 8. Vendors page (grid, search, add and edit drawer, deactivate), route, guards, sidebar item; Add, Edit and Deactivate only for `tenant:configure`, read-only for others.
-- [ ] 9. Goods receipt modal: required, searchable Vendor dropdown replaces Source OMC; the no-vendors message differs for admins and others; vendor shown in receipt views.
-- [ ] 10. Unit tests; add the new conventions to `ui-conventions.spec.ts` only if a new rule is introduced; `nx test lint`, `nx build dashboard`; browser check against a faked API.
+- [x] 7. Data-access: vendor service and generated client types.
+- [x] 8. Vendors page (grid, search, add and edit drawer, deactivate), route, guards, sidebar item; Add, Edit and Deactivate only for `tenant:configure`, read-only for others.
+- [x] 9. Goods receipt modal: required, searchable Vendor dropdown replaces Source OMC; the no-vendors message differs for admins and others; vendor shown in receipt views.
+- [x] 10. Unit tests; add the new conventions to `ui-conventions.spec.ts` only if a new rule is introduced; `nx test lint`, `nx build dashboard`; browser check against a faked API.
 
 ## Docs
-- [ ] 11. STATUS.md, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rule note for vendors (docs), ADR only if an architectural decision changes.
+- [x] 11. STATUS.md, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rule note for vendors (docs), ADR only if an architectural decision changes.
 
 ## Found, not done
 - "Return to OMC" also takes an OMC code; link it to a vendor in a follow-up.

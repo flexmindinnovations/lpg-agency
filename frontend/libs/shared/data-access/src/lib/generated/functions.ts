@@ -613,6 +613,10 @@ export type { OptimizeRouteSequenceApiV1RoutesRouteIdOptimizePost$Params as Opti
 export { optimizeRouteSequenceApiV1RoutesRouteIdOptimizePost as optimizeRouteSequenceApiV1RoutesRouteIdOptimizePost } from './fn/routes/optimize-route-sequence-api-v-1-routes-route-id-optimize-post';
 export type { CompleteRouteReconciliationApiV1RoutesRouteIdReconcilePost$Params as CompleteRouteReconciliationApiV1RoutesRouteIdReconcilePost$Params } from './fn/routes/complete-route-reconciliation-api-v-1-routes-route-id-reconcile-post';
 export { completeRouteReconciliationApiV1RoutesRouteIdReconcilePost as completeRouteReconciliationApiV1RoutesRouteIdReconcilePost } from './fn/routes/complete-route-reconciliation-api-v-1-routes-route-id-reconcile-post';
+export type { GetRouteReturnCountApiV1RoutesRouteIdReturnCountGet$Params as GetRouteReturnCountApiV1RoutesRouteIdReturnCountGet$Params } from './fn/routes/get-route-return-count-api-v-1-routes-route-id-return-count-get';
+export { getRouteReturnCountApiV1RoutesRouteIdReturnCountGet as getRouteReturnCountApiV1RoutesRouteIdReturnCountGet } from './fn/routes/get-route-return-count-api-v-1-routes-route-id-return-count-get';
+export type { RecordRouteReturnCountApiV1RoutesRouteIdReturnCountPost$Params as RecordRouteReturnCountApiV1RoutesRouteIdReturnCountPost$Params } from './fn/routes/record-route-return-count-api-v-1-routes-route-id-return-count-post';
+export { recordRouteReturnCountApiV1RoutesRouteIdReturnCountPost as recordRouteReturnCountApiV1RoutesRouteIdReturnCountPost } from './fn/routes/record-route-return-count-api-v-1-routes-route-id-return-count-post';
 export type { UpdateRouteStatusApiV1RoutesRouteIdStatusPatch$Params as UpdateRouteStatusApiV1RoutesRouteIdStatusPatch$Params } from './fn/routes/update-route-status-api-v-1-routes-route-id-status-patch';
 export { updateRouteStatusApiV1RoutesRouteIdStatusPatch as updateRouteStatusApiV1RoutesRouteIdStatusPatch } from './fn/routes/update-route-status-api-v-1-routes-route-id-status-patch';
 export type { GetSupportContactsApiV1SupportContactsGet$Params as GetSupportContactsApiV1SupportContactsGet$Params } from './fn/support/get-support-contacts-api-v-1-support-contacts-get';
@@ -621,6 +625,16 @@ export type { GetLiveTdtProjectionApiV1TdtRatingLiveProjectionGet$Params as GetL
 export { getLiveTdtProjectionApiV1TdtRatingLiveProjectionGet as getLiveTdtProjectionApiV1TdtRatingLiveProjectionGet } from './fn/compliance-tdt-rating/get-live-tdt-projection-api-v-1-tdt-rating-live-projection-get';
 export type { GetQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet$Params as GetQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet$Params } from './fn/compliance-tdt-rating/get-quarterly-tdt-rating-api-v-1-tdt-rating-quarterly-get';
 export { getQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet as getQuarterlyTdtRatingApiV1TdtRatingQuarterlyGet } from './fn/compliance-tdt-rating/get-quarterly-tdt-rating-api-v-1-tdt-rating-quarterly-get';
+export type { ListVendorsApiV1VendorsGet$Params as ListVendorsApiV1VendorsGet$Params } from './fn/vendors/list-vendors-api-v-1-vendors-get';
+export { listVendorsApiV1VendorsGet as listVendorsApiV1VendorsGet } from './fn/vendors/list-vendors-api-v-1-vendors-get';
+export type { CreateVendorApiV1VendorsPost$Params as CreateVendorApiV1VendorsPost$Params } from './fn/vendors/create-vendor-api-v-1-vendors-post';
+export { createVendorApiV1VendorsPost as createVendorApiV1VendorsPost } from './fn/vendors/create-vendor-api-v-1-vendors-post';
+export type { GetVendorApiV1VendorsVendorIdGet$Params as GetVendorApiV1VendorsVendorIdGet$Params } from './fn/vendors/get-vendor-api-v-1-vendors-vendor-id-get';
+export { getVendorApiV1VendorsVendorIdGet as getVendorApiV1VendorsVendorIdGet } from './fn/vendors/get-vendor-api-v-1-vendors-vendor-id-get';
+export type { UpdateVendorApiV1VendorsVendorIdPut$Params as UpdateVendorApiV1VendorsVendorIdPut$Params } from './fn/vendors/update-vendor-api-v-1-vendors-vendor-id-put';
+export { updateVendorApiV1VendorsVendorIdPut as updateVendorApiV1VendorsVendorIdPut } from './fn/vendors/update-vendor-api-v-1-vendors-vendor-id-put';
+export type { SetVendorActiveApiV1VendorsVendorIdActivePost$Params as SetVendorActiveApiV1VendorsVendorIdActivePost$Params } from './fn/vendors/set-vendor-active-api-v-1-vendors-vendor-id-active-post';
+export { setVendorActiveApiV1VendorsVendorIdActivePost as setVendorActiveApiV1VendorsVendorIdActivePost } from './fn/vendors/set-vendor-active-api-v-1-vendors-vendor-id-active-post';
 export type { GetWhatsappSettingsApiV1WhatsappSettingsGet$Params as GetWhatsappSettingsApiV1WhatsappSettingsGet$Params } from './fn/whats-app-settings/get-whatsapp-settings-api-v-1-whatsapp-settings-get';
 export { getWhatsappSettingsApiV1WhatsappSettingsGet as getWhatsappSettingsApiV1WhatsappSettingsGet } from './fn/whats-app-settings/get-whatsapp-settings-api-v-1-whatsapp-settings-get';
 export type { SetWhatsappSettingsApiV1WhatsappSettingsPut$Params as SetWhatsappSettingsApiV1WhatsappSettingsPut$Params } from './fn/whats-app-settings/set-whatsapp-settings-api-v-1-whatsapp-settings-put';

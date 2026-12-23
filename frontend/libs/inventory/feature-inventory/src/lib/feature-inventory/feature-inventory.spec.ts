@@ -51,7 +51,15 @@ describe('FeatureInventory', () => {
     httpMock = TestBed.inject(HttpTestingController);
     component.ngOnInit();
     httpMock.expectOne('http://test/api/v1/inventory/status-transitions').flush(TRANSITIONS);
-    httpMock.match(() => true).forEach((r) => r.flush([]));
+    httpMock
+      .match(() => true)
+      .forEach((r) =>
+        r.flush(
+          r.request.url.endsWith('/api/v1/vendors')
+            ? { items: [], total: 0, skip: 0, limit: 200 }
+            : [],
+        ),
+      );
   });
 
   it('should create', () => {
@@ -87,13 +95,13 @@ describe('FeatureInventory', () => {
     expect(form.controls.to_status.value).toBe('');
   });
 
-  it('sends the OMC code and document numbers with a GRN (DA-02, DA-34)', () => {
+  it('sends the vendor and document numbers with a GRN (DA-02, DA-34)', () => {
     c()['locationRefId'].set('w1');
     c()['openGrnModal']();
     c()['grnForm'].setValue({
       cylinder_type_id: 'ct1',
       quantity_received: 10,
-      source_omc: 'hpcl',
+      vendor_id: 'v1',
       challan_number: ' ch-1 ',
       invoice_number: '',
       truck_number: 'TS09AB1234',
@@ -104,11 +112,32 @@ describe('FeatureInventory', () => {
     expect(req.request.body).toEqual({
       cylinder_type_id: 'ct1',
       quantity_received: 10,
-      source_omc: 'hpcl',
+      vendor_id: 'v1',
       challan_number: 'ch-1',
       invoice_number: null,
       truck_number: 'TS09AB1234',
     });
+  });
+
+  it('will not book a goods receipt without a vendor', () => {
+    c()['openGrnModal']();
+    c()['grnForm'].patchValue({ cylinder_type_id: 'ct1', quantity_received: 10 });
+
+    expect(c()['grnForm'].invalid).toBe(true);
+    expect(c()['grnForm'].controls.vendor_id.hasError('required')).toBe(true);
+
+    c()['grnForm'].patchValue({ vendor_id: 'v1' });
+    expect(c()['grnForm'].valid).toBe(true);
+  });
+
+  it('points only an admin at the Vendors page when there are no vendors', () => {
+    expect(c()['vendors']()).toEqual([]);
+
+    permissions.set({ permissions: new Set(['tenant:configure']) });
+    expect(c()['canAddVendors']()).toBe(true);
+    permissions.set({ permissions: new Set(['inventory:load']) });
+    expect(c()['canAddVendors']()).toBe(false);
+    permissions.set(null);
   });
 
   it('shows a failed drawer request inside the drawer only, and clears it on reopen (DA-16)', () => {

@@ -18,7 +18,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { DatePicker } from 'primeng/datepicker';
 import { Drawer } from 'primeng/drawer';
@@ -30,6 +30,8 @@ import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import {
   AdminCylinderTypeService,
+  VendorService,
+  type VendorResponse,
   AdminWarehouseService,
   DeliveryService,
   InventoryService,
@@ -140,6 +142,7 @@ function toIsoDate(date: Date): string {
     DataGridComponent,
     FormFieldComponent,
     HasPermissionDirective,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './feature-inventory.html',
@@ -151,6 +154,7 @@ export class FeatureInventory implements OnInit {
   private readonly warehouseService = inject(AdminWarehouseService);
   private readonly deliveryService = inject(DeliveryService);
   private readonly cylinderTypeService = inject(AdminCylinderTypeService);
+  private readonly vendorService = inject(VendorService);
   private readonly weighmentService = inject(WeighmentService);
   private readonly modules = inject(ModuleAccessStore);
   private readonly permissions = inject(PERMISSION_CHECKER);
@@ -171,6 +175,12 @@ export class FeatureInventory implements OnInit {
   protected readonly warehouses = signal<WarehouseResponse[]>([]);
   protected readonly vehicles = signal<VehicleResponse[]>([]);
   protected readonly cylinderTypes = signal<CylinderTypeResponse[]>([]);
+  /** Active vendors a goods receipt can be booked against (feature 84). */
+  protected readonly vendors = signal<VendorResponse[]>([]);
+  /** Only an admin can add vendors, so only an admin is pointed at the Vendors page. */
+  protected readonly canAddVendors = computed(
+    () => this.permissions()?.permissions?.has('tenant:configure') ?? false,
+  );
   protected readonly scales = signal<ScaleResponse[]>([]);
 
   protected readonly statusOptions = CYLINDER_STATUSES.map((s) => ({
@@ -213,6 +223,7 @@ export class FeatureInventory implements OnInit {
       required: 'Enter the underweight count (0 if none).',
       min: 'Cannot be negative.',
     },
+    vendor_id: { required: 'Choose the vendor the cylinders came from.' },
     destination_omc: { required: 'Choose the OMC the cylinders go back to.' },
     reorder_point: { required: 'Enter a reorder point.', min: 'Cannot be negative.' },
     safety_stock: { required: 'Enter a safety stock level.', min: 'Cannot be negative.' },
@@ -334,7 +345,7 @@ export class FeatureInventory implements OnInit {
   protected readonly grnForm = this.fb.group({
     cylinder_type_id: ['', [Validators.required]],
     quantity_received: [1, [Validators.required, Validators.min(1)]],
-    source_omc: ['' as OmcCode | ''],
+    vendor_id: ['', [Validators.required]],
     challan_number: ['', [Validators.maxLength(50)]],
     invoice_number: ['', [Validators.maxLength(50)]],
     truck_number: ['', [Validators.maxLength(20)]],
@@ -498,6 +509,9 @@ export class FeatureInventory implements OnInit {
     this.cylinderTypeService.listCylinderTypes().subscribe({
       next: (ct) => this.cylinderTypes.set(ct),
     });
+    this.vendorService.listVendors({ activeOnly: true }).subscribe({
+      next: (vendors) => this.vendors.set(vendors),
+    });
     if (this.hasScales()) {
       this.weighmentService.listScales({ status: 'active', limit: 200 }).subscribe({
         next: (res) => this.scales.set(res.items),
@@ -639,7 +653,7 @@ export class FeatureInventory implements OnInit {
     this.grnForm.reset({
       cylinder_type_id: '',
       quantity_received: 1,
-      source_omc: '',
+      vendor_id: '',
       challan_number: '',
       invoice_number: '',
       truck_number: '',
@@ -658,7 +672,7 @@ export class FeatureInventory implements OnInit {
       .recordGoodsReceipt(refId, {
         cylinder_type_id: val.cylinder_type_id,
         quantity_received: val.quantity_received,
-        source_omc: val.source_omc || null,
+        vendor_id: val.vendor_id,
         challan_number: val.challan_number.trim() || null,
         invoice_number: val.invoice_number.trim() || null,
         truck_number: val.truck_number.trim() || null,

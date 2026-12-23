@@ -42,6 +42,8 @@ These are the invariant rules the system must enforce. Rules marked **[Explicit]
 
 **BR-15 [Confirmed — D-14, D-15]** — Cylinder status now spans seven states, not two: **Filled, Empty, Damaged, Leakage, Quarantine, Scrap, Repair.** Empty cylinders returned to the warehouse are received via a **manual GRN (Goods Receipt Note)** process in Phase 1 before being sent for OMC refill (Phase 2: automated IOCL/BPCL/HPCL integration).
 
+**BR-36 [Confirmed — owner decision 2026-12-23]** — Every goods receipt names the **vendor** it came from: a cylinder supplier (an OMC, one of its bottling plants, or a distributor depot) that an admin has added to the agency's vendor list. The vendor must be active; the receipt's OMC is taken from it, so it is never typed separately. Only an admin (`tenant:configure`) adds, edits, deactivates or reactivates vendors; people who can read inventory can see them (the bank account number is masked for everyone but an admin). A vendor is never deleted, because receipts keep pointing at it: deactivating one only stops it being offered on new receipts. A vendor's name and GSTIN are each used by one vendor per agency. Receipts booked before vendors existed keep their OMC and have no vendor. See `planning/features/84-vendors/`.
+
 ## 4. Accounting & Payment Rules
 
 **BR-16 [Explicit]** — The system must generate GST-compliant sales invoices (blueprint names "GST reports" and "Sales invoices" but does not define tax calculation rules).

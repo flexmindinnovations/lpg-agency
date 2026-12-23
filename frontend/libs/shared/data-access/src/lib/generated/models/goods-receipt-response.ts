@@ -13,5 +13,7 @@ export interface GoodsReceiptResponse {
   source_omc: (string | null);
   tenant_id: string;
   truck_number?: (string | null);
+  vendor_id?: (string | null);
+  vendor_name?: (string | null);
   warehouse_id: string;
 }

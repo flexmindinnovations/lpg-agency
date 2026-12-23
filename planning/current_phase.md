@@ -35,6 +35,8 @@ LPG Agency Management Platform
 **2026-11-27 sign-in keys:** the repository holds no sign-in keys. Each
 environment generates its own with `backend/scripts/generate_jwt_keys.py`.
 
+**2026-12-23 update:** vendors (cylinder suppliers) are built: an admin keeps a list of OMC plants and depots, and every goods receipt now names one of them instead of a typed OMC code: [`planning/features/84-vendors/`](./features/84-vendors/STATUS.md). Backend, dashboard Vendors page and the goods receipt change are done and tested; the backend must be deployed with the dashboard, and admins must add their vendors the same day, or receiving stops.
+
 **2026-12-20 update:** settling a finished trip is now guided: a drawer walks staff through counting the van, getting the count approved and settling, instead of sending them to Inventory: [`planning/features/83-guided-trip-settlement/`](./features/83-guided-trip-settlement/STATUS.md). Dashboard only; no backend change.
 
 **2026-12-13 update:** route-based dispatch for commercial agencies (the admin creates routes from point A to B each morning; customers are matched to them by pincode and map position; a trip that loses its driver or van is recovered with a relief crew or rescheduled) has the owner's approval for phase 1 (2026-12-14): [`planning/features/82-route-based-dispatch/`](./features/82-route-based-dispatch/PLAN.md), ADR-083 (accepted for phase 1). Phase 1 is under way: the backend and the dashboard screens are built; the customer app and a copy-route button are not.
