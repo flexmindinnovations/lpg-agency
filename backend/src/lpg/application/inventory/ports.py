@@ -20,9 +20,11 @@ if TYPE_CHECKING:
     import uuid
     from collections.abc import Sequence
     from datetime import date, datetime
+    from decimal import Decimal
 
     from lpg.domain.inventory.inventory_location import InventoryLocation
     from lpg.domain.inventory.vendor import Vendor
+    from lpg.domain.inventory.vendor_bill import VendorBill
 
 
 @dataclass(frozen=True, slots=True)
@@ -379,3 +381,86 @@ class VendorRepository(Protocol):
         omc: str | None = None,
         is_active: bool | None = None,
     ) -> int: ...
+
+
+@dataclass(frozen=True, slots=True)
+class VendorBillListEntry:
+    """One row of the purchases list: the bill's figures without its lines."""
+
+    id: uuid.UUID
+    vendor_id: uuid.UUID
+    vendor_name: str
+    bill_number: str
+    bill_date: date
+    due_date: date | None
+    total: Decimal
+    paid_total: Decimal
+    billed_quantity: int
+    received_quantity: int
+    is_cancelled: bool
+
+    @property
+    def balance_due(self) -> Decimal:
+        return self.total - self.paid_total
+
+
+@dataclass(frozen=True, slots=True)
+class InputGstMonth:
+    """Tax paid to vendors in one month, by head, for the input-GST summary."""
+
+    month: date
+    taxable_value: Decimal
+    cgst: Decimal
+    sgst: Decimal
+    igst: Decimal
+
+
+class VendorBillRepository(Protocol):
+    """Vendor bills (feature 85). Tenant isolation is row-level security."""
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, bill: VendorBill) -> None: ...
+
+    async def get_by_id(self, bill_id: uuid.UUID) -> VendorBill | None: ...
+
+    async def number_in_use(
+        self, vendor_id: uuid.UUID, bill_number: str, *, excluding: uuid.UUID | None = None
+    ) -> bool:
+        """A live (not cancelled) bill of this vendor already has the number,
+        ignoring case."""
+        ...
+
+    async def list_bills(
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        search: str | None = None,
+        vendor_id: uuid.UUID | None = None,
+        payment_status: str | None = None,
+        receipt_status: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        include_cancelled: bool = False,
+    ) -> list[VendorBillListEntry]: ...
+
+    async def count_bills(
+        self,
+        *,
+        search: str | None = None,
+        vendor_id: uuid.UUID | None = None,
+        payment_status: str | None = None,
+        receipt_status: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        include_cancelled: bool = False,
+    ) -> int: ...
+
+    async def received_by_line(self, bill_id: uuid.UUID) -> dict[uuid.UUID, int]:
+        """Cylinders received so far against each line of the bill."""
+        ...
+
+    async def input_gst_by_month(
+        self, *, date_from: date, date_to: date
+    ) -> list[InputGstMonth]: ...
