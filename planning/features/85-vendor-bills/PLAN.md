@@ -1,0 +1,48 @@
+# Plan - 85 Vendor bills (buy cylinders from vendors)
+
+## Why
+The agency buys filled cylinders from vendors (OMCs, and private brands such as Supergas) and gets a tax bill each time. Today a goods receipt records only a quantity: nothing says what the stock cost, what tax was paid, or whether the vendor has been paid. The owner's sample bill (details kept out of the repository) shaped this plan: one line of 55 commercial cylinders (21 kg) at a rate with four decimals (about Rs 2,389.25 each), HSN 27111900, sub total about Rs 1.31 lakh, CGST 9% and SGST 9%, paid in full on the bill date (terms: cash), with a vendor GSTIN, an agency GSTIN, a bill number, a bill date and a due date.
+
+## Decisions (owner, 2026-12-23)
+- **Record the bill first, then receive stock against it.** A receipt is booked against a bill line, so what arrived is always compared with what was billed.
+- **Track payments** to each vendor: every bill shows paid, part paid or unpaid, with its balance due.
+- **Record the input GST** on each bill (CGST and SGST, or IGST) so it can be totalled for a period.
+- **Type the bill in.** No PDF reading in this feature.
+- **Cylinder sizes:** the owner will list every size the vendors sell. Until then 21 kg commercial is known to be missing from the standard list (ADR-079).
+
+## Rules proposed here (to be confirmed)
+1. A bill has: vendor, bill number, bill date, due date, terms (free text, for example CASH), notes, and one or more lines. A line has: cylinder type, quantity, rate (up to 4 decimals), GST rate, HSN. The line amount is quantity x rate, rounded to 2 decimals. The system works out sub total, tax and total. A round-off of up to Re 1 is allowed.
+2. Bill number is unique per vendor in an agency. The bill date cannot be in the future.
+3. **Tax split:** CGST plus SGST when the vendor's state equals the agency's state, otherwise IGST. The agency's state comes from its GSTIN. If the agency has no GSTIN, or the vendor has no state, the bill cannot be saved and says what to fill in.
+4. **Receiving:** a receipt names a bill line and a godown; it credits Filled stock exactly as goods receipt does today. The quantity cannot exceed what is billed and not yet received. A short delivery leaves the line part received. The vendor and OMC on the receipt come from the bill.
+5. **Payments:** append-only entries with amount, date, mode (cash, bank transfer, UPI, cheque), reference and notes. The total paid cannot exceed the bill total. A wrong entry is voided by an admin with a reason, never deleted.
+6. A bill can be edited, and cancelled by an admin, only while it has no receipt and no payment. After that, only due date, terms and notes can change.
+7. The bill is the purchase cost record only. It does not change what customers are charged.
+8. Supergas is added as a supplier brand next to IOCL, BPCL, HPCL and Other (vendor and receipt codes).
+
+## Backend
+- Domain: `VendorBill` aggregate with lines and payments in `domain/inventory/` (money in `Decimal`). Paid and received states are derived, not stored.
+- Tables (migration, RLS, audit columns): `inventory.vendor_bill`, `inventory.vendor_bill_line`, `inventory.vendor_bill_payment`; `goods_receipt_note` gains nullable `vendor_bill_line_id`. Totals numeric(14,2), rates numeric(12,4).
+- Use cases: record, edit, cancel, get, list (search, vendor, payment and receipt status, date range), record payment, void payment. The receipt use case gains the bill line, with the over-receipt check.
+- API: `/api/v1/vendor-bills` (list, get, create, update, cancel), `/vendor-bills/{id}/payments` (add, void); receipts keep `POST /warehouses/{id}/goods-receipt-notes` with an optional `vendor_bill_line_id`. Input GST by month.
+- Permissions (to confirm): read `inventory:read`; record, edit and cancel bills `purchases:manage` (agency admin, manager, accountant); payments `purchases:pay` (agency admin, accountant); receiving stays `inventory:load`. Two new permission codes and their role grants.
+- Audit log for every create, edit, cancel and payment.
+
+## Dashboard
+- **Purchases page** (`/purchases`, Logistics group): grid of bills with payment and receipt status chips, balance due, search and filters; the bill number opens a drawer with the lines, the tax split, what has been received per line, the payments, and the actions Receive stock, Record payment, Edit and Cancel (each only for people allowed).
+- **Record a bill** drawer: vendor, bill number and dates, a lines table (cylinder type, quantity, rate, GST rate), live totals that match the printed bill.
+- **Receive stock** from a bill: godown and a quantity per line, prefilled with what is still due.
+- **Input GST** summary by month.
+
+## Out of scope
+Reading the vendor PDF, purchase orders, debit notes and returns to vendor, vendor statements and ageing, TDS, vendor documents and credit limits, moving cost into selling prices.
+
+## Risks
+- The agency GSTIN must be set to split the tax; some agencies may not have set it.
+- A bill that arrives after the cylinders: see open question 1.
+- New sizes (21 kg) must exist before a bill can name them.
+
+## Open for the owner
+1. Should a goods receipt without a bill still be allowed (stock arrives before the bill)? Proposed: yes, keep today's vendor-only receipt, and link it to a bill later.
+2. Confirm the roles for `purchases:manage` and `purchases:pay`.
+3. The list of cylinder sizes the vendors sell.
