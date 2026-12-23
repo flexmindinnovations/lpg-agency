@@ -60,6 +60,11 @@ class GoodsReceiptNoteEntry:
     received_by: uuid.UUID
     received_at: datetime
     grn_number: str | None = None
+    #: The vendor it was received from (feature 84). `None` on receipts booked
+    #: before vendors existed, which keep only `source_omc`. `vendor_name` is
+    #: filled in by the use case that books the receipt, not stored.
+    vendor_id: uuid.UUID | None = None
+    vendor_name: str | None = None
     #: The OMC's delivery challan / tax invoice and the truck that brought
     #: the load — what the agency checks the receipt against.
     challan_number: str | None = None
@@ -231,6 +236,7 @@ class GoodsReceiptNoteRepository(Protocol):
         source_omc: str | None,
         received_by: uuid.UUID,
         grn_number: str,
+        vendor_id: uuid.UUID | None = None,
         challan_number: str | None = None,
         invoice_number: str | None = None,
         truck_number: str | None = None,

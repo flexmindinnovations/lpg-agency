@@ -14,3 +14,10 @@
 - **Checks:** 50 vendor unit tests, 7 audit-redaction tests, 10 repository integration tests (round trip, per-agency uniqueness, another agency sees nothing, row-level security refuses a write into another agency) and 5 HTTP tests against the real stack all pass; ruff, `mypy --strict` and import-linter pass.
 
 Next: task 5 (goods receipt takes a required vendor).
+
+**2026-12-23 (backend, tasks 5 and 6):** done. The backend is finished; the dashboard (tasks 7 to 10) and docs (task 11) are next.
+- **Goods receipt:** `vendor_id` is now required on `POST /warehouses/{id}/goods-receipt-notes`; `source_omc` is no longer accepted and is taken from the vendor. A missing, unknown, inactive or another agency's vendor answers 422 and books nothing (an inactive vendor is named in the message). The receipt response gains `vendor_id` and `vendor_name`. Receipts booked before vendors keep `source_omc` and a null `vendor_id`. `openapi.json` regenerated.
+- **Import contract:** `api.v1.dependencies.vendor` is allowed to reach its repository, the same exception the inventory dependencies already have.
+- **Tests:** the existing goods receipt tests (unit and integration) now name a vendor, and new ones cover the missing, inactive and other-agency cases. A small `tests/integration/vendor_seed.py` seeds a vendor for them.
+- **Checks:** ruff, `mypy --strict` (470 files), import-linter (7 kept) and the OpenAPI check pass. Full `pytest`: 2,838 passed, 1 failed. The failure is `test_reports_postgresql_17_or_later`, because the throwaway local database is PostgreSQL 16; it is about the environment, not this change.
+- **Release order:** an agency with no vendors cannot receive goods on this version. Admins add their vendors the same day the backend and dashboard are deployed.

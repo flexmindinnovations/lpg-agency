@@ -7,8 +7,8 @@ Work one task at a time; tick only when implemented and verified.
 - [x] 2. Migration: `inventory.vendor` + RLS + unique indexes; `goods_receipt_note.vendor_id`. Model and repository (`VendorRepository` port).
 - [x] 3. Use cases: create, update, set active, get, list (search, pagination) with unit tests.
 - [x] 4. Router `/api/v1/vendors`, schemas, audit logging; read needs `inventory:read`, add, edit and deactivate need `tenant:configure`; regenerate `openapi.json`.
-- [ ] 5. Goods receipt: required `vendor_id` (same-tenant, active), `source_omc` no longer in the request and derived from the vendor; GRN response gains `vendor_id` and `vendor_name`. Update the existing goods receipt tests. Unit tests, incl. missing, inactive and other-tenant vendor.
-- [ ] 6. Tenant-isolation test for vendors; ruff, `mypy --strict`, `lint-imports`, `pytest`.
+- [x] 5. Goods receipt: required `vendor_id` (same-tenant, active), `source_omc` no longer in the request and derived from the vendor; GRN response gains `vendor_id` and `vendor_name`. Update the existing goods receipt tests. Unit tests, incl. missing, inactive and other-tenant vendor.
+- [x] 6. Tenant-isolation test for vendors; ruff, `mypy --strict`, `lint-imports`, `pytest`.
 
 ## Dashboard
 - [ ] 7. Data-access: vendor service and generated client types.

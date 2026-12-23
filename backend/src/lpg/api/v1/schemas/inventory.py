@@ -53,7 +53,9 @@ class InventoryBalanceResponse(BaseModel):
 class GoodsReceiptRequest(BaseModel):
     cylinder_type_id: uuid.UUID
     quantity_received: int = Field(ge=1)
-    source_omc: OmcCode | None = None
+    #: The cylinder supplier (an active vendor of the agency). Its OMC is
+    #: recorded on the receipt, so the request no longer carries one.
+    vendor_id: uuid.UUID
     #: The OMC's delivery challan / tax invoice and the truck's registration.
     challan_number: str | None = Field(default=None, max_length=50)
     invoice_number: str | None = Field(default=None, max_length=50)
@@ -68,6 +70,9 @@ class GoodsReceiptResponse(BaseModel):
     cylinder_type_id: uuid.UUID
     quantity_received: int
     source_omc: str | None
+    #: `None` on receipts booked before vendors existed.
+    vendor_id: uuid.UUID | None = None
+    vendor_name: str | None = None
     challan_number: str | None = None
     invoice_number: str | None = None
     truck_number: str | None = None

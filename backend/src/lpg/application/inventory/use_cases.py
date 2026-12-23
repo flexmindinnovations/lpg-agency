@@ -22,12 +22,13 @@ Work, which dispatches domain events after commit.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 from lpg.application.common.cqrs import Command, Query
 from lpg.application.common.errors import NotFoundError, ValidationError
+from lpg.application.inventory.vendor import require_active_vendor
 from lpg.domain.inventory.inventory_location import (
     CYLINDER_STATUSES,
     OMC_CODES,
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
         OmcReturnNumberSequence,
         ReconciliationRecordEntry,
         ReconciliationRecordRepository,
+        VendorRepository,
     )
 
 
@@ -90,7 +92,9 @@ class RecordGoodsReceiptCommand(Command):
     cylinder_type_id: uuid.UUID
     quantity_received: int
     received_by: uuid.UUID
-    source_omc: str | None = None
+    #: The cylinder supplier the load came from (feature 84). Required: it must
+    #: be an active vendor of the agency. Its OMC is recorded on the receipt.
+    vendor_id: uuid.UUID
     challan_number: str | None = None
     invoice_number: str | None = None
     truck_number: str | None = None
@@ -123,15 +127,17 @@ class RecordGoodsReceiptUseCase:
         grn_repository: GoodsReceiptNoteRepository,
         unit_of_work: UnitOfWork,
         grn_number_sequence: GrnNumberSequence,
+        vendor_repository: VendorRepository,
     ) -> None:
         self._location_repository = location_repository
         self._grn_repository = grn_repository
         self._unit_of_work = unit_of_work
         self._grn_number_sequence = grn_number_sequence
+        self._vendor_repository = vendor_repository
         self._get_or_create = GetOrCreateInventoryLocationUseCase(location_repository)
 
     async def execute(self, command: RecordGoodsReceiptCommand) -> GoodsReceiptNoteEntry:
-        source_omc = _require_omc(command.source_omc, field="source_omc")
+        vendor = await require_active_vendor(self._vendor_repository, command.vendor_id)
         location = await self._get_or_create.execute(
             tenant_id=command.tenant_id,
             location_type="warehouse",
@@ -149,7 +155,8 @@ class RecordGoodsReceiptUseCase:
             warehouse_id=command.warehouse_id,
             cylinder_type_id=command.cylinder_type_id,
             quantity_received=command.quantity_received,
-            source_omc=source_omc,
+            source_omc=vendor.omc,
+            vendor_id=vendor.id,
             received_by=command.received_by,
             grn_number=grn_number,
             challan_number=_clean(command.challan_number),
@@ -157,7 +164,7 @@ class RecordGoodsReceiptUseCase:
             truck_number=_clean(command.truck_number),
         )
         await self._unit_of_work.commit()
-        return grn
+        return replace(grn, vendor_name=vendor.name)
 
 
 # ==========================================================================

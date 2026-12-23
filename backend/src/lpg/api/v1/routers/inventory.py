@@ -52,6 +52,7 @@ from lpg.api.v1.dependencies.inventory import (
     get_reorder_policy_repository,
 )
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
+from lpg.api.v1.dependencies.vendor import get_vendor_repository
 from lpg.api.v1.schemas.inventory import (
     AdjustInventoryRequest,
     ChangeCylinderStatusRequest,
@@ -98,6 +99,7 @@ from lpg.application.inventory.ports import (
     ReorderPolicy,
     ReorderPolicyRepository,
     ReorderSignal,
+    VendorRepository,
 )
 from lpg.application.inventory.reorder import (
     ListReorderPoliciesQuery,
@@ -201,6 +203,8 @@ def _grn_to_response(entry: GoodsReceiptNoteEntry) -> GoodsReceiptResponse:
         cylinder_type_id=entry.cylinder_type_id,
         quantity_received=entry.quantity_received,
         source_omc=entry.source_omc,
+        vendor_id=entry.vendor_id,
+        vendor_name=entry.vendor_name,
         challan_number=entry.challan_number,
         invoice_number=entry.invoice_number,
         truck_number=entry.truck_number,
@@ -415,11 +419,15 @@ async def record_goods_receipt(
     ],
     unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
     grn_number_sequence: Annotated[GrnNumberSequence, Depends(get_grn_number_sequence)],
+    vendor_repository: Annotated[VendorRepository, Depends(get_vendor_repository)],
 ) -> GoodsReceiptResponse:
-    """Record a Goods Receipt Note — credits the warehouse's Filled balance."""
+    """Record a Goods Receipt Note — credits the warehouse's Filled balance.
+
+    The vendor is required and must be an active vendor of the agency (`422`
+    otherwise); the receipt's OMC is taken from it."""
     actor_id = _require_actor(principal)
     use_case = RecordGoodsReceiptUseCase(
-        location_repository, grn_repository, unit_of_work, grn_number_sequence
+        location_repository, grn_repository, unit_of_work, grn_number_sequence, vendor_repository
     )
     grn = await use_case.execute(
         RecordGoodsReceiptCommand(
@@ -428,7 +436,7 @@ async def record_goods_receipt(
             cylinder_type_id=request.cylinder_type_id,
             quantity_received=request.quantity_received,
             received_by=actor_id,
-            source_omc=request.source_omc,
+            vendor_id=request.vendor_id,
             challan_number=request.challan_number,
             invoice_number=request.invoice_number,
             truck_number=request.truck_number,

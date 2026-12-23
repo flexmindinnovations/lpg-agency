@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from lpg.infrastructure.identity.password_hasher import Argon2PasswordHasher
+from tests.integration.vendor_seed import seed_vendor
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -216,7 +217,11 @@ class TestInventoryEndpointsThroughRealStack:
         # 2. Goods receipt -> credits Filled.
         grn_response = await client.post(
             f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes",
-            json={"cylinder_type_id": str(cylinder_type_id), "quantity_received": 100},
+            json={
+                "cylinder_type_id": str(cylinder_type_id),
+                "quantity_received": 100,
+                "vendor_id": str(await seed_vendor(admin_engine_lpg_test, tenant_id)),
+            },
             headers=headers,
         )
         assert grn_response.status_code == 201, grn_response.text

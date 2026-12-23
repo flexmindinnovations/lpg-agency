@@ -24,6 +24,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from lpg.infrastructure.identity.password_hasher import Argon2PasswordHasher
+from tests.integration.vendor_seed import seed_vendor
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -183,7 +184,11 @@ class TestStockCountNeedsASecondPerson:
 
         grn = await client.post(
             f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes",
-            json={"cylinder_type_id": str(ct), "quantity_received": 125},
+            json={
+                "cylinder_type_id": str(ct),
+                "quantity_received": 125,
+                "vendor_id": str(await seed_vendor(admin_engine, tenant_id)),
+            },
             headers=counter,
         )
         assert grn.status_code == 201, grn.text
@@ -236,7 +241,11 @@ class TestStockCountNeedsASecondPerson:
         )
         await client.post(
             f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes",
-            json={"cylinder_type_id": str(ct), "quantity_received": 100},
+            json={
+                "cylinder_type_id": str(ct),
+                "quantity_received": 100,
+                "vendor_id": str(await seed_vendor(admin_engine, tenant_id)),
+            },
             headers=admin,
         )
         count = await client.post(
@@ -266,7 +275,11 @@ class TestStockCountNeedsASecondPerson:
         )
         await client.post(
             f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes",
-            json={"cylinder_type_id": str(ct), "quantity_received": 10},
+            json={
+                "cylinder_type_id": str(ct),
+                "quantity_received": 10,
+                "vendor_id": str(await seed_vendor(admin_engine, tenant_id)),
+            },
             headers=counter,
         )
         count = await client.post(
@@ -328,23 +341,39 @@ class TestGoodsReceiptAndOmcReturns:
         self, client: AsyncClient, admin_engine: AsyncEngine, integration_settings: Settings
     ) -> None:
         tenant_id, warehouse_id, ct = await _seed_tenant(admin_engine)
+        other_tenant_id, _, _ = await _seed_tenant(admin_engine)
         headers = await _staff_token(
             client, admin_engine, integration_settings, tenant_id=tenant_id, role="agency_admin"
         )
 
+        vendor_id = await seed_vendor(admin_engine, tenant_id, omc="bpcl")
+        inactive_id = await seed_vendor(admin_engine, tenant_id, is_active=False)
+        other_agencys = await seed_vendor(admin_engine, other_tenant_id)
+        url = f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes"
+        line = {"cylinder_type_id": str(ct), "quantity_received": 12}
+
+        # A vendor is required, and it must be an active vendor of this agency.
+        missing = await client.post(url, json=line, headers=headers)
         unknown = await client.post(
-            f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes",
-            json={"cylinder_type_id": str(ct), "quantity_received": 12, "source_omc": "Indane"},
-            headers=headers,
+            url, json={**line, "vendor_id": str(uuid.uuid4())}, headers=headers
         )
+        inactive = await client.post(
+            url, json={**line, "vendor_id": str(inactive_id)}, headers=headers
+        )
+        foreign = await client.post(
+            url, json={**line, "vendor_id": str(other_agencys)}, headers=headers
+        )
+        assert missing.status_code == 422, missing.text
         assert unknown.status_code == 422, unknown.text
+        assert "is inactive" in inactive.json()["detail"], inactive.text
+        assert inactive.status_code == 422, inactive.text
+        assert foreign.status_code == 422, foreign.text  # another agency's vendor reads as unknown
 
         grn = await client.post(
-            f"/api/v1/warehouses/{warehouse_id}/goods-receipt-notes",
+            url,
             json={
-                "cylinder_type_id": str(ct),
-                "quantity_received": 12,
-                "source_omc": "iocl",
+                **line,
+                "vendor_id": str(vendor_id),
                 "challan_number": "ch-4471",
                 "invoice_number": "INV/26/0091",
                 "truck_number": "ts09 ua 3320",
@@ -354,10 +383,12 @@ class TestGoodsReceiptAndOmcReturns:
         assert grn.status_code == 201, grn.text
         body = grn.json()
         assert (body["source_omc"], body["challan_number"], body["truck_number"]) == (
-            "iocl",
+            "bpcl",  # taken from the vendor
             "CH-4471",
             "TS09 UA 3320",
         )
+        assert body["vendor_id"] == str(vendor_id)
+        assert body["vendor_name"].startswith("BPCL Plant")
 
         # Turn 5 filled into empties via the routine status cycle isn't
         # possible (empties come back from customers), so seed empties.

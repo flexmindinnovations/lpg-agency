@@ -5014,23 +5014,6 @@
             "title": "Quantity Received",
             "type": "integer"
           },
-          "source_omc": {
-            "anyOf": [
-              {
-                "enum": [
-                  "iocl",
-                  "bpcl",
-                  "hpcl",
-                  "other"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Omc"
-          },
           "truck_number": {
             "anyOf": [
               {
@@ -5042,11 +5025,17 @@
               }
             ],
             "title": "Truck Number"
+          },
+          "vendor_id": {
+            "format": "uuid",
+            "title": "Vendor Id",
+            "type": "string"
           }
         },
         "required": [
           "cylinder_type_id",
-          "quantity_received"
+          "quantity_received",
+          "vendor_id"
         ],
         "title": "GoodsReceiptRequest",
         "type": "object"
@@ -5136,6 +5125,29 @@
               }
             ],
             "title": "Truck Number"
+          },
+          "vendor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Id"
+          },
+          "vendor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Name"
           },
           "warehouse_id": {
             "format": "uuid",
@@ -30295,7 +30307,7 @@
     },
     "/api/v1/warehouses/{warehouse_id}/goods-receipt-notes": {
       "post": {
-        "description": "Record a Goods Receipt Note — credits the warehouse's Filled balance.",
+        "description": "Record a Goods Receipt Note — credits the warehouse's Filled balance.\n\nThe vendor is required and must be an active vendor of the agency (`422`\notherwise); the receipt's OMC is taken from it.",
         "operationId": "record_goods_receipt_api_v1_warehouses__warehouse_id__goods_receipt_notes_post",
         "parameters": [
           {

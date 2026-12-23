@@ -141,6 +141,9 @@ class GoodsReceiptNoteModel(Base):
     )
     quantity_received: Mapped[int] = mapped_column(Integer())
     source_omc: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    vendor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("inventory.vendor.id"), nullable=True
+    )
     challan_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     invoice_number: Mapped[str | None] = mapped_column(String(50), nullable=True)
     truck_number: Mapped[str | None] = mapped_column(String(20), nullable=True)
