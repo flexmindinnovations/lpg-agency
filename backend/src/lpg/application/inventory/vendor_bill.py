@@ -23,7 +23,6 @@ from lpg.application.inventory.vendor import require_active_vendor, require_vend
 from lpg.domain.inventory.vendor_bill import (
     BillHeader,
     BillLine,
-    BillPayment,
     PaymentMode,
     VendorBill,
 )
@@ -62,6 +61,24 @@ async def require_bill(repository: VendorBillRepository, bill_id: uuid.UUID) -> 
 
 def has_receipts(received: dict[uuid.UUID, int]) -> bool:
     return any(quantity > 0 for quantity in received.values())
+
+
+@dataclass(frozen=True, slots=True)
+class VendorBillDetail:
+    bill: VendorBill
+    vendor_name: str
+    received_by_line: dict[uuid.UUID, int]
+
+
+async def load_detail(
+    bill_repository: VendorBillRepository, vendor_repository: VendorRepository, bill: VendorBill
+) -> VendorBillDetail:
+    """The bill with its vendor's name and what has been received. Every command
+    builds this *before* it commits: once the transaction ends, the tenant scope
+    that row-level security needs is gone and the bill would no longer be visible."""
+    vendor = await require_vendor(vendor_repository, bill.header.vendor_id)
+    received = await bill_repository.received_by_line(bill.id)
+    return VendorBillDetail(bill=bill, vendor_name=vendor.name, received_by_line=received)
 
 
 # ---------------------------------------------------------------------------
@@ -200,12 +217,13 @@ class RecordVendorBillUseCase:
         unit_of_work: UnitOfWork,
     ) -> None:
         self._repository = bill_repository
+        self._vendors = vendor_repository
         self._builder = _BillBuilder(
             bill_repository, vendor_repository, cylinder_type_repository, tenant_repository
         )
         self._unit_of_work = unit_of_work
 
-    async def execute(self, command: RecordVendorBillCommand) -> VendorBill:
+    async def execute(self, command: RecordVendorBillCommand) -> VendorBillDetail:
         header, lines, inter_state = await self._builder.build(command.tenant_id, command.data)
         bill = VendorBill(
             bill_id=self._repository.next_id(),
@@ -217,8 +235,9 @@ class RecordVendorBillUseCase:
             today=_today(),
         )
         await self._repository.save(bill)
+        detail = await load_detail(self._repository, self._vendors, bill)
         await self._unit_of_work.commit()
-        return bill
+        return detail
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,12 +259,13 @@ class UpdateVendorBillUseCase:
         unit_of_work: UnitOfWork,
     ) -> None:
         self._repository = bill_repository
+        self._vendors = vendor_repository
         self._builder = _BillBuilder(
             bill_repository, vendor_repository, cylinder_type_repository, tenant_repository
         )
         self._unit_of_work = unit_of_work
 
-    async def execute(self, command: UpdateVendorBillCommand) -> VendorBill:
+    async def execute(self, command: UpdateVendorBillCommand) -> VendorBillDetail:
         bill = await require_bill(self._repository, command.bill_id)
         received = await self._repository.received_by_line(bill.id)
         header, lines, inter_state = await self._builder.build(
@@ -264,8 +284,9 @@ class UpdateVendorBillUseCase:
             today=_today(),
         )
         await self._repository.save(bill)
+        detail = await load_detail(self._repository, self._vendors, bill)
         await self._unit_of_work.commit()
-        return bill
+        return detail
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,16 +300,23 @@ class UpdateVendorBillTermsCommand(Command):
 class UpdateVendorBillTermsUseCase:
     """Due date, terms and notes stay editable after receipts and payments."""
 
-    def __init__(self, repository: VendorBillRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: VendorBillRepository,
+        vendor_repository: VendorRepository,
+        unit_of_work: UnitOfWork,
+    ) -> None:
         self._repository = repository
+        self._vendors = vendor_repository
         self._unit_of_work = unit_of_work
 
-    async def execute(self, command: UpdateVendorBillTermsCommand) -> VendorBill:
+    async def execute(self, command: UpdateVendorBillTermsCommand) -> VendorBillDetail:
         bill = await require_bill(self._repository, command.bill_id)
         bill.update_terms(due_date=command.due_date, terms=command.terms, notes=command.notes)
         await self._repository.save(bill)
+        detail = await load_detail(self._repository, self._vendors, bill)
         await self._unit_of_work.commit()
-        return bill
+        return detail
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,19 +326,26 @@ class CancelVendorBillCommand(Command):
 
 
 class CancelVendorBillUseCase:
-    def __init__(self, repository: VendorBillRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: VendorBillRepository,
+        vendor_repository: VendorRepository,
+        unit_of_work: UnitOfWork,
+    ) -> None:
         self._repository = repository
+        self._vendors = vendor_repository
         self._unit_of_work = unit_of_work
 
-    async def execute(self, command: CancelVendorBillCommand) -> VendorBill:
+    async def execute(self, command: CancelVendorBillCommand) -> VendorBillDetail:
         bill = await require_bill(self._repository, command.bill_id)
         received = await self._repository.received_by_line(bill.id)
         bill.cancel(
             reason=command.reason, now=datetime.now(UTC), has_receipts=has_receipts(received)
         )
         await self._repository.save(bill)
+        detail = await load_detail(self._repository, self._vendors, bill)
         await self._unit_of_work.commit()
-        return bill
+        return detail
 
 
 # ---------------------------------------------------------------------------
@@ -330,13 +365,19 @@ class RecordBillPaymentCommand(Command):
 
 
 class RecordBillPaymentUseCase:
-    def __init__(self, repository: VendorBillRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: VendorBillRepository,
+        vendor_repository: VendorRepository,
+        unit_of_work: UnitOfWork,
+    ) -> None:
         self._repository = repository
+        self._vendors = vendor_repository
         self._unit_of_work = unit_of_work
 
-    async def execute(self, command: RecordBillPaymentCommand) -> tuple[VendorBill, BillPayment]:
+    async def execute(self, command: RecordBillPaymentCommand) -> VendorBillDetail:
         bill = await require_bill(self._repository, command.bill_id)
-        payment = bill.record_payment(
+        bill.record_payment(
             payment_id=uuid.uuid4(),
             amount=command.amount,
             paid_on=command.paid_on,
@@ -347,8 +388,9 @@ class RecordBillPaymentUseCase:
             notes=command.notes,
         )
         await self._repository.save(bill)
+        detail = await load_detail(self._repository, self._vendors, bill)
         await self._unit_of_work.commit()
-        return bill, payment
+        return detail
 
 
 @dataclass(frozen=True, slots=True)
@@ -360,11 +402,17 @@ class VoidBillPaymentCommand(Command):
 
 
 class VoidBillPaymentUseCase:
-    def __init__(self, repository: VendorBillRepository, unit_of_work: UnitOfWork) -> None:
+    def __init__(
+        self,
+        repository: VendorBillRepository,
+        vendor_repository: VendorRepository,
+        unit_of_work: UnitOfWork,
+    ) -> None:
         self._repository = repository
+        self._vendors = vendor_repository
         self._unit_of_work = unit_of_work
 
-    async def execute(self, command: VoidBillPaymentCommand) -> VendorBill:
+    async def execute(self, command: VoidBillPaymentCommand) -> VendorBillDetail:
         bill = await require_bill(self._repository, command.bill_id)
         bill.void_payment(
             payment_id=command.payment_id,
@@ -373,20 +421,14 @@ class VoidBillPaymentUseCase:
             now=datetime.now(UTC),
         )
         await self._repository.save(bill)
+        detail = await load_detail(self._repository, self._vendors, bill)
         await self._unit_of_work.commit()
-        return bill
+        return detail
 
 
 # ---------------------------------------------------------------------------
 # Reads
 # ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class VendorBillDetail:
-    bill: VendorBill
-    vendor_name: str
-    received_by_line: dict[uuid.UUID, int]
 
 
 @dataclass(frozen=True, slots=True)
@@ -401,9 +443,7 @@ class GetVendorBillUseCase:
 
     async def execute(self, query: GetVendorBillQuery) -> VendorBillDetail:
         bill = await require_bill(self._repository, query.bill_id)
-        vendor = await require_vendor(self._vendors, bill.header.vendor_id)
-        received = await self._repository.received_by_line(bill.id)
-        return VendorBillDetail(bill=bill, vendor_name=vendor.name, received_by_line=received)
+        return await load_detail(self._repository, self._vendors, bill)
 
 
 @dataclass(frozen=True, slots=True)
@@ -542,3 +582,22 @@ class LinkReceiptToBillLineUseCase:
         await self._grns.set_bill_line(receipt.id, command.vendor_bill_line_id)
         await self._unit_of_work.commit()
         return replace(receipt, vendor_bill_line_id=command.vendor_bill_line_id)
+
+
+@dataclass(frozen=True, slots=True)
+class ListUnlinkedReceiptsQuery(Query):
+    vendor_id: uuid.UUID
+    cylinder_type_id: uuid.UUID
+
+
+class ListUnlinkedReceiptsUseCase:
+    """Receipts from a vendor that have no bill yet: what a bill's drawer offers
+    to link."""
+
+    def __init__(self, grn_repository: GoodsReceiptNoteRepository) -> None:
+        self._grns = grn_repository
+
+    async def execute(self, query: ListUnlinkedReceiptsQuery) -> list[GoodsReceiptNoteEntry]:
+        return await self._grns.list_unlinked(
+            vendor_id=query.vendor_id, cylinder_type_id=query.cylinder_type_id
+        )

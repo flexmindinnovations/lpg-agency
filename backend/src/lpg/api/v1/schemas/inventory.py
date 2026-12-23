@@ -17,7 +17,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 LocationType = Literal["warehouse", "vehicle"]
 #: Mirrors `domain.inventory.inventory_location.OMC_CODES`.
@@ -54,12 +54,22 @@ class GoodsReceiptRequest(BaseModel):
     cylinder_type_id: uuid.UUID
     quantity_received: int = Field(ge=1)
     #: The cylinder supplier (an active vendor of the agency). Its OMC is
-    #: recorded on the receipt, so the request no longer carries one.
-    vendor_id: uuid.UUID
+    #: recorded on the receipt, so the request no longer carries one. Optional
+    #: only when the receipt is booked against a bill line, which names the vendor.
+    vendor_id: uuid.UUID | None = None
+    #: A line of a vendor bill (feature 85) this load is received against.
+    vendor_bill_line_id: uuid.UUID | None = None
     #: The OMC's delivery challan / tax invoice and the truck's registration.
     challan_number: str | None = Field(default=None, max_length=50)
     invoice_number: str | None = Field(default=None, max_length=50)
     truck_number: str | None = Field(default=None, max_length=20)
+
+    @model_validator(mode="after")
+    def _needs_a_vendor_or_a_bill_line(self) -> GoodsReceiptRequest:
+        if self.vendor_id is None and self.vendor_bill_line_id is None:
+            msg = "Choose a vendor, or a bill line to receive against."
+            raise ValueError(msg)
+        return self
 
 
 class GoodsReceiptResponse(BaseModel):
@@ -73,6 +83,9 @@ class GoodsReceiptResponse(BaseModel):
     #: `None` on receipts booked before vendors existed.
     vendor_id: uuid.UUID | None = None
     vendor_name: str | None = None
+    #: The vendor bill line it was received or linked against; `None` while it
+    #: has no bill.
+    vendor_bill_line_id: uuid.UUID | None = None
     challan_number: str | None = None
     invoice_number: str | None = None
     truck_number: str | None = None

@@ -16,7 +16,8 @@ against its lines and records what it has paid.
   - `inventory.goods_receipt_note.vendor_bill_line_id`: nullable, because a
     receipt can arrive before its bill and be linked later.
   - Permissions `purchases:manage` (agency_admin, manager, accountant) and
-    `purchases:pay` (agency_admin, accountant).
+    `purchases:pay` (agency_admin, accountant), granted to the role and, as
+    earlier permission migrations do, copied to every existing user holding it.
 
 All three tables use the same null-safe row-level-security predicate as the
 other inventory tables.
@@ -246,10 +247,31 @@ def upgrade() -> None:
                     ON CONFLICT (role_id, permission_id) DO NOTHING
                 """).bindparams(role_code=role, permission_code=code)
             )
+        # People keep their own copy of what their role grants, so give it to
+        # everyone who already holds the role, not only to future users.
+        roles_sql = ", ".join(f"'{role}'" for role in roles)
+        op.execute(f"""
+            INSERT INTO {_IDENTITY_SCHEMA}.identity_user_permission
+                (id, user_id, permission_id, created_at)
+            SELECT gen_random_uuid(), u.id, p.id, now()
+            FROM {_IDENTITY_SCHEMA}.identity_user u
+            JOIN {_IDENTITY_SCHEMA}.permission p ON p.code = '{code}'
+            WHERE u.role IN ({roles_sql})
+              AND NOT EXISTS (
+                  SELECT 1 FROM {_IDENTITY_SCHEMA}.identity_user_permission existing
+                  WHERE existing.user_id = u.id AND existing.permission_id = p.id
+              )
+        """)
 
 
 def downgrade() -> None:
     codes = ", ".join(f"'{code}'" for code, _roles in _PERMISSIONS)
+    op.execute(f"""
+        DELETE FROM {_IDENTITY_SCHEMA}.identity_user_permission
+        WHERE permission_id IN (
+            SELECT id FROM {_IDENTITY_SCHEMA}.permission WHERE code IN ({codes})
+        )
+    """)
     op.execute(f"""
         DELETE FROM {_IDENTITY_SCHEMA}.role_permission
         WHERE permission_id IN (

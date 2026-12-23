@@ -183,9 +183,10 @@ async def _record(
     tenants: MagicMock | None = None,
     **overrides: Any,
 ) -> VendorBill:
-    return await RecordVendorBillUseCase(
+    detail = await RecordVendorBillUseCase(
         bills, vendors, cylinder_types or _cylinder_types(), tenants or _tenants(), uow
     ).execute(RecordVendorBillCommand(tenant_id=TENANT, data=_data(vendor, **overrides)))
+    return detail.bill
 
 
 class TestRecordBill:
@@ -289,7 +290,7 @@ class TestChangeAndCancel:
             )
         )
 
-        assert updated.sub_total == Decimal("100.00")
+        assert updated.bill.sub_total == Decimal("100.00")
 
     async def test_a_deactivated_vendor_keeps_its_bills_editable(
         self, bills: InMemoryBills, vendors: InMemoryVendors, uow: MagicMock
@@ -313,12 +314,12 @@ class TestChangeAndCancel:
             await self._update(bills, vendors, uow).execute(
                 UpdateVendorBillCommand(tenant_id=TENANT, bill_id=bill.id, data=_data(vendor))
             )
-        changed = await UpdateVendorBillTermsUseCase(bills, uow).execute(
+        changed = await UpdateVendorBillTermsUseCase(bills, vendors, uow).execute(
             UpdateVendorBillTermsCommand(
                 bill_id=bill.id, due_date=None, terms="NET15", notes="chase"
             )
         )
-        assert changed.header.terms == "NET15"
+        assert changed.bill.header.terms == "NET15"
 
     async def test_cancel_needs_no_receipts(
         self, bills: InMemoryBills, vendors: InMemoryVendors, uow: MagicMock
@@ -327,9 +328,9 @@ class TestChangeAndCancel:
         first = await _record(bills, vendors, uow, vendor)
         second = await _record(bills, vendors, uow, vendor, bill_number="SG-101")
         bills.received[second.lines[0].id] = 1
-        use_case = CancelVendorBillUseCase(bills, uow)
+        use_case = CancelVendorBillUseCase(bills, vendors, uow)
 
-        assert (await use_case.execute(CancelVendorBillCommand(bill_id=first.id))).is_cancelled
+        assert (await use_case.execute(CancelVendorBillCommand(bill_id=first.id))).bill.is_cancelled
         with pytest.raises(InvariantViolation, match="received"):
             await use_case.execute(CancelVendorBillCommand(bill_id=second.id))
 
@@ -348,7 +349,7 @@ class TestPayments:
     ) -> None:
         bill = await _record(bills, vendors, uow, vendors.add())
 
-        _, payment = await RecordBillPaymentUseCase(bills, uow).execute(
+        paid = await RecordBillPaymentUseCase(bills, vendors, uow).execute(
             RecordBillPaymentCommand(
                 bill_id=bill.id,
                 amount=bill.total,
@@ -358,9 +359,12 @@ class TestPayments:
             )
         )
         assert bill.balance_due == Decimal("0.00")
-        await VoidBillPaymentUseCase(bills, uow).execute(
+        await VoidBillPaymentUseCase(bills, vendors, uow).execute(
             VoidBillPaymentCommand(
-                bill_id=bill.id, payment_id=payment.id, voided_by=USER, reason="Wrong vendor"
+                bill_id=bill.id,
+                payment_id=paid.bill.payments[0].id,
+                voided_by=USER,
+                reason="Wrong vendor",
             )
         )
         assert bill.balance_due == bill.total
@@ -370,7 +374,7 @@ class TestPayments:
     ) -> None:
         bill = await _record(bills, vendors, uow, vendors.add())
         with pytest.raises(InvariantViolation, match="balance due"):
-            await RecordBillPaymentUseCase(bills, uow).execute(
+            await RecordBillPaymentUseCase(bills, vendors, uow).execute(
                 RecordBillPaymentCommand(
                     bill_id=bill.id,
                     amount=bill.total + 1,
@@ -504,7 +508,9 @@ class TestLinkReceipt:
         self, bills: InMemoryBills, vendors: InMemoryVendors, uow: MagicMock
     ) -> None:
         use_case, bill, receipt, _ = await self._setup(bills, vendors, uow)
-        await CancelVendorBillUseCase(bills, uow).execute(CancelVendorBillCommand(bill_id=bill.id))
+        await CancelVendorBillUseCase(bills, vendors, uow).execute(
+            CancelVendorBillCommand(bill_id=bill.id)
+        )
 
         with pytest.raises(ValidationError, match="cancelled"):
             await use_case.execute(

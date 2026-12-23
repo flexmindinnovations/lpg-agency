@@ -341,6 +341,7 @@ ignore_imports = [
     "lpg.api.v1.dependencies.inventory -> lpg.infrastructure.persistence.repositories.reference_number",
     # Vendors (feature 84): the same wiring, for the vendor repository.
     "lpg.api.v1.dependencies.vendor -> lpg.infrastructure.persistence.repositories.vendor",
+    "lpg.api.v1.dependencies.vendor_bill -> lpg.infrastructure.persistence.repositories.vendor_bill",
     # Order Management: dependencies/order.py wires the order, cancellation-
     # record and proof-of-delivery repositories, plus (for bulk-cancel's
     # fresh-transaction-per-order factory) the inventory location repository.
