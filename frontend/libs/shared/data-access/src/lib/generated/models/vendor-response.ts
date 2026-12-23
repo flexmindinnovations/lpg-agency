@@ -23,7 +23,7 @@ export interface VendorResponse {
   is_active: boolean;
   name: string;
   notes: (string | null);
-  omc: 'iocl' | 'bpcl' | 'hpcl' | 'other';
+  omc: 'iocl' | 'bpcl' | 'hpcl' | 'supergas' | 'other';
   pan: (string | null);
   payment_terms: (string | null);
   phone: string;

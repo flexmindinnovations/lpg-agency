@@ -6,6 +6,7 @@ export const OMC_OPTIONS = [
   { label: 'IOCL (Indane)', value: 'iocl' },
   { label: 'BPCL (Bharatgas)', value: 'bpcl' },
   { label: 'HPCL (HP Gas)', value: 'hpcl' },
+  { label: 'Supergas (SHV Energy)', value: 'supergas' },
   { label: 'Other', value: 'other' },
 ] as const;
 

@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 
 LocationType = Literal["warehouse", "vehicle"]
 #: Mirrors `domain.inventory.inventory_location.OMC_CODES`.
-OmcCode = Literal["iocl", "bpcl", "hpcl", "other"]
+OmcCode = Literal["iocl", "bpcl", "hpcl", "supergas", "other"]
 CylinderStatus = Literal["filled", "empty", "damaged", "leakage", "quarantine", "repair", "scrap"]
 #: Mirrors `OMC_RETURNABLE_STATUSES`.
 OmcReturnableStatus = Literal["empty", "damaged", "leakage", "quarantine"]

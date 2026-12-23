@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from lpg.domain.common.gst import state_name_for
 from lpg.domain.inventory.vendor import Vendor, VendorDetails
 
-OmcCode = Literal["iocl", "bpcl", "hpcl", "other"]
+OmcCode = Literal["iocl", "bpcl", "hpcl", "supergas", "other"]
 
 
 class VendorRequest(BaseModel):

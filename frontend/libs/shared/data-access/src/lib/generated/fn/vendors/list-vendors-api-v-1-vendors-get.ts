@@ -13,7 +13,7 @@ export interface ListVendorsApiV1VendorsGet$Params {
   skip?: number;
   limit?: number;
   search?: (string | null);
-  omc?: ('iocl' | 'bpcl' | 'hpcl' | 'other' | null);
+  omc?: ('iocl' | 'bpcl' | 'hpcl' | 'supergas' | 'other' | null);
   is_active?: (boolean | null);
 }
 

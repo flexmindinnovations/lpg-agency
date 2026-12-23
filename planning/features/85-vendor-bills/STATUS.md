@@ -1,3 +1,5 @@
 # Status - 85 Vendor bills
 
 **2026-12-23:** Planned, not started. The owner decided: record the bill first and receive stock against it; track payments; record input GST; type the bill in. Cylinder sizes are still to be listed by the owner. The owner also decided that a receipt without a bill stays allowed and is linked to a bill line later. The roles are confirmed, and no new cylinder sizes will be added (the sample bill's 21 kg size is not on the standard list, so such a bill cannot be recorded until the agency has a matching size). No question is open. Nothing is implemented.
+
+**2026-12-23 (task 1, Supergas as a supplier brand):** done. `supergas` joins the OMC codes (domain list, both API schemas), migration `c4e8a1f7d263` widens the two check constraints (`ck_vendor_omc`, `ck_omc_return_note_destination_omc`; run up, down and up again on a real database), the Vendors form offers "Supergas (SHV Energy)", and the API client is regenerated. Checks: 2,173 backend unit tests, ruff, `mypy --strict`, import-linter (7 kept) and the OpenAPI check pass; 114 and 29 frontend tests and lint pass. Next: task 2, the bill domain.

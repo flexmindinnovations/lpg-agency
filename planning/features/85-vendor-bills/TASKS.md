@@ -4,7 +4,7 @@
 - Roles, sizes (no new ones) and receipts without a bill: see PLAN.md. Nothing is blocked.
 
 ## Backend
-- [ ] 1. Supergas as a supplier brand (vendor, receipt and return codes; migration for the check constraints).
+- [x] 1. Supergas as a supplier brand (vendor, receipt and return codes; migration for the check constraints).
 - [ ] 2. `VendorBill`, lines and payments domain with unit tests (totals, tax split, rounding, rules 1 to 6).
 - [ ] 3. Migration, models, repository; permissions and role grants.
 - [ ] 4. Use cases with unit tests; receipt against a bill line with the over-receipt check; linking an existing receipt to a bill line (same vendor and cylinder type, quantity fits).

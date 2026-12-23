@@ -67,6 +67,9 @@ class TestRegistration:
     def test_omc_is_stored_lower_case(self) -> None:
         assert _vendor(omc=" HPCL ").omc == "hpcl"
 
+    def test_a_private_supplier_brand_is_accepted(self) -> None:
+        assert _vendor(omc="Supergas").omc == "supergas"
+
 
 class TestRequiredFields:
     @pytest.mark.parametrize("name", ["", "   "])

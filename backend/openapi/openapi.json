@@ -7662,6 +7662,7 @@
               "iocl",
               "bpcl",
               "hpcl",
+              "supergas",
               "other"
             ],
             "title": "Destination Omc",
@@ -15030,6 +15031,7 @@
               "iocl",
               "bpcl",
               "hpcl",
+              "supergas",
               "other"
             ],
             "title": "Omc",
@@ -15242,6 +15244,7 @@
               "iocl",
               "bpcl",
               "hpcl",
+              "supergas",
               "other"
             ],
             "title": "Omc",
@@ -29966,6 +29969,7 @@
                     "iocl",
                     "bpcl",
                     "hpcl",
+                    "supergas",
                     "other"
                   ],
                   "type": "string"
