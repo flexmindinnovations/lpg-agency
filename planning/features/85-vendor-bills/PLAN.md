@@ -8,6 +8,7 @@ The agency buys filled cylinders from vendors (OMCs, and private brands such as 
 - **Track payments** to each vendor: every bill shows paid, part paid or unpaid, with its balance due.
 - **Record the input GST** on each bill (CGST and SGST, or IGST) so it can be totalled for a period.
 - **Type the bill in.** No PDF reading in this feature.
+- **A receipt without a bill is still allowed** (stock can arrive before the bill). Today's vendor-only receipt stays as it is, and it is linked to a bill line later.
 - **Cylinder sizes:** the owner will list every size the vendors sell. Until then 21 kg commercial is known to be missing from the standard list (ADR-079).
 
 ## Rules proposed here (to be confirmed)
@@ -18,19 +19,21 @@ The agency buys filled cylinders from vendors (OMCs, and private brands such as 
 5. **Payments:** append-only entries with amount, date, mode (cash, bank transfer, UPI, cheque), reference and notes. The total paid cannot exceed the bill total. A wrong entry is voided by an admin with a reason, never deleted.
 6. A bill can be edited, and cancelled by an admin, only while it has no receipt and no payment. After that, only due date, terms and notes can change.
 7. The bill is the purchase cost record only. It does not change what customers are charged.
-8. Supergas is added as a supplier brand next to IOCL, BPCL, HPCL and Other (vendor and receipt codes).
+8. **Linking later:** a receipt that has no bill can be linked to a bill line afterwards, by someone with `purchases:manage`. The line must be for the same vendor and the same cylinder type, and the receipt's quantity must fit in what is billed and not yet received. A receipt links to one line only and cannot be unlinked once the bill has a payment. Until linked, the receipt shows as "No bill yet", and the bill shows the line as not received.
+9. Supergas is added as a supplier brand next to IOCL, BPCL, HPCL and Other (vendor and receipt codes).
 
 ## Backend
 - Domain: `VendorBill` aggregate with lines and payments in `domain/inventory/` (money in `Decimal`). Paid and received states are derived, not stored.
 - Tables (migration, RLS, audit columns): `inventory.vendor_bill`, `inventory.vendor_bill_line`, `inventory.vendor_bill_payment`; `goods_receipt_note` gains nullable `vendor_bill_line_id`. Totals numeric(14,2), rates numeric(12,4).
 - Use cases: record, edit, cancel, get, list (search, vendor, payment and receipt status, date range), record payment, void payment. The receipt use case gains the bill line, with the over-receipt check.
-- API: `/api/v1/vendor-bills` (list, get, create, update, cancel), `/vendor-bills/{id}/payments` (add, void); receipts keep `POST /warehouses/{id}/goods-receipt-notes` with an optional `vendor_bill_line_id`. Input GST by month.
+- API: `/api/v1/vendor-bills` (list, get, create, update, cancel), `/vendor-bills/{id}/payments` (add, void); receipts keep `POST /warehouses/{id}/goods-receipt-notes` with an optional `vendor_bill_line_id` (a receipt with only a vendor stays valid), and `POST /goods-receipt-notes/{id}/link-bill-line` attaches one later. Input GST by month.
 - Permissions (to confirm): read `inventory:read`; record, edit and cancel bills `purchases:manage` (agency admin, manager, accountant); payments `purchases:pay` (agency admin, accountant); receiving stays `inventory:load`. Two new permission codes and their role grants.
 - Audit log for every create, edit, cancel and payment.
 
 ## Dashboard
 - **Purchases page** (`/purchases`, Logistics group): grid of bills with payment and receipt status chips, balance due, search and filters; the bill number opens a drawer with the lines, the tax split, what has been received per line, the payments, and the actions Receive stock, Record payment, Edit and Cancel (each only for people allowed).
 - **Record a bill** drawer: vendor, bill number and dates, a lines table (cylinder type, quantity, rate, GST rate), live totals that match the printed bill.
+- **Receipts with no bill yet:** the bill drawer lists the vendor's unlinked receipts for the same cylinder type, with a Link action; a receipt that still has no bill is shown as "No bill yet".
 - **Receive stock** from a bill: godown and a quantity per line, prefilled with what is still due.
 - **Input GST** summary by month.
 
@@ -39,10 +42,9 @@ Reading the vendor PDF, purchase orders, debit notes and returns to vendor, vend
 
 ## Risks
 - The agency GSTIN must be set to split the tax; some agencies may not have set it.
-- A bill that arrives after the cylinders: see open question 1.
+- A receipt linked to the wrong line: only same vendor and cylinder type are offered, and the quantity must fit.
 - New sizes (21 kg) must exist before a bill can name them.
 
 ## Open for the owner
-1. Should a goods receipt without a bill still be allowed (stock arrives before the bill)? Proposed: yes, keep today's vendor-only receipt, and link it to a bill later.
-2. Confirm the roles for `purchases:manage` and `purchases:pay`.
-3. The list of cylinder sizes the vendors sell.
+1. Confirm the roles for `purchases:manage` and `purchases:pay`.
+2. The list of cylinder sizes the vendors sell.
