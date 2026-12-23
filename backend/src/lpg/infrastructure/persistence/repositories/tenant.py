@@ -44,6 +44,7 @@ from lpg.infrastructure.persistence.models.inventory import (
     OmcReturnNoteModel,
     ReconciliationRecordModel,
     ReorderPolicyModel,
+    VendorBillLineModel,
 )
 from lpg.infrastructure.persistence.models.order import OrderLineModel
 from lpg.infrastructure.persistence.models.tenant import (
@@ -385,6 +386,7 @@ _CYLINDER_TYPE_REFERENCES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("invoices", (InvoiceLineModel,)),
     ("the cylinder ledger", (CylinderBalanceModel, LedgerTransactionModel)),
     ("compliance records", (WeighmentRecordModel, CylinderUnitModel)),
+    ("vendor bills", (VendorBillLineModel,)),
 )
 
 

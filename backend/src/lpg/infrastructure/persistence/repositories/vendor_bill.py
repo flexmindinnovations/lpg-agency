@@ -250,6 +250,14 @@ class SqlAlchemyVendorBillRepository:
         )
         return await self._to_domain(row) if row is not None else None
 
+    async def get_by_line_id(self, line_id: uuid.UUID) -> VendorBill | None:
+        bill_id = (
+            await self._uow.session.execute(
+                select(VendorBillLineModel.bill_id).where(VendorBillLineModel.id == line_id)
+            )
+        ).scalar_one_or_none()
+        return await self.get_by_id(bill_id) if bill_id is not None else None
+
     async def number_in_use(
         self, vendor_id: uuid.UUID, bill_number: str, *, excluding: uuid.UUID | None = None
     ) -> bool:

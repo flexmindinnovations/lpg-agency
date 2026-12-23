@@ -15,12 +15,12 @@ The agency buys filled cylinders from vendors (OMCs, and private brands such as 
 ## Rules proposed here (to be confirmed)
 1. A bill has: vendor, bill number, bill date, due date, terms (free text, for example CASH), notes, and one or more lines. A line has: cylinder type, quantity, rate (up to 4 decimals), GST rate, HSN. The line amount is quantity x rate, rounded to 2 decimals. The system works out sub total, tax and total. A round-off of up to Re 1 is allowed.
 2. Bill number is unique per vendor in an agency. The bill date cannot be in the future.
-3. **Tax split:** CGST plus SGST when the vendor's state equals the agency's state, otherwise IGST. The agency's state comes from its GSTIN. If the agency has no GSTIN, or the vendor has no state, the bill cannot be saved and says what to fill in.
+3. **Tax split:** CGST plus SGST when the vendor's state equals the agency's state, otherwise IGST. The agency's state comes from its business profile (the same state its GSTIN is registered in). If the agency has no business profile, or the vendor has no state, the bill cannot be saved and says what to fill in.
 4. **Receiving:** a receipt names a bill line and a godown; it credits Filled stock exactly as goods receipt does today. The quantity cannot exceed what is billed and not yet received. A short delivery leaves the line part received. The vendor and OMC on the receipt come from the bill.
 5. **Payments:** append-only entries with amount, date, mode (cash, bank transfer, UPI, cheque), reference and notes. The total paid cannot exceed the bill total. A wrong entry is voided by an admin with a reason, never deleted.
 6. A bill can be edited, and cancelled by an admin, only while it has no receipt and no payment. After that, only due date, terms and notes can change.
 7. The bill is the purchase cost record only. It does not change what customers are charged.
-8. **Linking later:** a receipt that has no bill can be linked to a bill line afterwards, by someone with `purchases:manage`. The line must be for the same vendor and the same cylinder type, and the receipt's quantity must fit in what is billed and not yet received. A receipt links to one line only and cannot be unlinked once the bill has a payment. Until linked, the receipt shows as "No bill yet", and the bill shows the line as not received.
+8. **Linking later:** a receipt that has no bill can be linked to a bill line afterwards, by someone with `purchases:manage`. The line must be for the same vendor and the same cylinder type, and the receipt's quantity must fit in what is billed and not yet received. A receipt links to one line only. There is no unlink: a wrong link is fixed by an admin in the database, and the plan can add one later. Until linked, the receipt shows as "No bill yet", and the bill shows the line as not received.
 9. Supergas is added as a supplier brand next to IOCL, BPCL, HPCL and Other (vendor and receipt codes).
 
 ## Backend

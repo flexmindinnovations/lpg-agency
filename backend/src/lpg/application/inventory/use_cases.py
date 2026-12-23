@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 from lpg.application.common.cqrs import Command, Query
 from lpg.application.common.errors import NotFoundError, ValidationError
 from lpg.application.inventory.vendor import require_active_vendor
+from lpg.application.inventory.vendor_bill import check_receivable
 from lpg.domain.inventory.inventory_location import (
     CYLINDER_STATUSES,
     OMC_CODES,
@@ -53,8 +54,10 @@ if TYPE_CHECKING:
         OmcReturnNumberSequence,
         ReconciliationRecordEntry,
         ReconciliationRecordRepository,
+        VendorBillRepository,
         VendorRepository,
     )
+    from lpg.domain.inventory.vendor import Vendor
 
 
 # ==========================================================================
@@ -92,9 +95,13 @@ class RecordGoodsReceiptCommand(Command):
     cylinder_type_id: uuid.UUID
     quantity_received: int
     received_by: uuid.UUID
-    #: The cylinder supplier the load came from (feature 84). Required: it must
-    #: be an active vendor of the agency. Its OMC is recorded on the receipt.
-    vendor_id: uuid.UUID
+    #: The cylinder supplier the load came from (feature 84): an active vendor
+    #: of the agency, whose OMC is recorded on the receipt. Required unless the
+    #: receipt is booked against a bill line, which names the vendor itself.
+    vendor_id: uuid.UUID | None = None
+    #: The vendor bill line this load is received against (feature 85). The
+    #: quantity must fit in what is billed and not yet received.
+    vendor_bill_line_id: uuid.UUID | None = None
     challan_number: str | None = None
     invoice_number: str | None = None
     truck_number: str | None = None
@@ -128,7 +135,9 @@ class RecordGoodsReceiptUseCase:
         unit_of_work: UnitOfWork,
         grn_number_sequence: GrnNumberSequence,
         vendor_repository: VendorRepository,
+        vendor_bill_repository: VendorBillRepository | None = None,
     ) -> None:
+        self._vendor_bill_repository = vendor_bill_repository
         self._location_repository = location_repository
         self._grn_repository = grn_repository
         self._unit_of_work = unit_of_work
@@ -136,8 +145,30 @@ class RecordGoodsReceiptUseCase:
         self._vendor_repository = vendor_repository
         self._get_or_create = GetOrCreateInventoryLocationUseCase(location_repository)
 
+    async def _resolve_vendor(self, command: RecordGoodsReceiptCommand) -> Vendor:
+        """The vendor a receipt is booked from: the one named, or, when it is
+        booked against a bill line, the bill's vendor."""
+        if command.vendor_bill_line_id is None:
+            if command.vendor_id is None:
+                msg = "Choose a vendor from your vendor list."
+                raise ValidationError(msg, field="vendor_id")
+            return await require_active_vendor(self._vendor_repository, command.vendor_id)
+        if self._vendor_bill_repository is None:  # pragma: no cover - wired by the router
+            msg = "Receiving against a vendor bill is not available."
+            raise ValidationError(msg, field="vendor_bill_line_id")
+        bill, _line = await check_receivable(
+            self._vendor_bill_repository,
+            command.vendor_bill_line_id,
+            cylinder_type_id=command.cylinder_type_id,
+            quantity=command.quantity_received,
+        )
+        if command.vendor_id is not None and command.vendor_id != bill.header.vendor_id:
+            msg = "The vendor you chose is not the vendor on that bill."
+            raise ValidationError(msg, field="vendor_id")
+        return await require_active_vendor(self._vendor_repository, bill.header.vendor_id)
+
     async def execute(self, command: RecordGoodsReceiptCommand) -> GoodsReceiptNoteEntry:
-        vendor = await require_active_vendor(self._vendor_repository, command.vendor_id)
+        vendor = await self._resolve_vendor(command)
         location = await self._get_or_create.execute(
             tenant_id=command.tenant_id,
             location_type="warehouse",
@@ -157,6 +188,7 @@ class RecordGoodsReceiptUseCase:
             quantity_received=command.quantity_received,
             source_omc=vendor.omc,
             vendor_id=vendor.id,
+            vendor_bill_line_id=command.vendor_bill_line_id,
             received_by=command.received_by,
             grn_number=grn_number,
             challan_number=_clean(command.challan_number),

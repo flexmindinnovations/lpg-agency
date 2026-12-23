@@ -67,6 +67,9 @@ class GoodsReceiptNoteEntry:
     #: filled in by the use case that books the receipt, not stored.
     vendor_id: uuid.UUID | None = None
     vendor_name: str | None = None
+    #: The vendor bill line this receipt was booked or linked against (feature 85);
+    #: `None` while no bill has been recorded for it.
+    vendor_bill_line_id: uuid.UUID | None = None
     #: The OMC's delivery challan / tax invoice and the truck that brought
     #: the load — what the agency checks the receipt against.
     challan_number: str | None = None
@@ -239,10 +242,24 @@ class GoodsReceiptNoteRepository(Protocol):
         received_by: uuid.UUID,
         grn_number: str,
         vendor_id: uuid.UUID | None = None,
+        vendor_bill_line_id: uuid.UUID | None = None,
         challan_number: str | None = None,
         invoice_number: str | None = None,
         truck_number: str | None = None,
     ) -> GoodsReceiptNoteEntry: ...
+
+    async def get_by_id(self, grn_id: uuid.UUID) -> GoodsReceiptNoteEntry | None: ...
+
+    async def set_bill_line(self, grn_id: uuid.UUID, line_id: uuid.UUID) -> None:
+        """Link a receipt to a bill line (feature 85)."""
+        ...
+
+    async def list_unlinked(
+        self, *, vendor_id: uuid.UUID, cylinder_type_id: uuid.UUID
+    ) -> list[GoodsReceiptNoteEntry]:
+        """Receipts from this vendor of this cylinder type with no bill yet,
+        oldest first."""
+        ...
 
 
 class OmcReturnNumberSequence(Protocol):
@@ -423,6 +440,10 @@ class VendorBillRepository(Protocol):
     async def save(self, bill: VendorBill) -> None: ...
 
     async def get_by_id(self, bill_id: uuid.UUID) -> VendorBill | None: ...
+
+    async def get_by_line_id(self, line_id: uuid.UUID) -> VendorBill | None:
+        """The bill a line belongs to."""
+        ...
 
     async def number_in_use(
         self, vendor_id: uuid.UUID, bill_number: str, *, excluding: uuid.UUID | None = None
