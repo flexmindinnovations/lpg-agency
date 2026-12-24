@@ -15,3 +15,11 @@ export const vendorsFeatureRoutes: Route[] = [
     loadComponent: () => import('./vendors-page/vendors-page').then((m) => m.VendorsPage),
   },
 ];
+
+/** `/purchases` — the bills vendors send for cylinders (feature 85). */
+export const purchasesFeatureRoutes: Route[] = [
+  {
+    path: '',
+    loadComponent: () => import('./purchases-page/purchases-page').then((m) => m.PurchasesPage),
+  },
+];

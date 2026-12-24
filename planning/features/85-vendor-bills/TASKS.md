@@ -12,10 +12,10 @@
 - [x] 6. Integration and tenant-isolation tests; ruff, `mypy --strict`, `lint-imports`, `pytest`.
 
 ## Dashboard
-- [ ] 7. Data-access service and generated client.
-- [ ] 8. Purchases page and bill drawer (record, edit, cancel, payments).
-- [ ] 9. Receive stock from a bill; link a receipt with no bill yet; input GST summary.
-- [ ] 10. Unit tests, `nx test lint`, `nx build dashboard`, browser check against a faked API.
+- [x] 7. Data-access service and generated client.
+- [x] 8. Purchases page and bill drawer (record, edit, cancel, payments).
+- [x] 9. Receive stock from a bill; link a receipt with no bill yet; input GST summary.
+- [x] 10. Unit tests, `nx test lint`, `nx build dashboard`, browser check against a faked API.
 
 ## Docs
 - [ ] 11. STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rules.

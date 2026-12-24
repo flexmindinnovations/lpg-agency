@@ -37,6 +37,7 @@ function fromIsoDate(value: string | null | undefined): Date | null {
       [showButtonBar]="clearable()"
       [maxDate]="maxDate()"
       [readonlyInput]="true"
+      [showOnFocus]="showOnFocus()"
       [ariaLabel]="ariaLabel()"
       styleClass="lpg-date-range-filter"
     />
@@ -61,6 +62,9 @@ export class DateRangeFilterComponent {
   /** Shows the Today/Clear bar; off where a range is always required. */
   readonly clearable = input(true);
   readonly maxDate = input<Date | null>(null);
+  /** Opens the calendar when the box gets focus. Turn off where focus lands here on its own,
+   *  as in a drawer, so the calendar does not open over the page on arrival. */
+  readonly showOnFocus = input(true);
   readonly placeholder = input(`${DATE_INPUT_PLACEHOLDER} – ${DATE_INPUT_PLACEHOLDER}`);
   readonly rangeChange = output<DateRangeValue>();
 

@@ -7,5 +7,6 @@ export interface GoodsReceiptRequest {
   invoice_number?: (string | null);
   quantity_received: number;
   truck_number?: (string | null);
-  vendor_id: string;
+  vendor_bill_line_id?: (string | null);
+  vendor_id?: (string | null);
 }
