@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import {
   ApiConfiguration,
@@ -47,7 +47,11 @@ describe('PurchasesPage', () => {
       .expectOne((r) => r.url === `${API}/vendor-bills`)
       .flush({ items, total, skip: 0, limit: 200 });
 
-  async function create(granted: string[], bills: VendorBillListItem[] = [item()]): Promise<void> {
+  async function create(
+    granted: string[],
+    bills: VendorBillListItem[] = [item()],
+    justSaved: string | null = null,
+  ): Promise<void> {
     permissions.set({ permissions: new Set(granted) });
     await TestBed.configureTestingModule({
       imports: [PurchasesPage],
@@ -56,6 +60,12 @@ describe('PurchasesPage', () => {
         provideHttpClientTesting(),
         provideNoopAnimations(),
         provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap(justSaved ? { bill: justSaved } : {}) },
+          },
+        },
         MessageService,
         { provide: NotifyService, useValue: { success: jest.fn(), warn: jest.fn() } },
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
@@ -66,11 +76,12 @@ describe('PurchasesPage', () => {
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     flushList(bills);
+    if (justSaved) {
+      http
+        .expectOne(`${API}/vendor-bills/${justSaved}`)
+        .flush({ id: justSaved, bill_number: 'SG-2', lines: [], payments: [] });
+    }
     http.expectOne((r) => r.url === `${API}/vendors`).flush({ items: [], total: 0 });
-    http.expectOne(`${API}/admin/cylinder-types`).flush([
-      { id: 'c-1', name: '21 kg', is_active: true },
-      { id: 'c-2', name: 'Retired', is_active: false },
-    ]);
     http.expectOne(`${API}/admin/warehouses`).flush([
       { id: 'w-1', name: 'Godown', is_active: true },
       { id: 'w-2', name: 'Old yard', is_active: false },
@@ -91,12 +102,7 @@ describe('PurchasesPage', () => {
       expect(c()['canManage']()).toBe(true);
     });
 
-    it('offers only active cylinder sizes and godowns', () => {
-      expect(
-        c()
-          ['cylinderTypes']()
-          .map((t: { id: string }) => t.id),
-      ).toEqual(['c-1']);
+    it('offers only active godowns', () => {
       expect(
         c()
           ['warehouses']()
@@ -149,22 +155,29 @@ describe('PurchasesPage', () => {
       expect(c()['selected']().id).toBe('b-1');
     });
 
-    it('shows a bill that was just recorded, ready for the next step, and refreshes the list', () => {
-      c()['onSaved']({ id: 'b-2', bill_number: 'SG-2' } as VendorBillResponse);
+    it('sends "Record bill" to the add page', () => {
+      const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      c()['openRecord']();
 
-      expect(c()['billOpen']()).toBe(true);
-      expect(c()['selected']().id).toBe('b-2');
-      flushList([item(), item({ id: 'b-2', bill_number: 'SG-2' })]);
+      expect(navigate).toHaveBeenCalledWith(['/purchases/new']);
     });
 
-    it('moves from the bill to its edit form', () => {
-      const bill = { id: 'b-1' } as VendorBillResponse;
-      c()['openEdit'](bill);
+    it('moves from the bill to its edit page', () => {
+      const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      c()['openEdit']({ id: 'b-1' } as VendorBillResponse);
 
       expect(c()['billOpen']()).toBe(false);
-      expect(c()['formOpen']()).toBe(true);
-      expect(c()['editing']()).toBe(bill);
+      expect(navigate).toHaveBeenCalledWith(['/purchases', 'b-1', 'edit']);
     });
+  });
+
+  it('shows the bill just saved on its page, ready for the next step, and clears the address', async () => {
+    const navigate = jest.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+    await create(['inventory:read', 'purchases:manage'], [item()], 'b-2');
+
+    expect(c()['billOpen']()).toBe(true);
+    expect(c()['selected']().id).toBe('b-2');
+    expect(navigate).toHaveBeenCalledWith([], { queryParams: { bill: null }, replaceUrl: true });
   });
 
   describe('for someone who can only read', () => {

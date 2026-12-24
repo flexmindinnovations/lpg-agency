@@ -46,4 +46,26 @@ export const purchasesFeatureRoutes: Route[] = [
     path: '',
     loadComponent: () => import('./purchases-page/purchases-page').then((m) => m.PurchasesPage),
   },
+  // Recording and rewriting a bill are pages of steps (feature 86).
+  {
+    path: 'new',
+    canActivate: [permissionGuard('purchases:manage')],
+    canDeactivate: [unsavedChangesGuard],
+    data: {
+      breadcrumbs: [
+        { label: 'Purchases', routerLink: '/purchases' },
+        { label: 'Record bill', routerLink: '/purchases/new' },
+      ],
+    },
+    loadComponent: () => import('./purchases-page/bill-form-page').then((m) => m.BillFormPage),
+  },
+  {
+    path: ':id/edit',
+    canActivate: [permissionGuard('purchases:manage')],
+    canDeactivate: [unsavedChangesGuard],
+    data: {
+      breadcrumbs: [{ label: 'Purchases', routerLink: '/purchases' }, { label: 'Edit bill' }],
+    },
+    loadComponent: () => import('./purchases-page/bill-form-page').then((m) => m.BillFormPage),
+  },
 ];
