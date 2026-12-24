@@ -18,4 +18,4 @@
 - [x] 10. Unit tests, `nx test lint`, `nx build dashboard`, browser check against a faked API.
 
 ## Docs
-- [ ] 11. STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rules.
+- [x] 11. STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rules.
