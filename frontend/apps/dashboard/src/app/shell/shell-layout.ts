@@ -328,7 +328,7 @@ export class ShellLayout {
           label: 'Purchases',
           icon: 'pi pi-receipt',
           route: '/purchases',
-          condition: can('inventory:read') && this.modules.isEnabled('inventory'),
+          condition: can('inventory:read') && this.modules.isEnabled('purchases'),
         },
         {
           label: 'Godowns',
