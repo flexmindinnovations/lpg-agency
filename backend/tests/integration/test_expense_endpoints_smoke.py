@@ -828,3 +828,27 @@ class TestAuditTrail:
             )
 
         assert [a.upper() for a in actions] == ["CREATE", "UPDATE", "UPDATE"]
+
+
+class TestModuleSwitch:
+    async def test_with_expenses_switched_off_every_expense_route_is_refused(
+        self, client: AsyncClient, agency: _Agency, admin_engine_lpg_test: AsyncEngine
+    ) -> None:
+        async with admin_engine_lpg_test.begin() as conn:
+            await conn.execute(
+                text(
+                    "UPDATE platform.tenant_module_setting SET enabled = false "
+                    "WHERE tenant_id = :t AND module_key = 'expenses'"
+                ),
+                {"t": str(agency.tenant_id)},
+            )
+        admin = agency.people["admin"]
+
+        for url in ("/api/v1/expenses", "/api/v1/expense-categories"):
+            response = await client.get(url, headers=admin)
+            assert response.status_code == 403, (url, response.text)
+            assert "expenses" in response.text.lower()
+        summary = await client.get("/api/v1/expenses/summary", params=_period(), headers=admin)
+        assert summary.status_code == 403
+        # Another module is untouched.
+        assert (await client.get("/api/v1/vendors", headers=admin)).status_code == 200
