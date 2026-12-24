@@ -76,6 +76,14 @@ import { ChangeDetectionStrategy, Component, input, signal, type TemplateRef } f
         border-block-end: 0;
       }
 
+      /* Form fields stacked in a card sit one spacing step apart, the same gap
+         the drawer keeps between its cards, so no form closes them up. */
+      :host ::ng-deep .section-card__body:has(> lpg-form-field) {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+      }
+
       .section-card__header {
         display: flex;
         align-items: center;
