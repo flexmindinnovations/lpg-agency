@@ -52,6 +52,7 @@ from lpg.domain.inventory.reconciliation import (
     ReconciliationAlreadyDecidedError,
     SelfApprovalNotAllowedError,
 )
+from lpg.domain.inventory.vendor import Vendor, VendorDetails
 
 
 @pytest.fixture
@@ -271,13 +272,18 @@ async def test_record_goods_receipt_credits_filled_and_creates_grn(
 ) -> None:
     tenant_id = uuid.uuid4()
     warehouse_id = uuid.uuid4()
-    grn_entry = MagicMock(spec=GoodsReceiptNoteEntry)
+    grn_entry = _grn_entry()
     mock_grn_repo.create.return_value = grn_entry
     mock_grn_number_sequence = MagicMock()
     mock_grn_number_sequence.next = AsyncMock(return_value="GRN000001")
+    vendor = _vendor(tenant_id)
 
     use_case = RecordGoodsReceiptUseCase(
-        mock_location_repo, mock_grn_repo, mock_uow, mock_grn_number_sequence
+        mock_location_repo,
+        mock_grn_repo,
+        mock_uow,
+        mock_grn_number_sequence,
+        _vendors(vendor),
     )
     result = await use_case.execute(
         RecordGoodsReceiptCommand(
@@ -286,10 +292,11 @@ async def test_record_goods_receipt_credits_filled_and_creates_grn(
             cylinder_type_id=uuid.uuid4(),
             quantity_received=50,
             received_by=uuid.uuid4(),
+            vendor_id=vendor.id,
         )
     )
 
-    assert result is grn_entry
+    assert result.vendor_name == "IOCL Taloja"
     mock_location_repo.save.assert_called_once()
     mock_grn_repo.create.assert_called_once()
     mock_uow.commit.assert_called_once()
@@ -548,33 +555,107 @@ async def test_reject_leaves_stock_alone(
 
 
 # ==========================================================================
-# Goods receipt: OMC is a validated code
+# Goods receipt: the vendor (feature 84)
 # ==========================================================================
 
 
-async def test_goods_receipt_normalises_the_omc_and_rejects_unknown_ones(
-    mock_location_repo: MagicMock, mock_grn_repo: MagicMock, mock_uow: MagicMock
-) -> None:
+def _vendor(tenant_id: uuid.UUID, *, omc: str = "iocl", active: bool = True) -> Vendor:
+    vendor = Vendor(
+        vendor_id=uuid.uuid4(),
+        tenant_id=tenant_id,
+        details=VendorDetails(name="IOCL Taloja", omc=omc, phone="9876543210"),
+    )
+    if not active:
+        vendor.deactivate()
+    return vendor
+
+
+def _vendors(*known: Vendor) -> MagicMock:
+    repository = MagicMock()
+    repository.get_by_id = AsyncMock(
+        side_effect=lambda vid: next((v for v in known if v.id == vid), None)
+    )
+    return repository
+
+
+def _grn_entry() -> GoodsReceiptNoteEntry:
+    return GoodsReceiptNoteEntry(
+        id=uuid.uuid4(),
+        tenant_id=uuid.uuid4(),
+        warehouse_id=uuid.uuid4(),
+        cylinder_type_id=uuid.uuid4(),
+        quantity_received=12,
+        source_omc="iocl",
+        received_by=uuid.uuid4(),
+        received_at=datetime.now(UTC),
+    )
+
+
+def _receipt_use_case(
+    mock_location_repo: MagicMock,
+    mock_grn_repo: MagicMock,
+    mock_uow: MagicMock,
+    *vendors: Vendor,
+) -> RecordGoodsReceiptUseCase:
     sequence = MagicMock()
     sequence.next = AsyncMock(return_value="GRN000001")
-    use_case = RecordGoodsReceiptUseCase(mock_location_repo, mock_grn_repo, mock_uow, sequence)
-    base: dict[str, Any] = {
-        "tenant_id": uuid.uuid4(),
-        "warehouse_id": uuid.uuid4(),
-        "cylinder_type_id": uuid.uuid4(),
-        "quantity_received": 12,
-        "received_by": uuid.uuid4(),
-    }
-
-    await use_case.execute(
-        RecordGoodsReceiptCommand(**base, source_omc="IOCL", truck_number=" ts09 ua 3320 ")
+    mock_grn_repo.create.return_value = _grn_entry()
+    return RecordGoodsReceiptUseCase(
+        mock_location_repo, mock_grn_repo, mock_uow, sequence, _vendors(*vendors)
     )
+
+
+def _receipt(vendor_id: uuid.UUID, **extra: Any) -> RecordGoodsReceiptCommand:
+    return RecordGoodsReceiptCommand(
+        tenant_id=uuid.uuid4(),
+        warehouse_id=uuid.uuid4(),
+        cylinder_type_id=uuid.uuid4(),
+        quantity_received=12,
+        received_by=uuid.uuid4(),
+        vendor_id=vendor_id,
+        **extra,
+    )
+
+
+async def test_goods_receipt_records_the_vendor_and_takes_its_omc(
+    mock_location_repo: MagicMock, mock_grn_repo: MagicMock, mock_uow: MagicMock
+) -> None:
+    vendor = _vendor(uuid.uuid4(), omc="bpcl")
+    use_case = _receipt_use_case(mock_location_repo, mock_grn_repo, mock_uow, vendor)
+
+    await use_case.execute(_receipt(vendor.id, truck_number=" ts09 ua 3320 "))
+
     _, kwargs = mock_grn_repo.create.call_args
-    assert kwargs["source_omc"] == "iocl"
+    assert kwargs["vendor_id"] == vendor.id
+    assert kwargs["source_omc"] == "bpcl"
     assert kwargs["truck_number"] == "TS09 UA 3320"
 
-    with pytest.raises(ValidationError):
-        await use_case.execute(RecordGoodsReceiptCommand(**base, source_omc="Indane"))
+
+async def test_goods_receipt_refuses_an_unknown_vendor_and_books_nothing(
+    mock_location_repo: MagicMock, mock_grn_repo: MagicMock, mock_uow: MagicMock
+) -> None:
+    use_case = _receipt_use_case(mock_location_repo, mock_grn_repo, mock_uow)
+
+    with pytest.raises(ValidationError, match="Choose a vendor"):
+        await use_case.execute(_receipt(uuid.uuid4()))
+
+    mock_location_repo.save.assert_not_called()
+    mock_grn_repo.create.assert_not_called()
+    mock_uow.commit.assert_not_called()
+
+
+async def test_goods_receipt_refuses_an_inactive_vendor_and_books_nothing(
+    mock_location_repo: MagicMock, mock_grn_repo: MagicMock, mock_uow: MagicMock
+) -> None:
+    vendor = _vendor(uuid.uuid4(), active=False)
+    use_case = _receipt_use_case(mock_location_repo, mock_grn_repo, mock_uow, vendor)
+
+    with pytest.raises(ValidationError, match="IOCL Taloja is inactive"):
+        await use_case.execute(_receipt(vendor.id))
+
+    mock_location_repo.save.assert_not_called()
+    mock_grn_repo.create.assert_not_called()
+    mock_uow.commit.assert_not_called()
 
 
 # ==========================================================================

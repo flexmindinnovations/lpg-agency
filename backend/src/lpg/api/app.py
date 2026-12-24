@@ -57,6 +57,8 @@ from lpg.api.v1.routers import (
     route,
     route_management,
     support,
+    vendor,
+    vendor_bill,
     whatsapp,
     whatsapp_settings,
     ws,
@@ -377,6 +379,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(notifications.router, prefix=settings.api_v1_prefix)
     app.include_router(notification_settings.router, prefix=settings.api_v1_prefix)
     app.include_router(inventory.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
+    app.include_router(vendor.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
+    app.include_router(vendor_bill.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
+    app.include_router(
+        vendor_bill.receipt_router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE
+    )
     # Before `order`: `/orders/reminder-presets` must win over `/orders/{order_id}`.
     app.include_router(
         order_reminder.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE

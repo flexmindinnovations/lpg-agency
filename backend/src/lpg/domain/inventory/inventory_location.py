@@ -85,8 +85,9 @@ TRANSACTION_TYPES: frozenset[str] = frozenset(
 )
 
 #: The oil marketing companies a distributor receives filled cylinders from
-#: and returns empties to. `other` covers a parallel-marketer supplier.
-OMC_CODES: frozenset[str] = frozenset({"iocl", "bpcl", "hpcl", "other"})
+#: and returns empties to, plus private suppliers such as Supergas (a vendor
+#: brand, feature 85). `other` covers any supplier not listed.
+OMC_CODES: frozenset[str] = frozenset({"iocl", "bpcl", "hpcl", "supergas", "other"})
 
 #: Statuses that can be sent back to the OMC's bottling plant: empties for
 #: refilling, and segregated defective cylinders (MDG 2022 cl. 1.4(b) —

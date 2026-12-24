@@ -74,9 +74,10 @@ def _jsonable(value: object) -> object:
 #: A column whose name ends like this holds a secret (ciphertext). The audit
 #: trail records that it changed, never what it held.
 _REDACTED_SUFFIX = "_encrypted"
-#: Other credential-bearing columns: password hashes, token hashes, and the
-#: unguessable per-agency webhook URL token.
-_REDACTED_KEYS = frozenset({"password_hash", "token_hash", "webhook_token"})
+#: Other credential-bearing columns: password hashes, token hashes, the
+#: unguessable per-agency webhook URL token, and a vendor's bank account
+#: number (the trail shows that it changed, not the number).
+_REDACTED_KEYS = frozenset({"password_hash", "token_hash", "webhook_token", "bank_account_number"})
 _REDACTED = "[redacted]"
 
 #: Columns whose changes alone are not worth an audit row, per table. A phone's

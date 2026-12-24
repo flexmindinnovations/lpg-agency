@@ -62,6 +62,8 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
             r"^/inventory(/|-locations/|$)",
             r"^/reconciliation-records(/|$)",
             r"^/goods-receipt-notes(/|$)",
+            r"^/vendors(/|$)",
+            r"^/vendor-bills(/|$)",
             r"^/warehouses/[^/]+/(goods-receipt-notes|omc-returns)(/|$)",
             r"^/vehicles/[^/]+/(collections|deliveries)(/|$)",
         ),

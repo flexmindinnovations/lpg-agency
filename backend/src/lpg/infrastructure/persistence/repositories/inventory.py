@@ -337,6 +337,25 @@ class SqlAlchemyGoodsReceiptNoteRepository:
     def next_id(self) -> uuid.UUID:
         return uuid.uuid4()
 
+    @staticmethod
+    def _entry(row: GoodsReceiptNoteModel) -> GoodsReceiptNoteEntry:
+        return GoodsReceiptNoteEntry(
+            id=row.id,
+            tenant_id=row.tenant_id,
+            warehouse_id=row.warehouse_id,
+            cylinder_type_id=row.cylinder_type_id,
+            quantity_received=row.quantity_received,
+            source_omc=row.source_omc,
+            received_by=row.received_by,
+            received_at=row.received_at,
+            grn_number=row.grn_number,
+            vendor_id=row.vendor_id,
+            vendor_bill_line_id=row.vendor_bill_line_id,
+            challan_number=row.challan_number,
+            invoice_number=row.invoice_number,
+            truck_number=row.truck_number,
+        )
+
     async def create(
         self,
         *,
@@ -348,6 +367,8 @@ class SqlAlchemyGoodsReceiptNoteRepository:
         source_omc: str | None,
         received_by: uuid.UUID,
         grn_number: str,
+        vendor_id: uuid.UUID | None = None,
+        vendor_bill_line_id: uuid.UUID | None = None,
         challan_number: str | None = None,
         invoice_number: str | None = None,
         truck_number: str | None = None,
@@ -360,6 +381,8 @@ class SqlAlchemyGoodsReceiptNoteRepository:
             cylinder_type_id=cylinder_type_id,
             quantity_received=quantity_received,
             source_omc=source_omc,
+            vendor_id=vendor_id,
+            vendor_bill_line_id=vendor_bill_line_id,
             challan_number=challan_number,
             invoice_number=invoice_number,
             truck_number=truck_number,
@@ -367,20 +390,50 @@ class SqlAlchemyGoodsReceiptNoteRepository:
         )
         self._uow.session.add(row)
         await self._uow.session.flush()
-        return GoodsReceiptNoteEntry(
-            id=row.id,
-            tenant_id=row.tenant_id,
-            warehouse_id=row.warehouse_id,
-            cylinder_type_id=row.cylinder_type_id,
-            quantity_received=row.quantity_received,
-            source_omc=row.source_omc,
-            received_by=row.received_by,
-            received_at=row.received_at,
-            grn_number=row.grn_number,
-            challan_number=row.challan_number,
-            invoice_number=row.invoice_number,
-            truck_number=row.truck_number,
+        return self._entry(row)
+
+    async def get_by_id(self, grn_id: uuid.UUID) -> GoodsReceiptNoteEntry | None:
+        row = (
+            (
+                await self._uow.session.execute(
+                    select(GoodsReceiptNoteModel).where(
+                        GoodsReceiptNoteModel.id == grn_id,
+                        GoodsReceiptNoteModel.is_deleted.is_(False),
+                    )
+                )
+            )
+            .scalars()
+            .first()
         )
+        return self._entry(row) if row is not None else None
+
+    async def set_bill_line(self, grn_id: uuid.UUID, line_id: uuid.UUID) -> None:
+        row = await self._uow.session.get(GoodsReceiptNoteModel, grn_id)
+        if row is not None:
+            row.vendor_bill_line_id = line_id
+            row.updated_at = datetime.now(UTC)
+            await self._uow.session.flush()
+
+    async def list_unlinked(
+        self, *, vendor_id: uuid.UUID, cylinder_type_id: uuid.UUID
+    ) -> list[GoodsReceiptNoteEntry]:
+        rows = (
+            (
+                await self._uow.session.execute(
+                    select(GoodsReceiptNoteModel)
+                    .where(
+                        GoodsReceiptNoteModel.vendor_id == vendor_id,
+                        GoodsReceiptNoteModel.cylinder_type_id == cylinder_type_id,
+                        GoodsReceiptNoteModel.vendor_bill_line_id.is_(None),
+                        GoodsReceiptNoteModel.is_deleted.is_(False),
+                    )
+                    .order_by(GoodsReceiptNoteModel.received_at)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [self._entry(row) for row in rows]
 
 
 class SqlAlchemyOmcReturnNoteRepository:

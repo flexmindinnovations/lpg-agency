@@ -319,6 +319,18 @@ export class ShellLayout {
           condition: can('inventory:read') && this.modules.isEnabled('inventory'),
         },
         {
+          label: 'Vendors',
+          icon: 'pi pi-shop',
+          route: '/vendors',
+          condition: can('inventory:read') && this.modules.isEnabled('inventory'),
+        },
+        {
+          label: 'Purchases',
+          icon: 'pi pi-receipt',
+          route: '/purchases',
+          condition: can('inventory:read') && this.modules.isEnabled('inventory'),
+        },
+        {
           label: 'Godowns',
           icon: 'pi pi-warehouse',
           route: '/admin/warehouses',

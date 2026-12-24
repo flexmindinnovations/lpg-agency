@@ -1,0 +1,21 @@
+# Tasks - 85 Vendor bills
+
+## Decided by the owner
+- Roles, sizes (no new ones) and receipts without a bill: see PLAN.md. Nothing is blocked.
+
+## Backend
+- [x] 1. Supergas as a supplier brand (vendor, receipt and return codes; migration for the check constraints).
+- [x] 2. `VendorBill`, lines and payments domain with unit tests (totals, tax split, rounding, rules 1 to 6).
+- [x] 3. Migration, models, repository; permissions and role grants.
+- [x] 4. Use cases with unit tests; receipt against a bill line with the over-receipt check; linking an existing receipt to a bill line (same vendor and cylinder type, quantity fits).
+- [x] 5. Router `/vendor-bills`, payments, input GST by month; audit; regenerate `openapi.json`.
+- [x] 6. Integration and tenant-isolation tests; ruff, `mypy --strict`, `lint-imports`, `pytest`.
+
+## Dashboard
+- [x] 7. Data-access service and generated client.
+- [x] 8. Purchases page and bill drawer (record, edit, cancel, payments).
+- [x] 9. Receive stock from a bill; link a receipt with no bill yet; input GST summary.
+- [x] 10. Unit tests, `nx test lint`, `nx build dashboard`, browser check against a faked API.
+
+## Docs
+- [x] 11. STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rules.

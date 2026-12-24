@@ -6,6 +6,7 @@ export interface GoodsReceiptRequest {
   cylinder_type_id: string;
   invoice_number?: (string | null);
   quantity_received: number;
-  source_omc?: ('iocl' | 'bpcl' | 'hpcl' | 'other' | null);
   truck_number?: (string | null);
+  vendor_bill_line_id?: (string | null);
+  vendor_id?: (string | null);
 }

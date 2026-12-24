@@ -323,25 +323,31 @@
             />
           </lpg-form-field>
           <lpg-form-field
-            label="Source OMC"
-            for="grn_source_omc"
-            [control]="grnForm.controls.source_omc"
-            [optional]="true"
+            label="Vendor"
+            for="grn_vendor"
+            [control]="grnForm.controls.vendor_id"
+            [messages]="fieldMessages.vendor_id"
           >
             <p-select
               [filter]="true"
               [resetFilterOnHide]="true"
-              inputId="grn_source_omc"
-              formControlName="source_omc"
-              [options]="omcOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Select the OMC"
-              ariaLabel="Source OMC"
-              [showClear]="true"
+              inputId="grn_vendor"
+              formControlName="vendor_id"
+              [options]="vendors()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select the vendor"
               [fluid]="true"
             ></p-select>
           </lpg-form-field>
+          @if (vendors().length === 0) {
+          <p-message severity="warn" styleClass="grn-no-vendors">
+            @if (canAddVendors()) { You have no vendors yet.
+            <a routerLink="/vendors">Add the plant or depot you receive from</a>, then come back. }
+            @else { You have no vendors yet. Ask an admin to add the plant or depot you receive
+            from. }
+          </p-message>
+          }
           <lpg-form-field
             label="Challan number"
             for="grn_challan"
