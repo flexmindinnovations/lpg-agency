@@ -222,6 +222,35 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     expect(ownWidth).toEqual([]);
   });
 
+  it('keeps a side drawer for short forms: more than ten fields is a stepper page', () => {
+    // Customers, cylinder units and inventory have drawers of nine or ten fields,
+    // so ten is the line. A longer form is an `lpg-step-form` page (feature 86).
+    const MOST_FIELDS_IN_A_DRAWER = 10;
+    expect(
+      offenders((source) =>
+        drawerBodies(source.text)
+          .map((body) => (body.match(/<lpg-form-field(?=[\s/>])/g) ?? []).length)
+          .filter((fields) => fields > MOST_FIELDS_IN_A_DRAWER)
+          .map((fields) => `a drawer holds ${fields} form fields; use an lpg-step-form page`),
+      ),
+    ).toEqual([]);
+  });
+
+  it('builds a stepper page with lpg-step-form, not a stepper of its own', () => {
+    // The customer onboarding wizard predates `lpg-step-form` and is to be moved onto it.
+    const ALLOWED = [
+      'libs/shared/ui/src/lib/step-form/step-form.component.ts',
+      'libs/customer/feature-customers/src/lib/onboarding-wizard/customer-onboarding-wizard.component.html',
+    ];
+    expect(
+      offenders((source) =>
+        !ALLOWED.includes(source.file) && /<p-stepper[\s>]/.test(source.text)
+          ? ['<p-stepper> used directly; use <lpg-step-form>']
+          : [],
+      ),
+    ).toEqual([]);
+  });
+
   it('builds a side drawer only when it opens', () => {
     // Content written straight inside <p-drawer> is built with the page, even
     // while the drawer is closed: Inventory's nine drawers cost ~3 s of

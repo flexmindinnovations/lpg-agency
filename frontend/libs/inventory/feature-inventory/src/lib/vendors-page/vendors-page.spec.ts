@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -26,6 +26,7 @@ describe('VendorsPage', () => {
   const notify = { success: jest.fn(), error: jest.fn() };
   const permissions = signal<{ permissions: Set<string> } | null>(null);
   const confirm = jest.fn();
+  const navigate = jest.fn();
 
   const c = () => component as unknown as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   const flushList = (items: VendorResponse[]) =>
@@ -37,12 +38,17 @@ describe('VendorsPage', () => {
     permissions.set({ permissions: new Set(granted) });
     notify.success.mockReset();
     confirm.mockReset();
+    navigate.mockReset();
     await TestBed.configureTestingModule({
       imports: [VendorsPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        {
+          provide: Router,
+          useValue: { navigate, createUrlTree: jest.fn(), serializeUrl: jest.fn() },
+        },
         MessageService,
         { provide: ConfirmationService, useValue: { confirm } },
         { provide: NotifyService, useValue: notify },
@@ -72,73 +78,13 @@ describe('VendorsPage', () => {
       ).toBe(true);
     });
 
-    it('opens a vendor in the edit form, filled from the saved record', () => {
+    it('sends the name link to the edit page, and "Add vendor" to the add page', () => {
       c()['open'](VENDOR);
-
-      expect(c()['mode']()).toBe('edit');
-      expect(c()['drawerVisible']()).toBe(true);
-      expect(c()['form'].getRawValue()).toMatchObject({
-        name: 'IOCL Taloja',
-        omc: 'iocl',
-        state: 'Maharashtra',
-        bankAccountNumber: '123456789012',
-      });
-    });
-
-    it('will not save without a name, an OMC and a phone number', () => {
-      c()['openAdd']();
-      c()['submit']();
-
-      expect(c()['form'].invalid).toBe(true);
-      http.expectNone('http://test/api/v1/vendors');
-    });
-
-    it('refuses a malformed GSTIN, PAN and IFSC before calling the server', () => {
-      c()['openAdd']();
-      c()['form'].patchValue({
-        name: 'X',
-        omc: 'iocl',
-        phone: '9876543210',
-        gstin: 'BAD',
-        pan: 'BAD',
-        bankIfsc: 'BAD',
-      });
-
-      expect(c()['form'].controls.gstin.hasError('identifier')).toBe(true);
-      expect(c()['form'].controls.pan.hasError('identifier')).toBe(true);
-      expect(c()['form'].controls.bankIfsc.hasError('identifier')).toBe(true);
-    });
-
-    it('adds a vendor, closes the drawer and reloads the list', () => {
-      c()['openAdd']();
-      c()['form'].patchValue({ name: ' BPCL Uran ', omc: 'bpcl', phone: '98765 43210' });
-      c()['submit']();
-
-      const req = http.expectOne('http://test/api/v1/vendors');
-      expect(req.request.method).toBe('POST');
-      expect(req.request.body).toMatchObject({
-        name: 'BPCL Uran',
-        omc: 'bpcl',
-        phone: '98765 43210',
-        gstin: null,
-      });
-      req.flush({ ...VENDOR, name: 'BPCL Uran' });
-
-      expect(notify.success).toHaveBeenCalledWith('Vendor "BPCL Uran" added.');
+      expect(navigate).toHaveBeenLastCalledWith(['/vendors', 'v-1', 'edit']);
       expect(c()['drawerVisible']()).toBe(false);
-      flushList([VENDOR]);
-    });
 
-    it('saves an edit with a PUT to that vendor', () => {
-      c()['open'](VENDOR);
-      c()['form'].patchValue({ city: 'Navi Mumbai' });
-      c()['submit']();
-
-      const req = http.expectOne('http://test/api/v1/vendors/v-1');
-      expect(req.request.method).toBe('PUT');
-      expect(req.request.body.city).toBe('Navi Mumbai');
-      req.flush(VENDOR);
-      flushList([VENDOR]);
+      c()['openAdd']();
+      expect(navigate).toHaveBeenLastCalledWith(['/vendors/new']);
     });
 
     it('asks before deactivating, and activates straight away', () => {
@@ -172,10 +118,11 @@ describe('VendorsPage', () => {
       ).toBe(false);
     });
 
-    it('opens a vendor as details, never as a form', () => {
+    it('opens a vendor as details in a drawer, never as a form', () => {
       c()['open'](VENDOR);
 
-      expect(c()['mode']()).toBe('view');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(c()['drawerVisible']()).toBe(true);
       expect(c()['drawerHeader']()).toBe('IOCL Taloja');
     });
   });

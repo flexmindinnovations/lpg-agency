@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { IconField } from 'primeng/iconfield';
@@ -15,12 +16,10 @@ import { InputIcon } from 'primeng/inputicon';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import {
-  AdminCylinderTypeService,
   AdminWarehouseService,
   VendorBillService,
   VendorService,
   errorMessageFor,
-  type CylinderTypeResponse,
   type VendorBillListItem,
   type VendorBillResponse,
   type VendorResponse,
@@ -40,7 +39,6 @@ import {
 import { DataGridComponent, type DataGridColumn } from '@lpg/shared/ui/data-grid';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { BillDrawer } from './bill-drawer';
-import { BillFormDrawer } from './bill-form-drawer';
 import { InputGstDrawer } from './input-gst-drawer';
 
 /** The server's largest page; more bills than this than are shown ask for narrower dates. */
@@ -91,7 +89,6 @@ const STOCK_SEVERITIES = { none: 'secondary', partial: 'warn', complete: 'succes
     PageActionsDirective,
     PageHeaderComponent,
     BillDrawer,
-    BillFormDrawer,
     InputGstDrawer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -240,13 +237,6 @@ const STOCK_SEVERITIES = { none: 'secondary', partial: 'warn', complete: 'succes
       (changed)="onChanged($event)"
       (edit)="openEdit($event)"
     />
-    <lpg-bill-form-drawer
-      [(visible)]="formOpen"
-      [bill]="editing()"
-      [vendors]="activeVendors()"
-      [cylinderTypes]="cylinderTypes()"
-      (saved)="onSaved($event)"
-    />
     <lpg-input-gst-drawer [(visible)]="gstOpen" />
   `,
   styles: [
@@ -272,7 +262,8 @@ export class PurchasesPage implements OnInit {
   protected readonly grid = viewChild(DataGridComponent);
   private readonly billService = inject(VendorBillService);
   private readonly vendorService = inject(VendorService);
-  private readonly cylinderTypeService = inject(AdminCylinderTypeService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly warehouseService = inject(AdminWarehouseService);
   private readonly permissions = inject(PERMISSION_CHECKER);
 
@@ -292,7 +283,6 @@ export class PurchasesPage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly vendors = signal<VendorResponse[]>([]);
-  protected readonly cylinderTypes = signal<CylinderTypeResponse[]>([]);
   protected readonly warehouses = signal<WarehouseResponse[]>([]);
 
   protected readonly searchText = signal('');
@@ -303,10 +293,8 @@ export class PurchasesPage implements OnInit {
   protected readonly includeCancelled = signal(false);
 
   protected readonly billOpen = signal(false);
-  protected readonly formOpen = signal(false);
   protected readonly gstOpen = signal(false);
   protected readonly selected = signal<VendorBillResponse | null>(null);
-  protected readonly editing = signal<VendorBillResponse | null>(null);
 
   /** Whether the agency has any bill at all, found on the first unfiltered load. */
   private readonly everHadBills = signal(false);
@@ -320,7 +308,6 @@ export class PurchasesPage implements OnInit {
       !!this.range().from ||
       this.includeCancelled(),
   );
-  protected readonly activeVendors = computed(() => this.vendors().filter((v) => v.is_active));
   protected readonly canManage = computed(
     () => this.permissions()?.permissions?.has('purchases:manage') ?? false,
   );
@@ -394,10 +381,13 @@ export class PurchasesPage implements OnInit {
 
   ngOnInit(): void {
     this.reload();
+    // Saving a bill on its page comes back here with `?bill=<id>`: show that bill.
+    const justSaved = this.route.snapshot.queryParamMap.get('bill');
+    if (justSaved) {
+      this.open(justSaved);
+      void this.router.navigate([], { queryParams: { bill: null }, replaceUrl: true });
+    }
     this.vendorService.listVendors().subscribe({ next: (v) => this.vendors.set(v) });
-    this.cylinderTypeService.listCylinderTypes().subscribe({
-      next: (types) => this.cylinderTypes.set(types.filter((t) => t.is_active)),
-    });
     this.warehouseService.listWarehouses().subscribe({
       next: (list) => this.warehouses.set(list.filter((w) => w.is_active)),
     });
@@ -453,21 +443,12 @@ export class PurchasesPage implements OnInit {
   }
 
   protected openRecord(): void {
-    this.editing.set(null);
-    this.formOpen.set(true);
+    void this.router.navigate(['/purchases/new']);
   }
 
   protected openEdit(bill: VendorBillResponse): void {
     this.billOpen.set(false);
-    this.editing.set(bill);
-    this.formOpen.set(true);
-  }
-
-  /** A new or rewritten bill: show it, ready for the next step (receive stock, pay). */
-  protected onSaved(bill: VendorBillResponse): void {
-    this.selected.set(bill);
-    this.billOpen.set(true);
-    this.reload();
+    void this.router.navigate(['/purchases', bill.id, 'edit']);
   }
 
   protected onChanged(bill: VendorBillResponse): void {

@@ -6,6 +6,8 @@ export * from './lib/page-header/page-header.component';
 export * from './lib/info-tip/info-tip.component';
 export * from './lib/section-card/section-card.component';
 export * from './lib/section-card/card-actions.directive';
+export * from './lib/step-form/step-form.component';
+export * from './lib/step-form/unsaved-changes.guard';
 export * from './lib/detail-list/detail-list.component';
 export * from './lib/detail-list/detail-item.component';
 export * from './lib/branch-link/branch-link.component';

@@ -44,6 +44,17 @@ describe('VendorService', () => {
     req.flush({ items: [], total: 0, skip: 0, limit: 200 });
   });
 
+  it('reads one vendor by its id, for the edit page', () => {
+    let received: unknown;
+    service.getVendor('v-1').subscribe((v) => (received = v));
+
+    const req = http.expectOne('https://api.test/api/v1/vendors/v-1');
+    expect(req.request.method).toBe('GET');
+    req.flush(vendor);
+
+    expect(received).toEqual(vendor);
+  });
+
   it('creates, updates and deactivates a vendor', () => {
     const results: unknown[] = [];
     service.createVendor(body).subscribe((v) => results.push(v));

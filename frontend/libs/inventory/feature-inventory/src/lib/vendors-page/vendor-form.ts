@@ -1,5 +1,12 @@
-import type { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { Validators } from '@angular/forms';
+import type {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ValidationErrors,
+  ValidatorFn,
+} from '@angular/forms';
 import type { VendorRequest, VendorResponse } from '@lpg/shared/data-access';
+import { notBlank } from '@lpg/shared/util';
 
 /** The OMCs a vendor can belong to; the server accepts exactly these four. */
 export const OMC_OPTIONS = [
@@ -171,4 +178,77 @@ export function toVendorForm(vendor: VendorResponse): VendorFormValue {
     bankIfsc: vendor.bank_ifsc ?? '',
     notes: vendor.notes ?? '',
   };
+}
+
+/**
+ * The form, one group per step: Supplier, Contact and address, Tax and payment.
+ * A step is checked on its own when Next is pressed, so each group is valid or
+ * not on its own.
+ */
+export function buildVendorForm(fb: NonNullableFormBuilder) {
+  return fb.group({
+    supplier: fb.group({
+      name: ['', [Validators.required, notBlank]],
+      omc: ['' as OmcCode | '', [Validators.required]],
+      plantCode: [''],
+    }),
+    contact: fb.group({
+      contactPerson: [''],
+      phone: ['', [Validators.required, Validators.pattern(/^[+0-9\s()-]{8,20}$/)]],
+      email: ['', [Validators.email]],
+      addressLine: [''],
+      city: [''],
+      state: [''],
+      pincode: ['', [optionalIdentifier(PINCODE_PATTERN, 'Enter a 6-digit PIN code.')]],
+    }),
+    tax: fb.group({
+      gstin: ['', [optionalIdentifier(GSTIN_PATTERN, 'Enter a valid GSTIN.')]],
+      pan: ['', [optionalIdentifier(PAN_PATTERN, 'Enter a valid PAN.')]],
+      paymentTerms: [''],
+      bankName: [''],
+      bankAccountNumber: ['', [optionalIdentifier(ACCOUNT_PATTERN, 'Enter the account number.')]],
+      bankIfsc: ['', [optionalIdentifier(IFSC_PATTERN, 'Enter a valid IFSC.')]],
+      notes: [''],
+    }),
+  });
+}
+
+export type VendorFormGroup = ReturnType<typeof buildVendorForm>;
+
+/** The three step groups' values as one flat record, which is what the request is built from. */
+export function flattenVendorForm(
+  value: ReturnType<VendorFormGroup['getRawValue']>,
+): VendorFormValue {
+  return { ...value.supplier, ...value.contact, ...value.tax };
+}
+
+/** A flat record as the three step groups, for filling the form from a saved vendor. */
+export function nestVendorForm(value: VendorFormValue): ReturnType<VendorFormGroup['getRawValue']> {
+  return {
+    supplier: { name: value.name, omc: value.omc, plantCode: value.plantCode },
+    contact: {
+      contactPerson: value.contactPerson,
+      phone: value.phone,
+      email: value.email,
+      addressLine: value.addressLine,
+      city: value.city,
+      state: value.state,
+      pincode: value.pincode,
+    },
+    tax: {
+      gstin: value.gstin,
+      pan: value.pan,
+      paymentTerms: value.paymentTerms,
+      bankName: value.bankName,
+      bankAccountNumber: value.bankAccountNumber,
+      bankIfsc: value.bankIfsc,
+      notes: value.notes,
+    },
+  };
+}
+
+/** An account number for the Review step: only the last four digits show. */
+export function maskAccountNumber(value: string): string {
+  const digits = value.replace(/\D/g, '');
+  return digits ? `••••${digits.slice(-4)}` : '';
 }

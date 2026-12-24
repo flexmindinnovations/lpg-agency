@@ -40,6 +40,7 @@ import {
   formatCurrencyInr,
   formatReportDate,
 } from '@lpg/shared/ui';
+import { isBillUntouched } from './bill-state';
 import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/shared/ui/data-grid';
 import {
   DATE_INPUT_FORMAT,
@@ -536,15 +537,7 @@ export class BillDrawer {
     return !!b && !b.is_cancelled;
   });
   /** Contents lock once stock or a live payment is on the bill; terms never do. */
-  private readonly untouched = computed(() => {
-    const b = this.bill();
-    return (
-      !!b &&
-      !b.is_cancelled &&
-      b.lines.every((line) => line.received_quantity === 0) &&
-      b.payments.every((payment) => payment.is_voided)
-    );
-  });
+  private readonly untouched = computed(() => isBillUntouched(this.bill()));
   protected readonly canEdit = computed(() => this.canManage() && this.untouched());
   protected readonly canCancel = computed(() => this.canManage() && this.untouched());
   protected readonly canPay = computed(

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { ApiConfiguration } from './generated/api-configuration';
 import { createVendorApiV1VendorsPost } from './generated/fn/vendors/create-vendor-api-v-1-vendors-post';
+import { getVendorApiV1VendorsVendorIdGet } from './generated/fn/vendors/get-vendor-api-v-1-vendors-vendor-id-get';
 import { listVendorsApiV1VendorsGet } from './generated/fn/vendors/list-vendors-api-v-1-vendors-get';
 import { setVendorActiveApiV1VendorsVendorIdActivePost } from './generated/fn/vendors/set-vendor-active-api-v-1-vendors-vendor-id-active-post';
 import { updateVendorApiV1VendorsVendorIdPut } from './generated/fn/vendors/update-vendor-api-v-1-vendors-vendor-id-put';
@@ -28,6 +29,13 @@ export class VendorService {
       limit: MAX_PAGE,
       is_active: options.activeOnly ? true : undefined,
     }).pipe(map((response) => response.body.items));
+  }
+
+  /** One vendor, for the edit page to load by the id in its address. */
+  getVendor(vendorId: string): Observable<VendorResponse> {
+    return getVendorApiV1VendorsVendorIdGet(this.http, this.config.rootUrl, {
+      vendor_id: vendorId,
+    }).pipe(map((response) => response.body));
   }
 
   createVendor(body: VendorRequest): Observable<VendorResponse> {
