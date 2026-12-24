@@ -112,6 +112,7 @@ class _Harness:
         existing_emails: set[str] | None = None,
         invite_fails: bool = False,
         modules_fail: bool = False,
+        seed_fails: bool = False,
     ) -> None:
         self.calls = _Calls()
         self.tenants = _FakeTenantRepository(self.calls)
@@ -133,6 +134,15 @@ class _Harness:
                 raise RuntimeError(msg)
             self.modules_for.append(tenant_id)
 
+        self.seeded_for: list[uuid.UUID] = []
+
+        async def _seed_expense_categories(tenant_id: uuid.UUID) -> None:
+            self.calls.log.append("expense_categories.seed")
+            if seed_fails:
+                msg = "categories went away"
+                raise RuntimeError(msg)
+            self.seeded_for.append(tenant_id)
+
         self.use_case = ProvisionTenantUseCase(
             self.tenants,  # type: ignore[arg-type]
             _FakeUnitOfWork(self.calls),  # type: ignore[arg-type]
@@ -146,6 +156,7 @@ class _Harness:
             ),
             _abort,
             _switch_on_modules,
+            _seed_expense_categories,
         )
 
 
@@ -173,15 +184,22 @@ class TestProvisionTenant:
         assert result.admin.email == "admin@orient.example"
         assert harness.aborted == []
 
-    async def test_commits_the_tenant_then_sets_up_modules_then_invites_the_admin(
+    async def test_commits_the_tenant_then_sets_up_modules_and_categories_then_invites_the_admin(
         self,
     ) -> None:
         harness = _Harness()
 
         result = await harness.use_case.execute(_command())
 
-        assert harness.calls.log == ["tenant.add", "uow.commit", "modules.on", "staff.add"]
+        assert harness.calls.log == [
+            "tenant.add",
+            "uow.commit",
+            "modules.on",
+            "expense_categories.seed",
+            "staff.add",
+        ]
         assert harness.modules_for == [result.tenant.id]
+        assert harness.seeded_for == [result.tenant.id]
 
     async def test_closes_the_half_created_tenant_when_module_setup_fails(self) -> None:
         harness = _Harness(modules_fail=True)
@@ -190,6 +208,22 @@ class TestProvisionTenant:
             await harness.use_case.execute(_command())
 
         assert harness.calls.log == ["tenant.add", "uow.commit", "modules.on", "abort"]
+        assert harness.aborted == [harness.tenants.added[0].id]
+        assert harness.staff.added == []
+
+    async def test_closes_the_half_created_tenant_when_the_starter_categories_fail(self) -> None:
+        harness = _Harness(seed_fails=True)
+
+        with pytest.raises(RuntimeError, match="categories went away"):
+            await harness.use_case.execute(_command())
+
+        assert harness.calls.log == [
+            "tenant.add",
+            "uow.commit",
+            "modules.on",
+            "expense_categories.seed",
+            "abort",
+        ]
         assert harness.aborted == [harness.tenants.added[0].id]
         assert harness.staff.added == []
 
@@ -226,5 +260,12 @@ class TestProvisionTenant:
         with pytest.raises(RuntimeError, match="database went away"):
             await harness.use_case.execute(_command())
 
-        assert harness.calls.log == ["tenant.add", "uow.commit", "modules.on", "staff.add", "abort"]
+        assert harness.calls.log == [
+            "tenant.add",
+            "uow.commit",
+            "modules.on",
+            "expense_categories.seed",
+            "staff.add",
+            "abort",
+        ]
         assert harness.aborted == [harness.tenants.added[0].id]

@@ -7,12 +7,14 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     import uuid
-    from datetime import datetime
+    from datetime import date, datetime
     from decimal import Decimal
 
     from lpg.application.order.ports import ProofOfDeliveryEntry
     from lpg.domain.accounting.cash_handover import CashHandover, CashHandoverReview
     from lpg.domain.accounting.credit_note import CreditNote
+    from lpg.domain.accounting.expense import Expense
+    from lpg.domain.accounting.expense_category import ExpenseCategory
     from lpg.domain.accounting.invoice import Invoice
     from lpg.domain.accounting.online_payment import OnlinePayment
 
@@ -307,3 +309,51 @@ class ProofOfDeliveryReader(Protocol):
     """
 
     async def get_by_order_id(self, order_id: uuid.UUID) -> ProofOfDeliveryEntry | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ExpenseFilter:
+    """What the expenses list can be narrowed by (feature 87). Every field that
+    is left out narrows nothing; voided expenses are included unless asked not to."""
+
+    date_from: date | None = None
+    date_to: date | None = None
+    category_id: uuid.UUID | None = None
+    vehicle_id: uuid.UUID | None = None
+    mode: str | None = None
+    search: str | None = None
+    include_voided: bool = True
+
+
+class ExpenseCategoryRepository(Protocol):
+    """Expense categories (feature 87). Tenant isolation is row-level security."""
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, category: ExpenseCategory) -> None: ...
+
+    async def get_by_id(self, category_id: uuid.UUID) -> ExpenseCategory | None: ...
+
+    async def get_by_name(self, name: str) -> ExpenseCategory | None:
+        """A category with this name, ignoring case."""
+        ...
+
+    async def list_categories(self, *, active_only: bool = False) -> list[ExpenseCategory]: ...
+
+
+class ExpenseRepository(Protocol):
+    """Expenses (feature 87). Tenant isolation is row-level security."""
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, expense: Expense) -> None: ...
+
+    async def get_by_id(self, expense_id: uuid.UUID) -> Expense | None: ...
+
+    async def list_expenses(
+        self, expense_filter: ExpenseFilter, *, skip: int = 0, limit: int = 50
+    ) -> list[Expense]:
+        """Newest first (date, then when it was recorded)."""
+        ...
+
+    async def count_expenses(self, expense_filter: ExpenseFilter) -> int: ...

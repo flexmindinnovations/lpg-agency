@@ -2,7 +2,7 @@
 
 Rules and open questions are in `PLAN.md`. One task at a time; tick only when built and checked.
 
-- [ ] 1. Backend model: `Expense` and `ExpenseCategory` in the domain, repository ports, tables and RLS in a migration, starter categories for existing agencies and at agency creation, with domain and repository tests (including tenant isolation).
+- [x] 1. Backend model: `Expense` and `ExpenseCategory` in the domain, repository ports, tables and RLS in a migration, starter categories for existing agencies and at agency creation, with domain and repository tests (including tenant isolation).
 - [ ] 2. Backend use cases and API: expenses (create, update, void, get, list), categories, and the summary for a period (including vendor payments); permissions `expenses:read` and `expenses:manage` with the migration backfill; audit log; OpenAPI spec regenerated.
 - [ ] 3. Module switch: `expenses` in the modules list (path regex, migration turning it on for every agency), shown in the super admin's modules dialog.
 - [ ] 4. Dashboard data access: `ExpenseService` and `ExpenseCategoryService`, models from the generated spec.

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import uuid  # noqa: TC003
-from datetime import datetime  # noqa: TC003
+from datetime import date, datetime  # noqa: TC003
 from decimal import Decimal  # noqa: TC003
 
 from sqlalchemy import (
+    Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -252,4 +254,77 @@ class PaymentGatewayCredentialModel(Base):
         DateTime(timezone=True), server_default=text("now()")
     )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer(), server_default=text("1"))
+
+
+class ExpenseCategoryModel(Base):
+    """Maps `accounting.expense_category` (migration `f6c9e2b7a413`)."""
+
+    __tablename__ = "expense_category"
+    __table_args__ = {"schema": "accounting"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    is_active: Mapped[bool] = mapped_column(Boolean(), server_default=text("true"))
+
+    # Audit columns
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    is_deleted: Mapped[bool] = mapped_column(Boolean(), server_default=text("false"))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    version: Mapped[int] = mapped_column(Integer(), server_default=text("1"))
+
+
+class ExpenseModel(Base):
+    """Maps `accounting.expense` (migration `f6c9e2b7a413`): money the agency spent."""
+
+    __tablename__ = "expense"
+    __table_args__ = {"schema": "accounting"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE")
+    )
+    expense_date: Mapped[date] = mapped_column(Date())
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("accounting.expense_category.id")
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    mode: Mapped[str] = mapped_column(String(20))
+    paid_to: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    reference: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    vehicle_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.vehicle.id"), nullable=True
+    )
+    route_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("delivery.route.id"), nullable=True
+    )
+    recorded_by: Mapped[uuid.UUID] = mapped_column(Uuid())
+    voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    voided_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    void_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    # Audit columns
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    is_deleted: Mapped[bool] = mapped_column(Boolean(), server_default=text("false"))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
     version: Mapped[int] = mapped_column(Integer(), server_default=text("1"))

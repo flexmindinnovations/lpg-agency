@@ -375,6 +375,7 @@ ignore_imports = [
     # wires the factory itself and needs SqlAlchemyUnitOfWork for the same
     # reason `dependencies/unit_of_work.py` does above.
     "lpg.api.v1.routers.platform -> lpg.infrastructure.persistence.database",
+    "lpg.api.v1.routers.platform -> lpg.infrastructure.persistence.repositories.expense",
     "lpg.api.v1.routers.platform -> lpg.infrastructure.persistence.repositories.identity",
     # Phase 31: the agency-user routes write an explicit audit entry through the
     # platform Unit of Work they just opened (the generic audit hook cannot see
