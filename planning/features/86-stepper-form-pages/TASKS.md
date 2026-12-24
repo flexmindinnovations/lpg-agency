@@ -5,7 +5,7 @@
 - [x] 3. Bill stepper page: routes `/purchases/new` and `/purchases/:id/edit`, three steps and Review with totals; remove the form drawer; list and bill drawer navigate; tests.
 - [x] 4. Convention in AGENTS.md and a check in `ui-conventions.spec.ts`.
 - [x] 5. `nx run-many -t test lint`, `nx build dashboard`, browser check against a faked API (desktop and phone width).
-- [ ] 6. Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`.
+- [x] 6. Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`.
 
 ## Found, not done here
 - Move the customer onboarding wizard onto `lpg-step-form`.
