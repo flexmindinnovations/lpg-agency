@@ -33,6 +33,11 @@ def _vendor(**overrides: object) -> Vendor:
     return Vendor(vendor_id=uuid.uuid4(), tenant_id=uuid.uuid4(), details=_details(**overrides))
 
 
+def _is_active(vendor: Vendor) -> bool:
+    """Read through a function so the type checker does not carry an earlier assert's narrowing."""
+    return vendor.is_active
+
+
 class TestRegistration:
     def test_a_minimal_vendor_is_valid_and_active(self) -> None:
         vendor = _vendor()
@@ -191,5 +196,5 @@ class TestUpdateAndActivation:
 
         vendor.activate()
         vendor.activate()
-        assert vendor.is_active is True
+        assert _is_active(vendor) is True
         assert len(vendor.events) == 2

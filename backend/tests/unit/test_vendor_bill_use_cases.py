@@ -1,5 +1,6 @@
 """Unit tests for the vendor bill use cases (feature 85), with in-memory repositories."""
 
+# ruff: noqa: ARG002  (the in-memory fakes keep the repository ports' full signatures)
 from __future__ import annotations
 
 import uuid
@@ -13,7 +14,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from lpg.application.common.errors import ConflictError, NotFoundError, ValidationError
-from lpg.application.inventory.ports import GoodsReceiptNoteEntry
+from lpg.application.inventory.ports import (
+    GoodsReceiptNoteEntry,
+    InputGstMonth,
+    VendorBillListEntry,
+)
 from lpg.application.inventory.use_cases import (
     RecordGoodsReceiptCommand,
     RecordGoodsReceiptUseCase,
@@ -84,13 +89,50 @@ class InMemoryBills:
         bill = self.rows[bill_id]
         return {line.id: self.received.get(line.id, 0) for line in bill.lines}
 
-    async def count_bills(self, **_: object) -> int:
+    async def count_bills(
+        self,
+        *,
+        search: str | None = None,
+        vendor_id: uuid.UUID | None = None,
+        payment_status: str | None = None,
+        receipt_status: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        include_cancelled: bool = False,
+    ) -> int:
         return len(self.rows)
 
-    async def list_bills(self, **_: object) -> list[object]:
-        return list(self.rows.values())
+    async def list_bills(
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        search: str | None = None,
+        vendor_id: uuid.UUID | None = None,
+        payment_status: str | None = None,
+        receipt_status: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        include_cancelled: bool = False,
+    ) -> list[VendorBillListEntry]:
+        return [
+            VendorBillListEntry(
+                id=b.id,
+                vendor_id=b.header.vendor_id,
+                vendor_name="Plant",
+                bill_number=b.header.bill_number,
+                bill_date=b.header.bill_date,
+                due_date=b.header.due_date,
+                total=b.total,
+                paid_total=b.paid_total,
+                billed_quantity=sum(line.quantity for line in b.lines),
+                received_quantity=0,
+                is_cancelled=b.is_cancelled,
+            )
+            for b in self.rows.values()
+        ]
 
-    async def input_gst_by_month(self, **_: object) -> list[object]:
+    async def input_gst_by_month(self, *, date_from: date, date_to: date) -> list[InputGstMonth]:
         return []
 
 
@@ -110,8 +152,36 @@ class InMemoryVendors:
         self.rows[vendor.id] = vendor
         return vendor
 
+    def next_id(self) -> uuid.UUID:
+        return uuid.uuid4()
+
+    async def save(self, vendor: Vendor) -> None:
+        self.rows[vendor.id] = vendor
+
     async def get_by_id(self, vendor_id: uuid.UUID) -> Vendor | None:
         return self.rows.get(vendor_id)
+
+    async def get_by_name(self, name: str) -> Vendor | None:
+        return None
+
+    async def get_by_gstin(self, gstin: str) -> Vendor | None:
+        return None
+
+    async def list_vendors(
+        self,
+        *,
+        skip: int = 0,
+        limit: int = 50,
+        search: str | None = None,
+        omc: str | None = None,
+        is_active: bool | None = None,
+    ) -> list[Vendor]:
+        return list(self.rows.values())
+
+    async def count_vendors(
+        self, *, search: str | None = None, omc: str | None = None, is_active: bool | None = None
+    ) -> int:
+        return len(self.rows)
 
 
 @dataclass
@@ -462,7 +532,7 @@ class TestLinkReceipt:
         )
 
         assert linked.vendor_bill_line_id == bill.lines[0].id
-        assert receipts.linked == (receipt.id, bill.lines[0].id)  # type: ignore[attr-defined]
+        assert receipts.linked == (receipt.id, bill.lines[0].id)
 
     @pytest.mark.parametrize(
         ("changes", "match"),
@@ -535,7 +605,7 @@ class TestReceiveAgainstALine:
         sequence = MagicMock()
         sequence.next = AsyncMock(return_value="GRN000001")
         return (
-            RecordGoodsReceiptUseCase(locations, grns, uow, sequence, vendors, bills),  # type: ignore[arg-type]
+            RecordGoodsReceiptUseCase(locations, grns, uow, sequence, vendors, bills),
             grns,
         )
 
