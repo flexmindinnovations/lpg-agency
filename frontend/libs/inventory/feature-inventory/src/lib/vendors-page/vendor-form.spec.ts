@@ -1,7 +1,12 @@
-import { FormControl } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder } from '@angular/forms';
+import { TestBed } from '@angular/core/testing';
 import type { VendorResponse } from '@lpg/shared/data-access';
 import {
   EMPTY_VENDOR_FORM,
+  buildVendorForm,
+  flattenVendorForm,
+  maskAccountNumber,
+  nestVendorForm,
   GSTIN_PATTERN,
   IFSC_PATTERN,
   PAN_PATTERN,
@@ -109,5 +114,56 @@ describe('vendor form', () => {
   it('labels an OMC for people, and falls back to the code', () => {
     expect(omcLabel('iocl')).toBe('IOCL (Indane)');
     expect(omcLabel('xyz')).toBe('XYZ');
+  });
+
+  describe('the step groups', () => {
+    const build = () => buildVendorForm(TestBed.inject(NonNullableFormBuilder));
+
+    it('checks each step on its own: Supplier needs a name and an OMC, Contact a phone', () => {
+      const form = build();
+      expect(form.controls.supplier.valid).toBe(false);
+      expect(form.controls.contact.valid).toBe(false);
+      expect(form.controls.tax.valid).toBe(true);
+
+      form.controls.supplier.patchValue({ name: 'IOCL Taloja', omc: 'iocl' });
+      form.controls.contact.patchValue({ phone: '98765 43210' });
+
+      expect(form.controls.supplier.valid).toBe(true);
+      expect(form.controls.contact.valid).toBe(true);
+      expect(form.valid).toBe(true);
+    });
+
+    it('keeps the optional identifiers checked on their step', () => {
+      const form = build();
+      form.controls.tax.patchValue({ gstin: 'BAD', pan: 'BAD', bankIfsc: 'BAD' });
+      form.controls.contact.patchValue({ pincode: '12' });
+
+      expect(form.controls.tax.controls.gstin.hasError('identifier')).toBe(true);
+      expect(form.controls.tax.controls.pan.hasError('identifier')).toBe(true);
+      expect(form.controls.tax.controls.bankIfsc.hasError('identifier')).toBe(true);
+      expect(form.controls.contact.controls.pincode.hasError('identifier')).toBe(true);
+      expect(form.controls.tax.valid).toBe(false);
+    });
+
+    it('flattens to the record the request is built from, and nests it back', () => {
+      const value = {
+        ...EMPTY_VENDOR_FORM,
+        name: 'BPCL Uran',
+        omc: 'bpcl' as const,
+        phone: '98765 43210',
+        city: 'Raigad',
+        gstin: '27AAPFU0939F1ZV',
+        notes: 'Gate 2',
+      };
+      const form = build();
+      form.reset(nestVendorForm(value));
+
+      expect(flattenVendorForm(form.getRawValue())).toEqual(value);
+    });
+  });
+
+  it('shows only the last four digits of an account number on the Review step', () => {
+    expect(maskAccountNumber('1234 5678 9012')).toBe('••••9012');
+    expect(maskAccountNumber('')).toBe('');
   });
 });

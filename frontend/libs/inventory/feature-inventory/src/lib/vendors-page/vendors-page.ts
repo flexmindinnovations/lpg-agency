@@ -7,15 +7,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { ConfirmationService } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
 import { Drawer } from 'primeng/drawer';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
-import { InputText } from 'primeng/inputtext';
-import { Select } from 'primeng/select';
-import { Textarea } from 'primeng/textarea';
 import {
   NotifyService,
   VendorService,
@@ -27,7 +24,6 @@ import {
   DetailListComponent,
   DrawerA11yDirective,
   ExportButtonComponent,
-  FormFieldComponent,
   HeaderTitlePortalDirective,
   PageActionsDirective,
   PageHeaderComponent,
@@ -35,24 +31,8 @@ import {
   StatusChipCell,
 } from '@lpg/shared/ui';
 import { DataGridComponent, rowActionsColumn, type DataGridColumn } from '@lpg/shared/ui/data-grid';
-import { PERMISSION_CHECKER, notBlank } from '@lpg/shared/util';
-import {
-  ACCOUNT_PATTERN,
-  EMPTY_VENDOR_FORM,
-  GSTIN_PATTERN,
-  GST_STATES,
-  IFSC_PATTERN,
-  OMC_OPTIONS,
-  PAN_PATTERN,
-  PINCODE_PATTERN,
-  omcLabel,
-  optionalIdentifier,
-  toVendorForm,
-  toVendorRequest,
-  type OmcCode,
-} from './vendor-form';
-
-type DrawerMode = 'add' | 'edit' | 'view';
+import { PERMISSION_CHECKER } from '@lpg/shared/util';
+import { omcLabel } from './vendor-form';
 
 /**
  * The agency's cylinder suppliers (feature 84): OMCs, their bottling plants and
@@ -66,17 +46,12 @@ type DrawerMode = 'add' | 'edit' | 'view';
     ExportButtonComponent,
     PageActionsDirective,
     HeaderTitlePortalDirective,
-    ReactiveFormsModule,
     ButtonDirective,
-    InputText,
-    Textarea,
     DataGridComponent,
-    FormFieldComponent,
     PageHeaderComponent,
     SectionCardComponent,
     DetailListComponent,
     DetailItemComponent,
-    Select,
     Drawer,
     DrawerA11yDirective,
     IconField,
@@ -165,7 +140,7 @@ type DrawerMode = 'add' | 'edit' | 'view';
         [style]="{ width: '100%', maxWidth: 'var(--drawer-width-wide)' }"
       >
         <ng-template #content>
-          @if (mode() === 'view' && selected(); as vendor) {
+          @if (selected(); as vendor) {
             <div class="detail-view">
               <div class="detail-view__fields">
                 <lpg-section-card heading="Supplier">
@@ -220,254 +195,6 @@ type DrawerMode = 'add' | 'edit' | 'view';
                 </button>
               </div>
             </div>
-          } @else {
-            <form
-              id="vendorForm"
-              [formGroup]="form"
-              (ngSubmit)="submit()"
-              novalidate
-              class="dialog-form"
-            >
-              <div class="dialog-form__fields">
-                <lpg-section-card heading="Supplier">
-                  <lpg-form-field
-                    label="Name"
-                    for="vendor-name"
-                    [control]="form.controls.name"
-                    [messages]="{ required: 'Vendor name is required.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-name"
-                      type="text"
-                      formControlName="name"
-                      placeholder="e.g. IOCL Taloja Bottling Plant"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="OMC"
-                    for="vendor-omc"
-                    [control]="form.controls.omc"
-                    [messages]="{ required: 'Choose the OMC.' }"
-                  >
-                    <p-select
-                      [filter]="true"
-                      [resetFilterOnHide]="true"
-                      inputId="vendor-omc"
-                      formControlName="omc"
-                      [options]="omcOptions"
-                      optionLabel="label"
-                      optionValue="value"
-                      appendTo="body"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field label="Plant or depot code" for="vendor-plant-code">
-                    <input
-                      pInputText
-                      id="vendor-plant-code"
-                      type="text"
-                      formControlName="plantCode"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                </lpg-section-card>
-
-                <lpg-section-card heading="Contact and address">
-                  <lpg-form-field label="Contact person" for="vendor-contact">
-                    <input
-                      pInputText
-                      id="vendor-contact"
-                      type="text"
-                      formControlName="contactPerson"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="Phone"
-                    for="vendor-phone"
-                    [control]="form.controls.phone"
-                    [messages]="{
-                      required: 'Phone number is required.',
-                      pattern: 'Enter a valid phone number, for example 98765 43210.',
-                    }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-phone"
-                      type="tel"
-                      formControlName="phone"
-                      placeholder="98765 43210"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="Email"
-                    for="vendor-email"
-                    [control]="form.controls.email"
-                    [messages]="{ email: 'Enter a valid email address.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-email"
-                      type="email"
-                      formControlName="email"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field label="Address" for="vendor-address">
-                    <input
-                      pInputText
-                      id="vendor-address"
-                      type="text"
-                      formControlName="addressLine"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field label="City" for="vendor-city">
-                    <input
-                      pInputText
-                      id="vendor-city"
-                      type="text"
-                      formControlName="city"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field label="State" for="vendor-state">
-                    <p-select
-                      [filter]="true"
-                      [resetFilterOnHide]="true"
-                      [showClear]="true"
-                      inputId="vendor-state"
-                      formControlName="state"
-                      [options]="states"
-                      appendTo="body"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="PIN code"
-                    for="vendor-pincode"
-                    [control]="form.controls.pincode"
-                    [messages]="{ identifier: 'Enter a 6-digit PIN code.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-pincode"
-                      type="text"
-                      inputmode="numeric"
-                      formControlName="pincode"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                </lpg-section-card>
-
-                <lpg-section-card heading="Tax and payment">
-                  <lpg-form-field
-                    label="GSTIN"
-                    for="vendor-gstin"
-                    [control]="form.controls.gstin"
-                    [messages]="{ identifier: 'Enter a valid 15-character GSTIN.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-gstin"
-                      type="text"
-                      formControlName="gstin"
-                      placeholder="27AAPFU0939F1ZV"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="PAN"
-                    for="vendor-pan"
-                    [control]="form.controls.pan"
-                    [messages]="{ identifier: 'Enter a valid 10-character PAN.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-pan"
-                      type="text"
-                      formControlName="pan"
-                      placeholder="AAPFU0939F"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field label="Payment terms" for="vendor-terms">
-                    <input
-                      pInputText
-                      id="vendor-terms"
-                      type="text"
-                      formControlName="paymentTerms"
-                      placeholder="e.g. Advance, 7 days"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field label="Bank" for="vendor-bank">
-                    <input
-                      pInputText
-                      id="vendor-bank"
-                      type="text"
-                      formControlName="bankName"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="Account number"
-                    for="vendor-account"
-                    [control]="form.controls.bankAccountNumber"
-                    [messages]="{ identifier: 'Enter the account number, 6 to 18 digits.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-account"
-                      type="text"
-                      inputmode="numeric"
-                      formControlName="bankAccountNumber"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                  <lpg-form-field
-                    label="IFSC"
-                    for="vendor-ifsc"
-                    [control]="form.controls.bankIfsc"
-                    [messages]="{ identifier: 'Enter a valid IFSC, like HDFC0001234.' }"
-                  >
-                    <input
-                      pInputText
-                      id="vendor-ifsc"
-                      type="text"
-                      formControlName="bankIfsc"
-                      [fluid]="true"
-                    />
-                  </lpg-form-field>
-                </lpg-section-card>
-
-                <lpg-section-card heading="Notes">
-                  <lpg-form-field label="Notes" for="vendor-notes">
-                    <textarea
-                      pTextarea
-                      id="vendor-notes"
-                      rows="3"
-                      formControlName="notes"
-                      [fluid]="true"
-                    ></textarea>
-                  </lpg-form-field>
-                </lpg-section-card>
-              </div>
-              <div class="modal-actions">
-                <button pButton type="button" severity="secondary" (click)="closeDrawer()">
-                  Cancel
-                </button>
-                <button pButton type="submit" [disabled]="submitting()">
-                  @if (submitting()) {
-                    <i class="pi pi-spin pi-spinner"></i>
-                  }
-                  {{ mode() === 'add' ? 'Add vendor' : 'Save changes' }}
-                </button>
-              </div>
-            </form>
           }
         </ng-template>
       </p-drawer>
@@ -490,14 +217,12 @@ type DrawerMode = 'add' | 'edit' | 'view';
 })
 export class VendorsPage implements OnInit {
   private readonly grid = viewChild(DataGridComponent);
-  private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly router = inject(Router);
   private readonly vendorService = inject(VendorService);
   private readonly notify = inject(NotifyService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly permissions = inject(PERMISSION_CHECKER);
 
-  protected readonly omcOptions = [...OMC_OPTIONS];
-  protected readonly states = [...GST_STATES];
   protected readonly omcLabel = omcLabel;
 
   protected readonly vendors = signal<VendorResponse[]>([]);
@@ -506,25 +231,14 @@ export class VendorsPage implements OnInit {
   protected readonly searchQuery = signal('');
 
   protected readonly drawerVisible = signal(false);
-  protected readonly mode = signal<DrawerMode>('add');
   protected readonly selected = signal<VendorResponse | null>(null);
-  protected readonly submitting = signal(false);
 
   /** Only an admin may add, edit or deactivate; everyone else reads. */
   protected readonly canManage = computed(
     () => this.permissions()?.permissions?.has('tenant:configure') ?? false,
   );
 
-  protected readonly drawerHeader = computed(() => {
-    switch (this.mode()) {
-      case 'add':
-        return 'Add a vendor';
-      case 'edit':
-        return 'Edit vendor';
-      default:
-        return this.selected()?.name ?? 'Vendor';
-    }
-  });
+  protected readonly drawerHeader = computed(() => this.selected()?.name ?? 'Vendor');
 
   protected readonly columns = computed<DataGridColumn<VendorResponse>[]>(() => {
     const columns: DataGridColumn<VendorResponse>[] = [
@@ -574,26 +288,6 @@ export class VendorsPage implements OnInit {
     return columns;
   });
 
-  protected readonly form = this.formBuilder.group({
-    name: ['', [Validators.required, notBlank]],
-    omc: ['' as OmcCode | '', [Validators.required]],
-    plantCode: [''],
-    contactPerson: [''],
-    phone: ['', [Validators.required, Validators.pattern(/^[+0-9\s()-]{8,20}$/)]],
-    email: ['', [Validators.email]],
-    addressLine: [''],
-    city: [''],
-    state: [''],
-    pincode: ['', [optionalIdentifier(PINCODE_PATTERN, 'Enter a 6-digit PIN code.')]],
-    gstin: ['', [optionalIdentifier(GSTIN_PATTERN, 'Enter a valid GSTIN.')]],
-    pan: ['', [optionalIdentifier(PAN_PATTERN, 'Enter a valid PAN.')]],
-    paymentTerms: [''],
-    bankName: [''],
-    bankAccountNumber: ['', [optionalIdentifier(ACCOUNT_PATTERN, 'Enter the account number.')]],
-    bankIfsc: ['', [optionalIdentifier(IFSC_PATTERN, 'Enter a valid IFSC.')]],
-    notes: [''],
-  });
-
   ngOnInit(): void {
     this.reload();
   }
@@ -618,53 +312,21 @@ export class VendorsPage implements OnInit {
   }
 
   protected openAdd(): void {
-    this.form.reset(EMPTY_VENDOR_FORM);
-    this.selected.set(null);
-    this.mode.set('add');
-    this.drawerVisible.set(true);
+    void this.router.navigate(['/vendors/new']);
   }
 
-  /** The name link: an admin edits, anyone else reads. */
+  /** The name link: an admin edits on the stepper page, anyone else reads. */
   protected open(vendor: VendorResponse): void {
-    this.selected.set(vendor);
     if (this.canManage()) {
-      this.form.reset(toVendorForm(vendor));
-      this.mode.set('edit');
-    } else {
-      this.mode.set('view');
+      void this.router.navigate(['/vendors', vendor.id, 'edit']);
+      return;
     }
+    this.selected.set(vendor);
     this.drawerVisible.set(true);
   }
 
   protected closeDrawer(): void {
     this.drawerVisible.set(false);
-  }
-
-  protected submit(): void {
-    if (this.submitting()) {
-      return;
-    }
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    const body = toVendorRequest(this.form.getRawValue());
-    const editing = this.mode() === 'edit' ? this.selected() : null;
-    const request = editing
-      ? this.vendorService.updateVendor(editing.id, body)
-      : this.vendorService.createVendor(body);
-
-    this.submitting.set(true);
-    request.subscribe({
-      next: (saved) => {
-        this.submitting.set(false);
-        this.notify.success(`Vendor "${saved.name}" ${editing ? 'updated' : 'added'}.`);
-        this.drawerVisible.set(false);
-        this.reload();
-      },
-      error: () => this.submitting.set(false),
-    });
   }
 
   protected toggleActive(vendor: VendorResponse): void {
