@@ -499,3 +499,88 @@ class TestVendorBillsThroughTheRealStack:
         )
         assert audit.status_code == 200, audit.text
         assert [i for i in audit.json()["items"] if i["entity_id"] == bill["id"]]
+
+    async def test_another_agency_cannot_change_a_bill_or_receive_against_its_line(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        people = agency.people
+        vendor_id = await _vendor(client, agency)
+        bill = await _record(client, agency, vendor_id)
+        url = f"/api/v1/vendor-bills/{bill['id']}"
+        theirs = people["other_admin"]
+
+        attempts = [
+            await client.put(url, json=_bill_body(agency, vendor_id), headers=theirs),
+            await client.patch(f"{url}/terms", json={"terms": "NET99"}, headers=theirs),
+            await client.post(f"{url}/cancel", json={}, headers=theirs),
+            await client.post(
+                f"{url}/payments",
+                json={"amount": "1.00", "paid_on": YESTERDAY, "mode": "cash"},
+                headers=theirs,
+            ),
+        ]
+        assert [r.status_code for r in attempts] == [404, 404, 404, 404]
+        receipt = await client.post(
+            f"/api/v1/warehouses/{agency.warehouse_id}/goods-receipt-notes",
+            json={
+                "cylinder_type_id": agency.cylinder_type_id,
+                "quantity_received": 1,
+                "vendor_bill_line_id": bill["lines"][0]["id"],
+            },
+            headers=theirs,
+        )
+        assert receipt.status_code == 422
+        assert "Choose a line from one of your vendor bills" in receipt.json()["detail"]
+        # Nothing about the bill changed.
+        shown = (await client.get(url, headers=people["admin"])).json()
+        assert (shown["terms"], shown["paid_total"], shown["is_cancelled"]) == (
+            "CASH",
+            "0.00",
+            False,
+        )
+        assert shown["lines"][0]["received_quantity"] == 0
+
+    async def test_a_cylinder_type_used_on_a_bill_cannot_be_deleted(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        await _record(client, agency, await _vendor(client, agency))
+
+        response = await client.delete(
+            f"/api/v1/admin/cylinder-types/{agency.cylinder_type_id}",
+            headers=agency.people["admin"],
+        )
+
+        assert response.status_code == 409, response.text
+        assert "vendor bills" in response.json()["detail"]
+
+    async def test_a_bill_can_be_rewritten_again_once_its_payment_is_voided(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        people = agency.people
+        vendor_id = await _vendor(client, agency)
+        bill = await _record(client, agency, vendor_id)
+        url = f"/api/v1/vendor-bills/{bill['id']}"
+        paid = await client.post(
+            f"{url}/payments",
+            json={"amount": "50.00", "paid_on": YESTERDAY, "mode": "cash"},
+            headers=people["accountant"],
+        )
+        payment_id = paid.json()["payments"][0]["id"]
+        one_line = {
+            "cylinder_type_id": agency.cylinder_type_id,
+            "quantity": 2,
+            "rate": "100.00",
+        }
+        body = _bill_body(agency, vendor_id, bill_number=bill["bill_number"], lines=[one_line])
+
+        locked = await client.put(url, json=body, headers=people["accountant"])
+        assert locked.status_code == 409
+        assert "Void them first" in locked.json()["detail"]
+        await client.post(
+            f"{url}/payments/{payment_id}/void", json={"reason": "Typo"}, headers=people["admin"]
+        )
+        rewritten = await client.put(url, json=body, headers=people["accountant"])
+
+        assert rewritten.status_code == 200, rewritten.text
+        assert rewritten.json()["sub_total"] == "200.00"
+        assert rewritten.json()["bill_number"] == bill["bill_number"]
