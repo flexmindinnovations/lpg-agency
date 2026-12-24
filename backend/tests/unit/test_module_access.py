@@ -59,6 +59,11 @@ def test_the_catalog_is_consistent() -> None:
         ("/vehicles/1/collections", "inventory"),
         ("/warehouses/1/goods-receipt-notes", "inventory"),
         ("/goods-receipt-notes/1/weighment", "inventory"),
+        ("/vendors", "inventory"),
+        ("/vendor-bills", "purchases"),
+        ("/vendor-bills/input-gst", "purchases"),
+        ("/vendor-bills/abc/payments/def/void", "purchases"),
+        ("/goods-receipt-notes/1/link-bill-line", "purchases"),
         ("/inventory-locations/warehouse/1/balance", "inventory"),
         ("/inventory/reorder-policy", "inventory"),
         ("/scales", "scales"),
@@ -211,6 +216,17 @@ async def test_a_module_and_what_it_needs_can_be_switched_off_together() -> None
             frozenset({"customers", "inventory", "orders"}),
             "Switch off Orders too; it needs Inventory",
         ),
+        # Vendor bills sit on top of stock: Purchases never runs without Inventory.
+        (
+            {"purchases": True},
+            frozenset({"customers"}),
+            "Switch on Inventory too; Purchases needs it",
+        ),
+        (
+            {"inventory": False},
+            frozenset({"inventory", "purchases"}),
+            "Switch off Purchases too; it needs Inventory",
+        ),
     ],
 )
 async def test_a_refused_change_saves_nothing(
@@ -234,6 +250,27 @@ async def test_the_gate_blocks_a_module_that_is_not_on() -> None:
     assert raised.value.error_code == "MODULE_DISABLED"
 
     await require_module_access(_request("/api/v1/scales"), _repository(frozenset({"scales"})))
+
+
+async def test_purchases_can_be_off_while_receiving_stock_stays_on() -> None:
+    inventory_only = _repository(frozenset({"inventory"}))
+
+    # Receiving needs vendors, so vendors and receipts stay with Inventory ...
+    await require_module_access(_request("/api/v1/vendors"), inventory_only)
+    await require_module_access(
+        _request("/api/v1/warehouses/1/goods-receipt-notes"), inventory_only
+    )
+    # ... while bills, payments, the input GST and linking a receipt to a bill need Purchases.
+    for path in (
+        "/api/v1/vendor-bills",
+        "/api/v1/vendor-bills/input-gst",
+        "/api/v1/goods-receipt-notes/1/link-bill-line",
+    ):
+        with pytest.raises(ModuleDisabledError):
+            await require_module_access(_request(path), inventory_only)
+        await require_module_access(
+            _request(path), _repository(frozenset({"inventory", "purchases"}))
+        )
 
 
 async def test_the_gate_lets_always_on_paths_through() -> None:

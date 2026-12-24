@@ -33,3 +33,5 @@
 - Next: task 11, the documentation (`current_phase.md`, `knowledge/12-current-status.md`, the business rules).
 
 **2026-12-24 (task 11, documentation):** done. BR-37 added to `docs/business/business-rules.md`; `planning/current_phase.md` and `knowledge/12-current-status.md` (row 1.34) updated; plan rule 6 now says who may cancel. No ADR: nothing architectural changed. All tasks of feature 85 are complete; what is left is outside this feature: run the real backend and dashboard together, check a phone-sized screen, and deploy (backend and dashboard together, migrations in order, vendors added the same day).
+
+**2026-12-24 (Purchases module):** the super admin's modules dialog had no switch for bills, because they were part of Inventory. Purchases is now its own module (needs Inventory) covering `/vendor-bills` and linking a receipt; vendors and goods receipts stay with Inventory. Migration `e5b8d3a1c902` turns it on for every agency with Inventory on. The Purchases page and sidebar item follow the new module. Tested: module gate and dependency unit tests, migration up/down on a real database, full backend suite (2,935 passed), dashboard test, lint and build.

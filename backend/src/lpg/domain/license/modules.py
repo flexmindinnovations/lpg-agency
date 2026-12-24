@@ -61,12 +61,21 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
         path_patterns=(
             r"^/inventory(/|-locations/|$)",
             r"^/reconciliation-records(/|$)",
-            r"^/goods-receipt-notes(/|$)",
+            # Linking a receipt to a bill line is a purchases action, not stock handling.
+            r"^/goods-receipt-notes(?!/[^/]+/link-bill-line$)(/|$)",
+            # Vendors stay here: a goods receipt must name one, so receiving needs them.
             r"^/vendors(/|$)",
-            r"^/vendor-bills(/|$)",
             r"^/warehouses/[^/]+/(goods-receipt-notes|omc-returns)(/|$)",
             r"^/vehicles/[^/]+/(collections|deliveries)(/|$)",
         ),
+    ),
+    ToggleableModule(
+        "purchases",
+        "Purchases",
+        "Vendor bills, payments to vendors and the input GST on them.",
+        "Logistics",
+        requires=("inventory",),
+        path_patterns=(r"^/vendor-bills(/|$)", r"^/goods-receipt-notes/[^/]+/link-bill-line$"),
     ),
     ToggleableModule(
         "orders",
