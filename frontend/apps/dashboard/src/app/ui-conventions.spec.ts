@@ -174,6 +174,19 @@ describe('Dashboard UI conventions (AGENTS.md)', () => {
     );
   });
 
+  it('uses only spacing tokens that exist', () => {
+    // A made-up token (`--space-4`) is silently ignored by the browser, so the
+    // gap it was meant to give just vanishes. The real ones are `--spacing-*`.
+    const real = new Set(['none', 'xs', 'sm', 'md', 'lg', 'xl', '2xl']);
+    const wrong = STYLE_SOURCES.flatMap((source) =>
+      [...source.text.matchAll(/var\(--(spacing|space)-([a-z0-9]+)/g)]
+        .filter(([, family, size]) => family === 'space' || !real.has(size))
+        .map(([token]) => `${source.file}: ${token})`),
+    );
+
+    expect(wrong).toEqual([]);
+  });
+
   it('keeps every surface solid, with no blur', () => {
     // ADR-082: the page is one plain colour and every surface on it is solid.
     // A live blur also costs paint time on every frame (#225).
