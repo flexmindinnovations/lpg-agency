@@ -7,7 +7,7 @@ Rules and open questions are in `PLAN.md`. One task at a time; tick only when bu
 - [x] 3. Module switch: `expenses` in the modules list (path regex, migration turning it on for every agency), shown in the super admin's modules dialog.
 - [x] 4. Dashboard data access: `ExpenseService` and `ExpenseCategoryService`, models from the generated spec.
 - [x] 5. Dashboard Expenses page: summary strip, filters, grid, add and edit drawer, void dialog, link to a vendor bill.
-- [ ] 6. Dashboard Expense categories page under Settings.
+- [x] 6. Dashboard Expense categories page under Settings.
 - [ ] 7. Bill photo on an expense (checks the shared document upload first; can be dropped).
 - [ ] 8. Full run: backend `pytest`, `ruff`, `mypy`, `lint-imports`; dashboard `nx run-many -t test lint`, `nx build dashboard`; browser check against a faked API at desktop and phone width.
 - [ ] 9. Docs: STATUS, `planning/current_phase.md`, `knowledge/12-current-status.md`, business rule in `docs/business/business-rules.md`, an ADR note only if a decision there changed.

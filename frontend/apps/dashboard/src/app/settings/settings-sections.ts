@@ -4,6 +4,8 @@ import type { NavItem } from '@lpg/shared/ui/app-shell';
  * so the nav never offers a section the router would refuse. */
 export interface SettingsSection extends NavItem {
   readonly permission?: string;
+  /** The module this section belongs to; it is offered only while that module is on. */
+  readonly module?: string;
 }
 
 export interface SettingsGroup {
@@ -57,6 +59,13 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         permission: 'tenant:configure',
       },
       {
+        label: 'Expense Categories',
+        icon: 'pi pi-tags',
+        route: '/settings/expense-categories',
+        permission: 'tenant:configure',
+        module: 'expenses',
+      },
+      {
         label: 'Feature Flags',
         icon: 'pi pi-flag',
         route: '/settings/feature-flags',
@@ -79,11 +88,16 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   },
 ];
 
-/** The groups (and sections within them) the given permission check allows;
- * groups left empty are dropped. */
-export function visibleSettingsGroups(can: (code: string) => boolean): SettingsGroup[] {
+/** The groups (and sections within them) the given permission check allows and
+ * whose module, if any, is on; groups left empty are dropped. */
+export function visibleSettingsGroups(
+  can: (code: string) => boolean,
+  moduleOn: (key: string) => boolean = () => true,
+): SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     label: group.label,
-    sections: group.sections.filter((s) => !s.permission || can(s.permission)),
+    sections: group.sections.filter(
+      (s) => (!s.permission || can(s.permission)) && (!s.module || moduleOn(s.module)),
+    ),
   })).filter((group) => group.sections.length > 0);
 }

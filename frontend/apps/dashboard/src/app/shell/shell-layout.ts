@@ -414,9 +414,10 @@ export class ShellLayout {
    * stay one search away even though they no longer have a sidebar entry. */
   protected readonly flatNavItems = computed(() => {
     const permissions = this.tokenStore.principal()?.permissions;
-    const sections = visibleSettingsGroups((code) => permissions?.has(code) ?? false).flatMap(
-      (group) => group.sections,
-    );
+    const sections = visibleSettingsGroups(
+      (code) => permissions?.has(code) ?? false,
+      (key) => this.modules.isEnabled(key),
+    ).flatMap((group) => group.sections);
     return [...this.navGroups().flatMap((g) => g.items), ...sections];
   });
 }

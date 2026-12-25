@@ -4,7 +4,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { Badge } from 'primeng/badge';
 import { Tab, TabList, Tabs } from 'primeng/tabs';
-import { AuthTokenStore, PendingDevicesStore } from '@lpg/shared/data-access';
+import { AuthTokenStore, ModuleAccessStore, PendingDevicesStore } from '@lpg/shared/data-access';
 import { visibleSettingsGroups } from './settings-sections';
 
 /**
@@ -158,6 +158,7 @@ import { visibleSettingsGroups } from './settings-sections';
 export class SettingsShell {
   private readonly tokenStore = inject(AuthTokenStore);
   private readonly pendingDevices = inject(PendingDevicesStore);
+  private readonly modules = inject(ModuleAccessStore);
   private readonly router = inject(Router);
 
   /** Phones waiting for approval — shown next to Linked Devices. */
@@ -166,7 +167,10 @@ export class SettingsShell {
 
   protected readonly groups = computed(() => {
     const permissions = this.tokenStore.principal()?.permissions;
-    return visibleSettingsGroups((code) => permissions?.has(code) ?? false);
+    return visibleSettingsGroups(
+      (code) => permissions?.has(code) ?? false,
+      (key) => this.modules.isEnabled(key),
+    );
   });
 
   /** Re-evaluated after every navigation. */
