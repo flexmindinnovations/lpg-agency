@@ -11,6 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { map, type Observable } from 'rxjs';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -33,7 +34,7 @@ import {
   type RouteResponse,
   type VehicleResponse,
 } from '@lpg/shared/data-access';
-import { DrawerA11yDirective, FormFieldComponent } from '@lpg/shared/ui';
+import { DocumentUploadComponent, DrawerA11yDirective, FormFieldComponent } from '@lpg/shared/ui';
 import {
   DATE_INPUT_FORMAT,
   DATE_INPUT_PLACEHOLDER,
@@ -77,6 +78,7 @@ function sentenceCase(text: string): string {
     DrawerA11yDirective,
     InputText,
     Select,
+    DocumentUploadComponent,
     Textarea,
     FormFieldComponent,
   ],
@@ -242,6 +244,39 @@ function sentenceCase(text: string): string {
               </lpg-form-field>
             }
 
+            <lpg-form-field
+              label="Bill"
+              for="expense-bill-upload"
+              hint="Optional. A photo or PDF of the bill or receipt."
+            >
+              @if (currentBillUrl(); as url) {
+                <div class="bill-current">
+                  <a class="link" [href]="url" target="_blank" rel="noopener noreferrer"
+                    >View current bill</a
+                  >
+                  <button
+                    pButton
+                    type="button"
+                    severity="danger"
+                    size="small"
+                    [text]="true"
+                    (click)="removeBill()"
+                  >
+                    Remove
+                  </button>
+                </div>
+              } @else {
+                <lpg-document-upload
+                  accept="image/*,application/pdf"
+                  inputId="expense-bill-upload"
+                  hint="JPG, PNG or PDF · up to 10 MB"
+                  [uploader]="billUploader"
+                  (uploaded)="billRef.set($event.blobRef)"
+                  (cleared)="billRef.set(null)"
+                />
+              }
+            </lpg-form-field>
+
             <lpg-form-field label="Notes" for="expense-notes">
               <textarea
                 pTextarea
@@ -265,6 +300,16 @@ function sentenceCase(text: string): string {
       </ng-template>
     </p-drawer>
   `,
+  styles: [
+    `
+      .bill-current {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+      }
+    `,
+  ],
 })
 export class ExpenseFormDrawer {
   private readonly formBuilder = inject(NonNullableFormBuilder);
@@ -290,6 +335,19 @@ export class ExpenseFormDrawer {
   protected readonly tripsLoading = signal(false);
   private readonly trips = signal<RouteResponse[]>([]);
   private readonly chosenDate = signal<string | null>(null);
+
+  /** The bill photo to save with the expense: the one it already has, or a new upload. */
+  protected readonly billRef = signal<string | null>(null);
+  /** A link to the bill the expense already has; gone once it is removed. */
+  protected readonly currentBillUrl = signal<string | null>(null);
+
+  protected readonly billUploader = (file: File): Observable<{ blobRef: string }> =>
+    this.expenseService.uploadBill(file).pipe(map((r) => ({ blobRef: r.bill_ref })));
+
+  protected removeBill(): void {
+    this.billRef.set(null);
+    this.currentBillUrl.set(null);
+  }
 
   protected readonly form = this.formBuilder.group({
     expenseDate: [new Date() as Date | null, [Validators.required]],
@@ -387,6 +445,8 @@ export class ExpenseFormDrawer {
     );
     this.vehicleIdValue.set(expense?.vehicle_id ?? null);
     this.routeIdValue.set(expense?.route_id ?? null);
+    this.billRef.set(expense?.bill_ref ?? null);
+    this.currentBillUrl.set(expense?.bill_url ?? null);
     this.onDateChanged(toIsoDate(this.form.controls.expenseDate.value), true);
   }
 
@@ -439,6 +499,7 @@ export class ExpenseFormDrawer {
       notes: v.notes.trim() || null,
       vehicle_id: v.vehicleId,
       route_id: v.routeId,
+      bill_ref: this.billRef(),
     };
     const existing = this.expense();
     this.busy.set(true);

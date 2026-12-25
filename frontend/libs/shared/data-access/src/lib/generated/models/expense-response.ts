@@ -3,6 +3,12 @@
 
 export interface ExpenseResponse {
   amount: string;
+  bill_ref: (string | null);
+
+  /**
+   * A short-lived link to the bill photo, or null when there is none.
+   */
+  bill_url: (string | null);
   category_id: string;
   category_name: string;
   expense_date: string;

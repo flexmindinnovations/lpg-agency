@@ -11,6 +11,11 @@ export interface ExpenseRequest {
    * Rupees, at most two decimal places.
    */
   amount: (number | string);
+
+  /**
+   * The bill photo, as `POST /expenses/bills` returned it; null for none.
+   */
+  bill_ref?: (string | null);
   category_id: string;
   expense_date: string;
   mode: 'cash' | 'bank_transfer' | 'upi' | 'cheque';

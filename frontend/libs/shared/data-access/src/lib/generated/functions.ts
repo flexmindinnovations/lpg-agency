@@ -319,6 +319,8 @@ export type { ListExpensesApiV1ExpensesGet$Params as ListExpensesApiV1ExpensesGe
 export { listExpensesApiV1ExpensesGet as listExpensesApiV1ExpensesGet } from './fn/expenses/list-expenses-api-v-1-expenses-get';
 export type { RecordExpenseApiV1ExpensesPost$Params as RecordExpenseApiV1ExpensesPost$Params } from './fn/expenses/record-expense-api-v-1-expenses-post';
 export { recordExpenseApiV1ExpensesPost as recordExpenseApiV1ExpensesPost } from './fn/expenses/record-expense-api-v-1-expenses-post';
+export type { UploadBillApiV1ExpensesBillsPost$Params as UploadBillApiV1ExpensesBillsPost$Params } from './fn/expenses/upload-bill-api-v-1-expenses-bills-post';
+export { uploadBillApiV1ExpensesBillsPost as uploadBillApiV1ExpensesBillsPost } from './fn/expenses/upload-bill-api-v-1-expenses-bills-post';
 export type { ExpenseSummaryApiV1ExpensesSummaryGet$Params as ExpenseSummaryApiV1ExpensesSummaryGet$Params } from './fn/expenses/expense-summary-api-v-1-expenses-summary-get';
 export { expenseSummaryApiV1ExpensesSummaryGet as expenseSummaryApiV1ExpensesSummaryGet } from './fn/expenses/expense-summary-api-v-1-expenses-summary-get';
 export type { GetExpenseApiV1ExpensesExpenseIdGet$Params as GetExpenseApiV1ExpensesExpenseIdGet$Params } from './fn/expenses/get-expense-api-v-1-expenses-expense-id-get';

@@ -76,6 +76,15 @@ import { MODE_LABELS } from './expense-labels';
                   <lpg-detail-item label="Trip">{{
                     e.route_date ? 'Trip of ' + date(e.route_date) : '—'
                   }}</lpg-detail-item>
+                  <lpg-detail-item label="Bill">
+                    @if (e.bill_url) {
+                      <a class="link" [href]="e.bill_url" target="_blank" rel="noopener noreferrer"
+                        >View bill</a
+                      >
+                    } @else {
+                      —
+                    }
+                  </lpg-detail-item>
                   <lpg-detail-item label="Notes">{{ e.notes || '—' }}</lpg-detail-item>
                 </lpg-detail-list>
               </lpg-section-card>

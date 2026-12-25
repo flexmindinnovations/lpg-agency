@@ -7,7 +7,9 @@ import { getExpenseApiV1ExpensesExpenseIdGet } from './generated/fn/expenses/get
 import { listExpensesApiV1ExpensesGet } from './generated/fn/expenses/list-expenses-api-v-1-expenses-get';
 import { recordExpenseApiV1ExpensesPost } from './generated/fn/expenses/record-expense-api-v-1-expenses-post';
 import { updateExpenseApiV1ExpensesExpenseIdPut } from './generated/fn/expenses/update-expense-api-v-1-expenses-expense-id-put';
+import { uploadBillApiV1ExpensesBillsPost } from './generated/fn/expenses/upload-bill-api-v-1-expenses-bills-post';
 import { voidExpenseApiV1ExpensesExpenseIdVoidPost } from './generated/fn/expenses/void-expense-api-v-1-expenses-expense-id-void-post';
+import type { ExpenseBillResponse } from './generated/models/expense-bill-response';
 import type { ExpenseRequest } from './generated/models/expense-request';
 import type { ExpenseResponse } from './generated/models/expense-response';
 import type { ExpenseSummaryResponse } from './generated/models/expense-summary-response';
@@ -49,6 +51,13 @@ export class ExpenseService {
       date_from: filters.dateFrom || undefined,
       date_to: filters.dateTo || undefined,
       include_voided: filters.includeVoided === false ? false : undefined,
+    }).pipe(map((response) => response.body));
+  }
+
+  /** Store the photo or scan of a bill; send the returned `bill_ref` with the expense. */
+  uploadBill(file: File): Observable<ExpenseBillResponse> {
+    return uploadBillApiV1ExpensesBillsPost(this.http, this.config.rootUrl, {
+      body: { file },
     }).pipe(map((response) => response.body));
   }
 

@@ -24,6 +24,8 @@ function expense(overrides: Partial<ExpenseResponse> = {}): ExpenseResponse {
     vehicle_registration: null,
     route_id: null,
     route_date: null,
+    bill_ref: null,
+    bill_url: null,
     recorded_by: 'u-1',
     is_voided: false,
     voided_at: null,
@@ -62,6 +64,19 @@ describe('ExpenseDetailDrawer', () => {
   afterEach(() => {
     http.verify();
     jest.clearAllMocks();
+  });
+
+  it('links to the bill when there is one, and shows a dash when there is not', async () => {
+    await create(['expenses:read'], expense({ bill_url: 'http://test/files/view?key=a' }));
+    fixture.componentRef.setInput('visible', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const link = fixture.nativeElement.ownerDocument.querySelector(
+      'a[href="http://test/files/view?key=a"]',
+    );
+    expect(link?.textContent?.trim()).toBe('View bill');
+    expect(link?.getAttribute('rel')).toContain('noopener');
   });
 
   it('lets the accountant change an expense but not void it', async () => {

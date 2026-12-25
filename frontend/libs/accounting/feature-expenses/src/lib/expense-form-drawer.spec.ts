@@ -40,6 +40,8 @@ function saved(overrides: Partial<ExpenseResponse> = {}): ExpenseResponse {
     vehicle_registration: null,
     route_id: null,
     route_date: null,
+    bill_ref: null,
+    bill_url: null,
     recorded_by: 'u-1',
     is_voided: false,
     voided_at: null,
@@ -154,6 +156,7 @@ describe('ExpenseFormDrawer', () => {
         notes: 'diesel',
         vehicle_id: null,
         route_id: null,
+        bill_ref: null,
       });
       req.flush(saved());
 
@@ -223,6 +226,66 @@ describe('ExpenseFormDrawer', () => {
       req.flush(saved({ amount: '950.00' }));
 
       expect(notify.success).toHaveBeenCalledWith('Expense changed.');
+    });
+  });
+
+  describe('the bill photo', () => {
+    const file = new File(['x'], 'bill.jpg', { type: 'image/jpeg' });
+    const withBill = saved({
+      bill_ref: 'tenant/t/expense-bills/a_bill.jpg',
+      bill_url: 'http://test/files/view?key=a',
+    });
+
+    async function fill(): Promise<void> {
+      c()['form'].patchValue({ categoryId: 'c-1', amount: '100.00' });
+    }
+
+    it('uploads the photo and saves the expense with its reference', async () => {
+      await create(['expenses:manage']);
+      await fill();
+
+      c()
+        ['billUploader'](file)
+        .subscribe((r: { blobRef: string }) => c()['billRef'].set(r.blobRef));
+      const upload = http.expectOne(`${API}/expenses/bills`);
+      expect(upload.request.method).toBe('POST');
+      expect(upload.request.body.get('file')).toBeTruthy();
+      upload.flush({ bill_ref: 'tenant/t/expense-bills/n_bill.jpg' });
+      c()['submit']();
+
+      expect(http.expectOne(`${API}/expenses`).request.body.bill_ref).toBe(
+        'tenant/t/expense-bills/n_bill.jpg',
+      );
+    });
+
+    it('sends no bill when none was added', async () => {
+      await create(['expenses:manage']);
+      await fill();
+
+      c()['submit']();
+
+      expect(http.expectOne(`${API}/expenses`).request.body.bill_ref).toBeNull();
+    });
+
+    it('keeps the bill an expense already has when it is changed', async () => {
+      await create(['expenses:manage'], withBill);
+
+      expect(c()['currentBillUrl']()).toBe('http://test/files/view?key=a');
+      c()['submit']();
+
+      expect(http.expectOne(`${API}/expenses/e-1`).request.body.bill_ref).toBe(
+        'tenant/t/expense-bills/a_bill.jpg',
+      );
+    });
+
+    it('removes the bill when asked, and offers the upload again', async () => {
+      await create(['expenses:manage'], withBill);
+
+      c()['removeBill']();
+      c()['submit']();
+
+      expect(c()['currentBillUrl']()).toBeNull();
+      expect(http.expectOne(`${API}/expenses/e-1`).request.body.bill_ref).toBeNull();
     });
   });
 
