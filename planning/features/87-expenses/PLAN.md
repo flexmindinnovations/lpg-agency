@@ -12,7 +12,7 @@ An agency spends money every day on things that are not cylinders: fuel, repairs
 - **Module:** Expenses is its own switch in the super admin's modules dialog, on for every agency that exists today (like Purchases in #263).
 - **GST:** amount only. No tax amount or supplier GSTIN yet.
 
-## Rules proposed here (to be confirmed)
+## Rules (confirmed by the owner 2026-12-24; now BR-38 in `docs/business/business-rules.md`)
 1. An expense has: date, category, amount (more than 0, two decimals), payment mode (cash, bank transfer, UPI, cheque; the same four as vendor payments), paid to (free text, optional), reference (optional), notes (optional), vehicle (optional), trip (optional), photo (optional).
 2. The date cannot be in the future, judged on the agency's day (India time), and not earlier than 90 days back unless the person is an agency admin. (Proposed: stops a typo year, still lets an accountant catch up on last month.)
 3. A vehicle may be any vehicle of the agency, active or not. A trip may be any trip of the agency; when both are given the trip's vehicle must be the same vehicle.
@@ -46,9 +46,13 @@ Petty cash and the day-end cash check, salaries and payroll, profit and loss, GS
 - A category list per agency means seeding at agency creation as well as in the migration; a missed path leaves a new agency with an empty list. The category page also lets an admin add the first one.
 - "Spend" mixes cash basis (vendor payments) with what the owner types in; the report names the basis on screen so the totals are not read as accounts.
 
-## Open for the owner
-Defaults below stand unless changed.
+## Open for the owner (all four settled: the defaults stood)
 1. May a manager see expenses (read only)? Default: yes.
 2. Should an admin-only 90-day back-date limit apply? Default: yes, as in rule 2.
 3. Should Expenses sit under Logistics or Operations in the modules dialog? Default: Logistics, beside Purchases.
 4. Bill photo: kept as a separate last task, because it needs the shared document upload checked first. Default: include it.
+
+## Built differently from this plan
+- The trip on the expense form is a plain searchable dropdown of the trips on the chosen date, not `lpg-search-select`, because the trips list has no text search.
+- The expense bill photo is stored under the agency's own `expense-bills` folder and the server refuses a reference outside it; this was not spelled out above.
+- The expenses list does not mark rows that have a bill; the bill is on the details drawer.
