@@ -319,19 +319,19 @@ function daysBetween(from: string, to: string): number {
       .expenses__totals {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-        gap: var(--space-4);
-        margin-block-end: var(--space-4);
+        gap: var(--spacing-md);
+        margin-block-end: var(--spacing-md);
       }
       .expenses__breakdowns {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-        gap: var(--space-4);
-        margin-block-end: var(--space-4);
+        gap: var(--spacing-md);
+        margin-block-end: var(--spacing-md);
       }
       .data-toolbar__check {
         display: inline-flex;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--spacing-sm);
       }
     `,
   ],
@@ -442,12 +442,14 @@ export class ExpensesPage implements OnInit {
       header: 'Amount',
       numeric: true,
       sortable: true,
+      minWidth: 140,
       valueFormatter: (v) => formatCurrencyInr(v),
     },
     {
       field: 'state',
       header: 'Status',
       sortable: true,
+      minWidth: 160,
       cellRenderer: StatusChipCell,
       cellRendererParams: { labelMap: STATE_LABELS, severityMap: STATE_SEVERITIES },
       valueFormatter: (v) => STATE_LABELS[v as RowState] ?? String(v),

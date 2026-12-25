@@ -253,7 +253,7 @@ const STOCK_SEVERITIES = { none: 'secondary', partial: 'warn', complete: 'succes
       .data-toolbar__check {
         display: inline-flex;
         align-items: center;
-        gap: var(--space-2);
+        gap: var(--spacing-sm);
       }
     `,
   ],
