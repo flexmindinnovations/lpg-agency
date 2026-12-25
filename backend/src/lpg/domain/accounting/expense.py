@@ -25,6 +25,13 @@ from lpg.domain.inventory.vendor_bill import PaymentMode
 MAX_AMOUNT = Decimal("10000000.00")
 
 _TEXT_LIMITS = {"paid_to": 200, "reference": 100, "notes": 1000, "reason": 500}
+BILL_REF_MAX = 500
+
+
+def bill_ref_prefix(tenant_id: uuid.UUID) -> str:
+    """Where an agency's expense bill photos live. A bill reference must start with
+    this, so an expense can never point at another agency's file."""
+    return f"tenant/{tenant_id}/expense-bills/"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +70,8 @@ class ExpenseDetails:
     notes: str | None = None
     vehicle_id: uuid.UUID | None = None
     route_id: uuid.UUID | None = None
+    #: Where the photo or scan of the bill is stored; see `bill_ref_prefix`.
+    bill_ref: str | None = None
 
 
 def _text(value: str | None, field: str) -> str | None:
@@ -102,7 +111,25 @@ def normalise_details(details: ExpenseDetails, *, today: date | None = None) -> 
         paid_to=_text(details.paid_to, "paid_to"),
         reference=_text(details.reference, "reference"),
         notes=_text(details.notes, "notes"),
+        bill_ref=_bill_ref(details.bill_ref),
     )
+
+
+def _bill_ref(value: str | None) -> str | None:
+    cleaned = (value or "").strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > BILL_REF_MAX:
+        msg = "The bill reference is too long."
+        raise InvariantViolation(msg, field="bill_ref")
+    return cleaned
+
+
+def _require_own_bill(tenant_id: uuid.UUID, ref: str | None, *, current: str | None) -> None:
+    """A new or changed bill must be one this agency uploaded for expenses."""
+    if ref is not None and ref != current and not ref.startswith(bill_ref_prefix(tenant_id)):
+        msg = "Attach the bill by uploading it with the expense."
+        raise InvariantViolation(msg, field="bill_ref")
 
 
 class Expense(AggregateRoot):
@@ -133,6 +160,8 @@ class Expense(AggregateRoot):
         self._tenant_id = tenant_id
         self._recorded_by = recorded_by
         self._details = normalise_details(details, today=today if is_new else None)
+        if is_new:
+            _require_own_bill(tenant_id, self._details.bill_ref, current=None)
         self._voided_at = voided_at
         self._voided_by = voided_by
         self._void_reason = void_reason
@@ -177,7 +206,9 @@ class Expense(AggregateRoot):
     def update(self, details: ExpenseDetails, *, today: date) -> None:
         """Change what was typed. A voided expense is closed."""
         self._require_live()
-        self._details = normalise_details(details, today=today)
+        changed = normalise_details(details, today=today)
+        _require_own_bill(self._tenant_id, changed.bill_ref, current=self._details.bill_ref)
+        self._details = changed
         self.record_event(
             ExpenseUpdated(
                 expense_id=self.id, tenant_id=self._tenant_id, amount=self._details.amount

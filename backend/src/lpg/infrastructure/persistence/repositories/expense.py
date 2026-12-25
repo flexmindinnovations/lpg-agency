@@ -33,6 +33,7 @@ _DETAIL_FIELDS = (
     "notes",
     "vehicle_id",
     "route_id",
+    "bill_ref",
 )
 
 

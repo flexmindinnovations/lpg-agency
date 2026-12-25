@@ -310,6 +310,7 @@ class ExpenseModel(Base):
     route_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(), ForeignKey("delivery.route.id"), nullable=True
     )
+    bill_ref: Mapped[str | None] = mapped_column(String(500), nullable=True)
     recorded_by: Mapped[uuid.UUID] = mapped_column(Uuid())
     voided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     voided_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)

@@ -9,7 +9,7 @@ to the vehicle, and the back-dating limit for people who are not agency admins.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -73,6 +73,7 @@ class ExpenseInput:
     notes: str | None = None
     vehicle_id: uuid.UUID | None = None
     route_id: uuid.UUID | None = None
+    bill_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +85,9 @@ class ExpenseView:
     category_name: str
     vehicle_registration: str | None
     route_date: date | None
+    #: The bill file an update just replaced or removed; the caller deletes it
+    #: from storage once the change is committed.
+    replaced_bill_ref: str | None = None
 
 
 class _ExpenseChecks:
@@ -139,6 +143,7 @@ class _ExpenseChecks:
             notes=data.notes,
             vehicle_id=data.vehicle_id,
             route_id=data.route_id,
+            bill_ref=data.bill_ref,
         )
 
     async def _vehicle_and_trip(self, data: ExpenseInput) -> None:
@@ -253,9 +258,12 @@ class UpdateExpenseUseCase:
             keep_date=expense.details.expense_date,
             may_backdate=command.may_backdate,
         )
+        previous_bill = expense.details.bill_ref
         expense.update(details, today=_today())
         await self._repository.save(expense)
         view = await self._checks.view(expense)
+        if previous_bill is not None and previous_bill != expense.details.bill_ref:
+            view = replace(view, replaced_bill_ref=previous_bill)
         await self._unit_of_work.commit()
         return view
 

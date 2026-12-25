@@ -362,6 +362,91 @@ def _period() -> dict[str, str]:
     return {"date_from": THIS_MONTH_START, "date_to": TODAY.isoformat()}
 
 
+class TestBillPhoto:
+    async def _upload(self, client: AsyncClient, agency: _Agency, who: str = "accountant") -> str:
+        response = await client.post(
+            "/api/v1/expenses/bills",
+            files={"file": ("pump bill.jpg", b"\xff\xd8\xff\xe0fakejpeg", "image/jpeg")},
+            headers=agency.people[who],
+        )
+        assert response.status_code == 201, response.text
+        ref: str = response.json()["bill_ref"]
+        if who != "other_admin":
+            assert ref.startswith(f"tenant/{agency.tenant_id}/expense-bills/")
+        assert ref.endswith("_pump_bill.jpg")
+        return ref
+
+    async def test_upload_attach_read_back_replace_and_remove(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        category_id = await _category(client, agency)
+        accountant = agency.people["accountant"]
+        first = await self._upload(client, agency)
+
+        recorded = await _record(client, agency, category_id, bill_ref=first)
+        assert recorded["bill_ref"] == first
+        assert recorded["bill_url"]
+        read = await client.get(f"/api/v1/expenses/{recorded['id']}", headers=accountant)
+        assert read.json()["bill_url"]
+
+        second = await self._upload(client, agency)
+        changed = await client.put(
+            f"/api/v1/expenses/{recorded['id']}",
+            json=_body(category_id, bill_ref=second),
+            headers=accountant,
+        )
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["bill_ref"] == second
+
+        removed = await client.put(
+            f"/api/v1/expenses/{recorded['id']}",
+            json=_body(category_id, bill_ref=None),
+            headers=accountant,
+        )
+        assert removed.json()["bill_ref"] is None
+        assert removed.json()["bill_url"] is None
+
+    async def test_an_expense_without_a_bill_has_no_link(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        recorded = await _record(client, agency, await _category(client, agency))
+
+        assert recorded["bill_ref"] is None
+        assert recorded["bill_url"] is None
+
+    async def test_a_reference_to_another_agencys_file_is_refused(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        category_id = await _category(client, agency)
+        theirs = await self._upload(client, agency, who="other_admin")
+
+        response = await client.post(
+            "/api/v1/expenses",
+            json=_body(category_id, bill_ref=theirs),
+            headers=agency.people["accountant"],
+        )
+
+        assert response.status_code == 409, response.text
+        assert "uploading it with the expense" in response.json()["detail"]
+
+    async def test_only_images_and_pdfs_are_accepted_and_only_by_those_who_manage(
+        self, client: AsyncClient, agency: _Agency
+    ) -> None:
+        bad = await client.post(
+            "/api/v1/expenses/bills",
+            files={"file": ("x.exe", b"MZ", "application/octet-stream")},
+            headers=agency.people["accountant"],
+        )
+        manager = await client.post(
+            "/api/v1/expenses/bills",
+            files={"file": ("a.jpg", b"\xff\xd8\xff\xe0x", "image/jpeg")},
+            headers=agency.people["manager"],
+        )
+
+        assert bad.status_code == 422
+        assert manager.status_code == 403
+
+
 class TestTheRules:
     async def test_bad_amounts_and_dates_are_refused_with_a_reason(
         self, client: AsyncClient, agency: _Agency

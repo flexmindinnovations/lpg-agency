@@ -19,7 +19,7 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 
 from lpg.api.v1.dependencies.delivery import get_route_repository, get_vehicle_repository
 from lpg.api.v1.dependencies.expense import (
@@ -29,8 +29,10 @@ from lpg.api.v1.dependencies.expense import (
 )
 from lpg.api.v1.dependencies.identity import require_permission
 from lpg.api.v1.dependencies.license import get_module_setting_repository
+from lpg.api.v1.dependencies.order import get_file_storage
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
 from lpg.api.v1.schemas.expense import (
+    ExpenseBillResponse,
     ExpenseCategoryRequest,
     ExpenseCategoryResponse,
     ExpenseRequest,
@@ -42,9 +44,11 @@ from lpg.api.v1.schemas.expense import (
     UpdateExpenseCategoryRequest,
     VoidExpenseRequest,
 )
+from lpg.api.v1.uploads import read_upload
 from lpg.application.accounting.expense import (
     ExpenseSummaryQuery,
     ExpenseSummaryUseCase,
+    ExpenseView,
     GetExpenseQuery,
     GetExpenseUseCase,
     ListExpensesQuery,
@@ -70,10 +74,11 @@ from lpg.application.accounting.ports import (
     ExpenseReader,
     ExpenseRepository,
 )
-from lpg.application.common.ports import UnitOfWork
+from lpg.application.common.ports import FileStorage, UnitOfWork
 from lpg.application.delivery.ports import RouteRepository, VehicleRepository
 from lpg.application.identity.ports import AuthenticatedPrincipal
 from lpg.application.license.ports import TenantModuleSettingRepository
+from lpg.domain.accounting.expense import bill_ref_prefix
 
 router = APIRouter(prefix="/expenses", tags=["Expenses"])
 category_router = APIRouter(prefix="/expense-categories", tags=["Expenses"])
@@ -89,12 +94,20 @@ Vehicles = Annotated[VehicleRepository, Depends(get_vehicle_repository)]
 Routes = Annotated[RouteRepository, Depends(get_route_repository)]
 Work = Annotated[UnitOfWork, Depends(get_unit_of_work)]
 Modules = Annotated[TenantModuleSettingRepository, Depends(get_module_setting_repository)]
+Storage = Annotated[FileStorage, Depends(get_file_storage)]
 
 
 def _actor(principal: AuthenticatedPrincipal) -> uuid.UUID:
     if principal.user_id is None:
         raise HTTPException(status_code=401, detail="User ID is required.")
     return principal.user_id
+
+
+async def _respond(view: ExpenseView, storage: FileStorage) -> ExpenseResponse:
+    ref = view.expense.details.bill_ref
+    return ExpenseResponse.from_view(
+        view, bill_url=await storage.url(ref, expires_seconds=600) if ref else None
+    )
 
 
 async def _shows_vendor_payments(modules: TenantModuleSettingRepository) -> bool:
@@ -168,6 +181,25 @@ async def expense_summary(
     return ExpenseSummaryResponse.from_summary(summary)
 
 
+@router.post(
+    "/bills",
+    response_model=ExpenseBillResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload the photo of a bill",
+)
+async def upload_bill(
+    principal: Annotated[AuthenticatedPrincipal, Depends(require_permission(_MANAGE))],
+    storage: Storage,
+    file: Annotated[UploadFile, File()],
+) -> ExpenseBillResponse:
+    """Store a JPEG, PNG, WebP or HEIC photo, or a PDF, up to 10 MB. Send the
+    returned `bill_ref` with the expense. `422` for any other file."""
+    data, filename, content_type = await read_upload(file)
+    key = f"{bill_ref_prefix(principal.tenant_id)}{uuid.uuid4()}_{filename}"
+    await storage.upload(key, data, content_type=content_type)
+    return ExpenseBillResponse(bill_ref=key)
+
+
 @router.get(
     "/{expense_id}",
     response_model=ExpenseResponse,
@@ -180,11 +212,12 @@ async def get_expense(
     categories: Categories,
     vehicles: Vehicles,
     routes: Routes,
+    storage: Storage,
 ) -> ExpenseResponse:
     view = await GetExpenseUseCase(repository, categories, vehicles, routes).execute(
         GetExpenseQuery(expense_id=expense_id)
     )
-    return ExpenseResponse.from_view(view)
+    return await _respond(view, storage)
 
 
 @router.post(
@@ -201,6 +234,7 @@ async def record_expense(
     vehicles: Vehicles,
     routes: Routes,
     unit_of_work: Work,
+    storage: Storage,
 ) -> ExpenseResponse:
     """`422` when the category is switched off, the date is more than 90 days back
     and the caller is not an agency admin, or the vehicle or trip is not the
@@ -215,7 +249,7 @@ async def record_expense(
             may_backdate=_ADMIN in principal.permission_codes,
         )
     )
-    return ExpenseResponse.from_view(view)
+    return await _respond(view, storage)
 
 
 @router.put(
@@ -232,6 +266,7 @@ async def update_expense(
     vehicles: Vehicles,
     routes: Routes,
     unit_of_work: Work,
+    storage: Storage,
 ) -> ExpenseResponse:
     """A voided expense cannot be changed. The 90-day limit applies only when the
     date is being changed."""
@@ -244,7 +279,9 @@ async def update_expense(
             may_backdate=_ADMIN in principal.permission_codes,
         )
     )
-    return ExpenseResponse.from_view(view)
+    if view.replaced_bill_ref is not None:
+        await storage.delete(view.replaced_bill_ref)
+    return await _respond(view, storage)
 
 
 @router.post(
@@ -261,12 +298,13 @@ async def void_expense(
     vehicles: Vehicles,
     routes: Routes,
     unit_of_work: Work,
+    storage: Storage,
 ) -> ExpenseResponse:
     """The expense stays on the list, struck through, and counts in no total."""
     view = await VoidExpenseUseCase(repository, categories, vehicles, routes, unit_of_work).execute(
         VoidExpenseCommand(expense_id=expense_id, voided_by=_actor(principal), reason=body.reason)
     )
-    return ExpenseResponse.from_view(view)
+    return await _respond(view, storage)
 
 
 # ---------------------------------------------------------------------------

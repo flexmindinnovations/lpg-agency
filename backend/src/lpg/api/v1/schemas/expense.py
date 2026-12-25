@@ -36,9 +36,20 @@ class ExpenseRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=1100)
     vehicle_id: uuid.UUID | None = None
     route_id: uuid.UUID | None = Field(default=None, description="The trip it belongs to.")
+    bill_ref: str | None = Field(
+        default=None,
+        max_length=600,
+        description="The bill photo, as `POST /expenses/bills` returned it; null for none.",
+    )
 
     def to_input(self) -> ExpenseInput:
         return ExpenseInput(**self.model_dump())
+
+
+class ExpenseBillResponse(BaseModel):
+    """A bill photo that is stored and waiting to be attached to an expense."""
+
+    bill_ref: str
 
 
 class VoidExpenseRequest(BaseModel):
@@ -61,6 +72,10 @@ class ExpenseResponse(BaseModel):
     vehicle_registration: str | None
     route_id: uuid.UUID | None
     route_date: date | None
+    bill_ref: str | None
+    bill_url: str | None = Field(
+        description="A short-lived link to the bill photo, or null when there is none."
+    )
     recorded_by: uuid.UUID
     is_voided: bool
     voided_at: datetime | None
@@ -68,7 +83,7 @@ class ExpenseResponse(BaseModel):
     void_reason: str | None
 
     @classmethod
-    def from_view(cls, view: ExpenseView) -> ExpenseResponse:
+    def from_view(cls, view: ExpenseView, *, bill_url: str | None = None) -> ExpenseResponse:
         expense = view.expense
         details = expense.details
         return cls(
@@ -85,6 +100,8 @@ class ExpenseResponse(BaseModel):
             vehicle_registration=view.vehicle_registration,
             route_id=details.route_id,
             route_date=view.route_date,
+            bill_ref=details.bill_ref,
+            bill_url=bill_url,
             recorded_by=expense.recorded_by,
             is_voided=expense.is_voided,
             voided_at=expense.voided_at,

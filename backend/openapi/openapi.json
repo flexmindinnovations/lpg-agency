@@ -1217,6 +1217,20 @@
         "title": "Body_set_my_avatar_api_v1_auth_me_avatar_post",
         "type": "object"
       },
+      "Body_upload_bill_api_v1_expenses_bills_post": {
+        "properties": {
+          "file": {
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_bill_api_v1_expenses_bills_post",
+        "type": "object"
+      },
       "Body_upload_document_attachment_api_v1_documents_attachments_post": {
         "properties": {
           "file": {
@@ -5188,6 +5202,20 @@
         "title": "EnableDriverLoginResponse",
         "type": "object"
       },
+      "ExpenseBillResponse": {
+        "description": "A bill photo that is stored and waiting to be attached to an expense.",
+        "properties": {
+          "bill_ref": {
+            "title": "Bill Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bill_ref"
+        ],
+        "title": "ExpenseBillResponse",
+        "type": "object"
+      },
       "ExpenseCategoryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5243,6 +5271,19 @@
             ],
             "description": "Rupees, at most two decimal places.",
             "title": "Amount"
+          },
+          "bill_ref": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The bill photo, as `POST /expenses/bills` returned it; null for none.",
+            "title": "Bill Ref"
           },
           "category_id": {
             "format": "uuid",
@@ -5341,6 +5382,29 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Amount",
             "type": "string"
+          },
+          "bill_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bill Ref"
+          },
+          "bill_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A short-lived link to the bill photo, or null when there is none.",
+            "title": "Bill Url"
           },
           "category_id": {
             "format": "uuid",
@@ -5510,6 +5574,8 @@
           "vehicle_registration",
           "route_id",
           "route_date",
+          "bill_ref",
+          "bill_url",
           "recorded_by",
           "is_voided",
           "voided_at",
@@ -24053,6 +24119,48 @@
           }
         },
         "summary": "Record an expense",
+        "tags": [
+          "Expenses"
+        ]
+      }
+    },
+    "/api/v1/expenses/bills": {
+      "post": {
+        "description": "Store a JPEG, PNG, WebP or HEIC photo, or a PDF, up to 10 MB. Send the\nreturned `bill_ref` with the expense. `422` for any other file.",
+        "operationId": "upload_bill_api_v1_expenses_bills_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_bill_api_v1_expenses_bills_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpenseBillResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload the photo of a bill",
         "tags": [
           "Expenses"
         ]

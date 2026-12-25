@@ -219,6 +219,77 @@ class _World:
         return view.expense
 
 
+MINE = f"tenant/{TENANT}/expense-bills/"
+
+
+class TestBillPhoto:
+    async def test_records_with_the_agencys_own_bill(self) -> None:
+        world = _World()
+
+        expense = await world.recorded(bill_ref=f"{MINE}a1_bill.jpg")
+
+        assert expense.details.bill_ref == f"{MINE}a1_bill.jpg"
+
+    async def test_a_blank_bill_reads_as_none(self) -> None:
+        world = _World()
+
+        expense = await world.recorded(bill_ref="   ")
+
+        assert expense.details.bill_ref is None
+
+    async def test_another_agencys_file_or_any_other_path_is_refused(self) -> None:
+        world = _World()
+        other = f"tenant/{uuid.uuid4()}/expense-bills/x_bill.jpg"
+
+        for ref in (other, "tenant/../etc/passwd", f"tenant/{TENANT}/kyc/x.jpg"):
+            with pytest.raises(InvariantViolation) as caught:
+                await world.recorded(bill_ref=ref)
+            assert "uploading it with the expense" in str(caught.value)
+        assert world.expenses.rows == {}
+
+    async def test_replacing_the_bill_reports_the_old_file_for_deletion(self) -> None:
+        world = _World()
+        expense = await world.recorded(bill_ref=f"{MINE}old.jpg")
+
+        view = await world.update().execute(
+            UpdateExpenseCommand(
+                expense_id=expense.id,
+                data=world.data(bill_ref=f"{MINE}new.jpg"),
+                may_backdate=True,
+            )
+        )
+
+        assert view.expense.details.bill_ref == f"{MINE}new.jpg"
+        assert view.replaced_bill_ref == f"{MINE}old.jpg"
+
+    async def test_removing_the_bill_reports_the_old_file_for_deletion(self) -> None:
+        world = _World()
+        expense = await world.recorded(bill_ref=f"{MINE}old.jpg")
+
+        view = await world.update().execute(
+            UpdateExpenseCommand(
+                expense_id=expense.id, data=world.data(bill_ref=None), may_backdate=True
+            )
+        )
+
+        assert view.expense.details.bill_ref is None
+        assert view.replaced_bill_ref == f"{MINE}old.jpg"
+
+    async def test_keeping_the_same_bill_deletes_nothing(self) -> None:
+        world = _World()
+        expense = await world.recorded(bill_ref=f"{MINE}old.jpg")
+
+        view = await world.update().execute(
+            UpdateExpenseCommand(
+                expense_id=expense.id,
+                data=world.data(bill_ref=f"{MINE}old.jpg", notes="edited"),
+                may_backdate=True,
+            )
+        )
+
+        assert view.replaced_bill_ref is None
+
+
 class TestRecording:
     async def test_records_with_the_names_a_screen_shows_and_commits_once(self) -> None:
         world = _World()
