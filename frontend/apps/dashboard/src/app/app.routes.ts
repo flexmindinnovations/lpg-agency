@@ -397,6 +397,13 @@ export const appRoutes: Route[] = [
           import('@lpg/inventory/feature-inventory').then((m) => m.purchasesFeatureRoutes),
       },
       {
+        path: 'expenses',
+        canActivate: [permissionGuard('expenses:read'), moduleGuard('expenses')],
+        data: { breadcrumbs: [{ label: 'Expenses', routerLink: '/expenses' }] },
+        loadChildren: () =>
+          import('@lpg/accounting/feature-expenses').then((m) => m.expensesFeatureRoutes),
+      },
+      {
         path: 'orders',
         canActivate: [permissionGuard('orders:read'), moduleGuard('orders')],
         data: { breadcrumbs: [{ label: 'Orders', routerLink: '/orders' }] },

@@ -331,6 +331,12 @@ export class ShellLayout {
           condition: can('inventory:read') && this.modules.isEnabled('purchases'),
         },
         {
+          label: 'Expenses',
+          icon: 'pi pi-wallet',
+          route: '/expenses',
+          condition: can('expenses:read') && this.modules.isEnabled('expenses'),
+        },
+        {
           label: 'Godowns',
           icon: 'pi pi-warehouse',
           route: '/admin/warehouses',
