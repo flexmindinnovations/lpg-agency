@@ -39,6 +39,7 @@ from lpg.api.v1.routers import (
     devices,
     documents,
     employee,
+    expense,
     files,
     health,
     inventory,
@@ -381,6 +382,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(inventory.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
     app.include_router(vendor.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
     app.include_router(vendor_bill.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
+    app.include_router(expense.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE)
+    app.include_router(
+        expense.category_router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE
+    )
     app.include_router(
         vendor_bill.receipt_router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE
     )

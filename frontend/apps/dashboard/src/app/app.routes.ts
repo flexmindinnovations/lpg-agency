@@ -140,6 +140,18 @@ export const appRoutes: Route[] = [
               ),
           },
           {
+            path: 'expense-categories',
+            canActivate: [permissionGuard('tenant:configure'), moduleGuard('expenses')],
+            data: {
+              breadcrumbs: [
+                { label: 'Settings' },
+                { label: 'Expense Categories', routerLink: '/settings/expense-categories' },
+              ],
+            },
+            loadChildren: () =>
+              import('@lpg/accounting/feature-expenses').then((m) => m.expenseCategoriesRoutes),
+          },
+          {
             path: 'payments',
             canActivate: [permissionGuard('tenant:configure')],
             loadComponent: () =>
@@ -395,6 +407,13 @@ export const appRoutes: Route[] = [
         data: { breadcrumbs: [{ label: 'Purchases', routerLink: '/purchases' }] },
         loadChildren: () =>
           import('@lpg/inventory/feature-inventory').then((m) => m.purchasesFeatureRoutes),
+      },
+      {
+        path: 'expenses',
+        canActivate: [permissionGuard('expenses:read'), moduleGuard('expenses')],
+        data: { breadcrumbs: [{ label: 'Expenses', routerLink: '/expenses' }] },
+        loadChildren: () =>
+          import('@lpg/accounting/feature-expenses').then((m) => m.expensesFeatureRoutes),
       },
       {
         path: 'orders',

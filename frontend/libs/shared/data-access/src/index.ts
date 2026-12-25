@@ -39,6 +39,8 @@ export * from './lib/cylinder-unit.service';
 export * from './lib/inventory.service';
 export * from './lib/vendor.service';
 export * from './lib/vendor-bill.service';
+export * from './lib/expense.service';
+export * from './lib/expense-category.service';
 export * from './lib/dashboard.service';
 export * from './lib/reporting.service';
 export * from './lib/order.service';

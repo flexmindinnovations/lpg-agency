@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     import uuid
-    from datetime import datetime
+    from datetime import date, datetime
     from decimal import Decimal
 
     from lpg.application.order.ports import ProofOfDeliveryEntry
     from lpg.domain.accounting.cash_handover import CashHandover, CashHandoverReview
     from lpg.domain.accounting.credit_note import CreditNote
+    from lpg.domain.accounting.expense import Expense
+    from lpg.domain.accounting.expense_category import ExpenseCategory
     from lpg.domain.accounting.invoice import Invoice
     from lpg.domain.accounting.online_payment import OnlinePayment
 
@@ -307,3 +309,133 @@ class ProofOfDeliveryReader(Protocol):
     """
 
     async def get_by_order_id(self, order_id: uuid.UUID) -> ProofOfDeliveryEntry | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class ExpenseFilter:
+    """What the expenses list can be narrowed by (feature 87). Every field that
+    is left out narrows nothing; voided expenses are included unless asked not to."""
+
+    date_from: date | None = None
+    date_to: date | None = None
+    category_id: uuid.UUID | None = None
+    vehicle_id: uuid.UUID | None = None
+    mode: str | None = None
+    search: str | None = None
+    include_voided: bool = True
+
+
+class ExpenseCategoryRepository(Protocol):
+    """Expense categories (feature 87). Tenant isolation is row-level security."""
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, category: ExpenseCategory) -> None: ...
+
+    async def get_by_id(self, category_id: uuid.UUID) -> ExpenseCategory | None: ...
+
+    async def get_by_name(self, name: str) -> ExpenseCategory | None:
+        """A category with this name, ignoring case."""
+        ...
+
+    async def list_categories(self, *, active_only: bool = False) -> list[ExpenseCategory]: ...
+
+
+class ExpenseRepository(Protocol):
+    """Expenses (feature 87). Tenant isolation is row-level security."""
+
+    def next_id(self) -> uuid.UUID: ...
+
+    async def save(self, expense: Expense) -> None: ...
+
+    async def get_by_id(self, expense_id: uuid.UUID) -> Expense | None: ...
+
+    async def list_expenses(
+        self, expense_filter: ExpenseFilter, *, skip: int = 0, limit: int = 50
+    ) -> list[Expense]:
+        """Newest first (date, then when it was recorded)."""
+        ...
+
+    async def count_expenses(self, expense_filter: ExpenseFilter) -> int: ...
+
+
+LedgerSource = Literal["expense", "vendor_payment"]
+
+
+@dataclass(frozen=True, slots=True)
+class LedgerEntry:
+    """One row of the expenses list: an expense the agency recorded, or a
+    payment made against a vendor bill (which counts as spend on the day paid)."""
+
+    source: LedgerSource
+    id: uuid.UUID
+    entry_date: date
+    amount: Decimal
+    mode: str
+    recorded_at: datetime
+    category_id: uuid.UUID | None = None
+    category_name: str | None = None
+    paid_to: str | None = None
+    reference: str | None = None
+    notes: str | None = None
+    vehicle_id: uuid.UUID | None = None
+    vehicle_registration: str | None = None
+    route_id: uuid.UUID | None = None
+    vendor_bill_id: uuid.UUID | None = None
+    bill_number: str | None = None
+    voided_at: datetime | None = None
+    void_reason: str | None = None
+
+    @property
+    def is_voided(self) -> bool:
+        return self.voided_at is not None
+
+
+@dataclass(frozen=True, slots=True)
+class CategoryTotal:
+    category_id: uuid.UUID
+    name: str
+    total: Decimal
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class VehicleTotal:
+    vehicle_id: uuid.UUID
+    registration_number: str
+    total: Decimal
+    count: int
+
+
+class ExpenseReader(Protocol):
+    """Read side of expenses (feature 87): the list that merges expenses with
+    vendor payments, and the figures for a period. Voided rows count nowhere in
+    the figures. Tenant isolation is row-level security."""
+
+    async def list_entries(
+        self,
+        expense_filter: ExpenseFilter,
+        *,
+        include_vendor_payments: bool,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> list[LedgerEntry]:
+        """Newest first. A category or vehicle filter leaves vendor payments out:
+        they have neither."""
+        ...
+
+    async def count_entries(
+        self, expense_filter: ExpenseFilter, *, include_vendor_payments: bool
+    ) -> int: ...
+
+    async def totals_by_category(self, date_from: date, date_to: date) -> list[CategoryTotal]:
+        """Largest first."""
+        ...
+
+    async def totals_by_vehicle(self, date_from: date, date_to: date) -> list[VehicleTotal]:
+        """Largest first; expenses with no vehicle are not listed here."""
+        ...
+
+    async def vendor_payments_total(self, date_from: date, date_to: date) -> tuple[Decimal, int]:
+        """What was paid to vendors in the period, and how many payments."""
+        ...

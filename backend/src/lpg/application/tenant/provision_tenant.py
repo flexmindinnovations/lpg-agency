@@ -67,6 +67,7 @@ class ProvisionTenantUseCase:
         invite_use_case_factory: Callable[[uuid.UUID], InviteStaffUserUseCase],
         abort_provisioning: Callable[[uuid.UUID], Awaitable[None]],
         switch_on_modules: Callable[[uuid.UUID], Awaitable[None]],
+        seed_expense_categories: Callable[[uuid.UUID], Awaitable[None]],
     ) -> None:
         self._tenants = tenant_repository
         self._unit_of_work = unit_of_work
@@ -78,6 +79,8 @@ class ProvisionTenantUseCase:
         # Runs in the new tenant's own scope (module settings are row-level
         # secured per tenant), so it is passed in like the invite.
         self._switch_on_modules = switch_on_modules
+        # Also in the new tenant's own scope: its starter expense categories.
+        self._seed_expense_categories = seed_expense_categories
 
     async def execute(self, command: ProvisionTenantCommand) -> ProvisionedTenant:
         # Validates every field (raises `InvariantViolation`) before anything is written.
@@ -102,6 +105,7 @@ class ProvisionTenantUseCase:
         try:
             # Every module except the extras (domain/license/modules.py).
             await self._switch_on_modules(tenant.id)
+            await self._seed_expense_categories(tenant.id)
             invitation = await self._invite_for(tenant.id).invite(
                 InviteStaffUserCommand(
                     tenant_id=tenant.id, email=admin_email, role=FIRST_ADMIN_ROLE

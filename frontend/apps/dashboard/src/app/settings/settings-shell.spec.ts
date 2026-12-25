@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { AuthTokenStore, PendingDevicesStore } from '@lpg/shared/data-access';
+import { AuthTokenStore, ModuleAccessStore, PendingDevicesStore } from '@lpg/shared/data-access';
 import { SettingsShell } from './settings-shell';
 
 @Component({ template: '<p>section</p>' })
@@ -31,10 +31,14 @@ describe('SettingsShell', () => {
     };
   });
 
-  async function open(url: string, permissions: string[], waiting = 0) {
+  async function open(url: string, permissions: string[], waiting = 0, modules: string[] = []) {
     TestBed.configureTestingModule({
       providers: [
         { provide: PendingDevicesStore, useValue: { count: signal(waiting) } },
+        {
+          provide: ModuleAccessStore,
+          useValue: { isEnabled: (key: string) => modules.includes(key) },
+        },
         {
           provide: AuthTokenStore,
           useValue: { principal: signal({ permissions: new Set(permissions) }) },
@@ -78,6 +82,18 @@ describe('SettingsShell', () => {
       'License',
       'Linked Devices',
     ]);
+  });
+
+  it('offers Expense Categories to an admin while the Expenses module is on', async () => {
+    const { labels } = await open('/settings/account', ADMIN_PERMISSIONS, 0, ['expenses']);
+
+    expect(labels).toContain('Expense Categories');
+  });
+
+  it('leaves Expense Categories out while the Expenses module is off', async () => {
+    const { labels } = await open('/settings/account', ADMIN_PERMISSIONS);
+
+    expect(labels).not.toContain('Expense Categories');
   });
 
   it('shows only the Account section to a role with no agency permissions', async () => {

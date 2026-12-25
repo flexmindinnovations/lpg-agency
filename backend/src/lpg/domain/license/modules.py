@@ -78,6 +78,15 @@ TOGGLEABLE_MODULES: tuple[ToggleableModule, ...] = (
         path_patterns=(r"^/vendor-bills(/|$)", r"^/goods-receipt-notes/[^/]+/link-bill-line$"),
     ),
     ToggleableModule(
+        "expenses",
+        "Expenses",
+        "Day-to-day spending such as fuel, repairs and rent, reported by category and vehicle.",
+        "Logistics",
+        # Vehicle and trip links are optional, and payments to vendors are counted
+        # only when Purchases is on, so Expenses needs no other module.
+        path_patterns=(r"^/expenses(/|$)", r"^/expense-categories(/|$)"),
+    ),
+    ToggleableModule(
         "orders",
         "Orders",
         "Order booking, confirmation, delivery follow-up and proof of delivery.",

@@ -5,6 +5,8 @@ registers all tables and foreign key relationships at startup.
 """
 
 from lpg.infrastructure.persistence.models.accounting import (
+    ExpenseCategoryModel,
+    ExpenseModel,
     InvoiceLineModel,
     InvoiceModel,
 )
@@ -86,6 +88,8 @@ __all__ = [
     "CylinderTypeModel",
     "DriverModel",
     "EmployeeModel",
+    "ExpenseCategoryModel",
+    "ExpenseModel",
     "FailedDeliveryRecordModel",
     "FeatureFlagOverrideModel",
     "GoodsReceiptNoteModel",

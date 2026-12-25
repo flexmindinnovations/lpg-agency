@@ -21,6 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from lpg.api.v1.dependencies.platform import PLATFORM_AUDIT_TENANT_ID
+from lpg.application.accounting.expense_category import SeedStarterExpenseCategoriesUseCase
 from lpg.application.common.errors import ConflictError, ValidationError
 from lpg.application.common.tenant import RequestTenantContext
 from lpg.application.identity.staff_user import InviteStaffUserUseCase
@@ -44,9 +45,13 @@ from lpg.application.tenant.update_agency import (
     UpdateAgencyDetailsCommand,
     UpdateAgencyDetailsUseCase,
 )
+from lpg.domain.accounting.expense_category import STARTER_CATEGORIES
 from lpg.domain.license.modules import MODULE_KEYS, MODULES_ON_FOR_NEW_AGENCY
 from lpg.infrastructure.identity.token_hasher import Sha256TokenHasher
 from lpg.infrastructure.persistence.database import Database
+from lpg.infrastructure.persistence.repositories.expense import (
+    SqlAlchemyExpenseCategoryRepository,
+)
 from lpg.infrastructure.persistence.repositories.identity import (
     SqlAlchemyIdentityUserRepository,
     SqlAlchemyPasswordResetTokenRepository,
@@ -172,6 +177,7 @@ async def _provision(
             _invite_for,
             _abort_for(database),
             lambda tenant_id: _switch_on_new_agency_modules(database, tenant_id),
+            lambda tenant_id: _seed_expense_categories(database, tenant_id),
         ).execute(command)
 
 
@@ -235,6 +241,27 @@ class TestProvisioning:
         )
         assert isinstance(granted, int)
         assert granted > 0
+
+    async def test_a_new_agency_starts_with_the_starter_expense_categories(
+        self, database: Database, admin_engine: AsyncEngine
+    ) -> None:
+        result = await _provision(database, _command())
+
+        async with admin_engine.connect() as conn:
+            names = (
+                (
+                    await conn.execute(
+                        text(
+                            "SELECT name FROM accounting.expense_category "
+                            "WHERE tenant_id = :t ORDER BY name"
+                        ),
+                        {"t": result.tenant.id},
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        assert names == sorted(STARTER_CATEGORIES)
 
     async def test_stores_only_the_hash_of_the_setup_token(
         self, database: Database, admin_engine: AsyncEngine
@@ -422,6 +449,14 @@ async def _switch_on_new_agency_modules(database: Database, tenant_id: uuid.UUID
     async with _platform_uow(database, tenant_id) as uow:
         await SwitchOnNewAgencyModulesUseCase(
             SqlAlchemyTenantModuleSettingRepository(uow),  # type: ignore[arg-type]
+            uow,
+        ).execute(tenant_id)
+
+
+async def _seed_expense_categories(database: Database, tenant_id: uuid.UUID) -> None:
+    async with _platform_uow(database, tenant_id) as uow:
+        await SeedStarterExpenseCategoriesUseCase(
+            SqlAlchemyExpenseCategoryRepository(uow),  # type: ignore[arg-type]
             uow,
         ).execute(tenant_id)
 

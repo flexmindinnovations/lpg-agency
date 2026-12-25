@@ -67,6 +67,7 @@ from lpg.api.v1.schemas.license import (
     SetLicensePlanTierRequest,
     SetModulesRequest,
 )
+from lpg.application.accounting.expense_category import SeedStarterExpenseCategoriesUseCase
 from lpg.application.common.errors import NotFoundError
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.identity.ports import (
@@ -150,6 +151,9 @@ from lpg.domain.license.license import License
 from lpg.domain.tenant.tenant import Tenant
 from lpg.infrastructure.persistence.audit_trail import SqlAlchemyPlatformAuditTrail
 from lpg.infrastructure.persistence.database import Database
+from lpg.infrastructure.persistence.repositories.expense import (
+    SqlAlchemyExpenseCategoryRepository,
+)
 from lpg.infrastructure.persistence.repositories.identity import SqlAlchemyStaffUserRepository
 from lpg.infrastructure.persistence.repositories.license import (
     SqlAlchemyLicenseFeatureOverrideRepository,
@@ -351,6 +355,13 @@ async def create_agency(
                 modules_uow,
             ).execute(tenant_id)
 
+    async def _seed_expense_categories(tenant_id: uuid.UUID) -> None:
+        async with uow_factory(tenant_id) as seed_uow:
+            await SeedStarterExpenseCategoriesUseCase(
+                SqlAlchemyExpenseCategoryRepository(seed_uow),  # type: ignore[arg-type]
+                seed_uow,
+            ).execute(tenant_id)
+
     async with uow_factory(None) as uow:
         use_case = ProvisionTenantUseCase(
             SqlAlchemyTenantRepository(uow),  # type: ignore[arg-type]
@@ -359,6 +370,7 @@ async def create_agency(
             _invite_for,
             _close_half_created,
             _switch_on_modules,
+            _seed_expense_categories,
         )
         result = await use_case.execute(
             ProvisionTenantCommand(
