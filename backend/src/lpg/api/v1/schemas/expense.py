@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from lpg.application.accounting.expense import ExpenseInput, ExpenseSummary, ExpenseView
-from lpg.application.accounting.ports import LedgerEntry, LedgerSource
+from lpg.application.accounting.ports import LedgerEntry
 from lpg.domain.accounting.expense_category import ExpenseCategory
 
 PaymentModeCode = Literal["cash", "bank_transfer", "upi", "cheque"]
@@ -111,30 +111,26 @@ class ExpenseResponse(BaseModel):
 
 
 class LedgerEntryResponse(BaseModel):
-    """A row of the expenses list: an expense, or a payment to a vendor."""
+    """A row of the expenses list."""
 
-    source: LedgerSource
     id: uuid.UUID
     entry_date: date
     amount: Decimal
     mode: PaymentModeCode
-    category_id: uuid.UUID | None
-    category_name: str | None
+    category_id: uuid.UUID
+    category_name: str
     paid_to: str | None
     reference: str | None
     notes: str | None
     vehicle_id: uuid.UUID | None
     vehicle_registration: str | None
     route_id: uuid.UUID | None
-    vendor_bill_id: uuid.UUID | None
-    bill_number: str | None
     is_voided: bool
     void_reason: str | None
 
     @classmethod
     def from_entry(cls, entry: LedgerEntry) -> LedgerEntryResponse:
         return cls(
-            source=entry.source,
             id=entry.id,
             entry_date=entry.entry_date,
             amount=entry.amount,
@@ -147,8 +143,6 @@ class LedgerEntryResponse(BaseModel):
             vehicle_id=entry.vehicle_id,
             vehicle_registration=entry.vehicle_registration,
             route_id=entry.route_id,
-            vendor_bill_id=entry.vendor_bill_id,
-            bill_number=entry.bill_number,
             is_voided=entry.is_voided,
             void_reason=entry.void_reason,
         )
@@ -178,13 +172,8 @@ class VehicleTotalResponse(BaseModel):
 class ExpenseSummaryResponse(BaseModel):
     date_from: date
     date_to: date
-    total: Decimal = Field(description="Expenses plus payments to vendors in the period.")
-    expenses_total: Decimal
-    vendor_purchases_total: Decimal
-    vendor_payment_count: int
-    vendor_purchases_included: bool = Field(
-        description="False when Purchases is off, so the figure is not part of the total."
-    )
+    total: Decimal = Field(description="Everything spent in the period, voided expenses left out.")
+    count: int = Field(description="How many expenses make up the total.")
     by_category: list[CategoryTotalResponse]
     by_vehicle: list[VehicleTotalResponse]
 
@@ -194,10 +183,7 @@ class ExpenseSummaryResponse(BaseModel):
             date_from=summary.date_from,
             date_to=summary.date_to,
             total=summary.total,
-            expenses_total=summary.expenses_total,
-            vendor_purchases_total=summary.vendor_purchases_total,
-            vendor_payment_count=summary.vendor_payment_count,
-            vendor_purchases_included=summary.vendor_purchases_included,
+            count=summary.count,
             by_category=[
                 CategoryTotalResponse(
                     category_id=c.category_id, name=c.name, total=c.total, count=c.count

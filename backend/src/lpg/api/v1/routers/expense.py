@@ -1,8 +1,7 @@
 """Expenses: what the agency spends that is not a vendor bill (feature 87).
 
 - `GET /expenses`, `GET /expenses/{id}`, `GET /expenses/summary` -
-  `expenses:read` (agency admin, manager, accountant). The list also shows each
-  payment made to a vendor, on the day it was paid, when Purchases is on.
+  `expenses:read` (agency admin, manager, accountant).
 - `POST /expenses`, `PUT /expenses/{id}` - `expenses:manage` (agency admin,
   accountant). Only an agency admin can date an expense more than 90 days back.
 - `POST /expenses/{id}/void` - `tenant:configure` (an admin): an expense is never
@@ -28,7 +27,6 @@ from lpg.api.v1.dependencies.expense import (
     get_expense_repository,
 )
 from lpg.api.v1.dependencies.identity import require_permission
-from lpg.api.v1.dependencies.license import get_module_setting_repository
 from lpg.api.v1.dependencies.order import get_file_storage
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
 from lpg.api.v1.schemas.expense import (
@@ -77,7 +75,6 @@ from lpg.application.accounting.ports import (
 from lpg.application.common.ports import FileStorage, UnitOfWork
 from lpg.application.delivery.ports import RouteRepository, VehicleRepository
 from lpg.application.identity.ports import AuthenticatedPrincipal
-from lpg.application.license.ports import TenantModuleSettingRepository
 from lpg.domain.accounting.expense import bill_ref_prefix
 
 router = APIRouter(prefix="/expenses", tags=["Expenses"])
@@ -93,7 +90,6 @@ Reader = Annotated[ExpenseReader, Depends(get_expense_reader)]
 Vehicles = Annotated[VehicleRepository, Depends(get_vehicle_repository)]
 Routes = Annotated[RouteRepository, Depends(get_route_repository)]
 Work = Annotated[UnitOfWork, Depends(get_unit_of_work)]
-Modules = Annotated[TenantModuleSettingRepository, Depends(get_module_setting_repository)]
 Storage = Annotated[FileStorage, Depends(get_file_storage)]
 
 
@@ -110,20 +106,14 @@ async def _respond(view: ExpenseView, storage: FileStorage) -> ExpenseResponse:
     )
 
 
-async def _shows_vendor_payments(modules: TenantModuleSettingRepository) -> bool:
-    """Vendor payments are part of spending only while Purchases is on."""
-    return "purchases" in await modules.enabled_keys()
-
-
 @router.get(
     "",
     response_model=LedgerPageResponse,
-    summary="List expenses, with payments to vendors",
+    summary="List expenses",
     dependencies=[Depends(require_permission(_READ))],
 )
 async def list_expenses(
     reader: Reader,
-    modules: Modules,
     skip: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     search: Annotated[str | None, Query(max_length=100)] = None,
@@ -135,7 +125,7 @@ async def list_expenses(
     include_voided: bool = True,
 ) -> LedgerPageResponse:
     """Newest first. `search` matches who it was paid to, the reference, the
-    notes and the category. A category or vehicle filter leaves vendor payments out."""
+    notes and the category."""
     entries, total = await ListExpensesUseCase(reader).execute(
         ListExpensesQuery(
             expense_filter=ExpenseFilter(
@@ -147,7 +137,6 @@ async def list_expenses(
                 search=search,
                 include_voided=include_voided,
             ),
-            include_vendor_payments=await _shows_vendor_payments(modules),
             skip=skip,
             limit=limit,
         )
@@ -166,17 +155,10 @@ async def list_expenses(
     summary="What was spent in a period, by category and by vehicle",
     dependencies=[Depends(require_permission(_READ))],
 )
-async def expense_summary(
-    reader: Reader, modules: Modules, date_from: date, date_to: date
-) -> ExpenseSummaryResponse:
-    """Voided expenses and voided payments count nowhere. The period is at most
-    366 days."""
+async def expense_summary(reader: Reader, date_from: date, date_to: date) -> ExpenseSummaryResponse:
+    """Voided expenses count nowhere. The period is at most 366 days."""
     summary = await ExpenseSummaryUseCase(reader).execute(
-        ExpenseSummaryQuery(
-            date_from=date_from,
-            date_to=date_to,
-            include_vendor_payments=await _shows_vendor_payments(modules),
-        )
+        ExpenseSummaryQuery(date_from=date_from, date_to=date_to)
     )
     return ExpenseSummaryResponse.from_summary(summary)
 

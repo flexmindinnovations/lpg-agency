@@ -6,19 +6,16 @@ import { VehicleTotalResponse } from '../models/vehicle-total-response';
 export interface ExpenseSummaryResponse {
   by_category: Array<CategoryTotalResponse>;
   by_vehicle: Array<VehicleTotalResponse>;
+
+  /**
+   * How many expenses make up the total.
+   */
+  count: number;
   date_from: string;
   date_to: string;
-  expenses_total: string;
 
   /**
-   * Expenses plus payments to vendors in the period.
+   * Everything spent in the period, voided expenses left out.
    */
   total: string;
-  vendor_payment_count: number;
-
-  /**
-   * False when Purchases is off, so the figure is not part of the total.
-   */
-  vendor_purchases_included: boolean;
-  vendor_purchases_total: string;
 }

@@ -8,7 +8,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { Checkbox } from 'primeng/checkbox';
 import { IconField } from 'primeng/iconfield';
@@ -48,7 +47,6 @@ import {
   PAYMENT_MODES,
   STATE_LABELS,
   STATE_SEVERITIES,
-  VENDOR_PURCHASES,
   type PaymentMode,
   type RowState,
 } from './expense-labels';
@@ -58,7 +56,7 @@ const PAGE_LIMIT = 200;
 /** The longest period the summary covers. */
 const MAX_SUMMARY_DAYS = 366;
 
-/** A row of the list: an expense, or a payment made to a vendor. */
+/** A row of the list: an expense, with how it reads in the grid. */
 type ExpenseRow = LedgerEntryResponse & { label: string; state: RowState };
 
 function startOfThisMonth(): string {
@@ -72,8 +70,8 @@ function daysBetween(from: string, to: string): number {
 
 /**
  * Expenses (feature 87): what the agency spends that is not a vendor bill. A
- * summary of the chosen dates sits above the list; each payment to a vendor
- * shows on the day it was paid, read-only, with a link to its bill. Anyone with
+ * summary of the chosen dates sits above the list of what was recorded. Payments
+ * on vendor bills belong to Purchases and are not shown here. Anyone with
  * `expenses:read` sees the page; recording and changing needs `expenses:manage`
  * and voiding needs an agency admin.
  */
@@ -129,20 +127,11 @@ function daysBetween(from: string, to: string): number {
             [caption]="periodLabel()"
           />
           <lpg-stat-card
-            label="Expenses"
-            [value]="money(s.expenses_total)"
+            label="Expenses recorded"
+            [value]="s.count.toString()"
             icon="pi pi-receipt"
             tone="info"
           />
-          @if (s.vendor_purchases_included) {
-            <lpg-stat-card
-              label="Vendor purchases"
-              [value]="money(s.vendor_purchases_total)"
-              icon="pi pi-shop"
-              tone="neutral"
-              [caption]="paymentsCaption(s.vendor_payment_count)"
-            />
-          }
         </section>
 
         @if (s.by_category.length > 0 || s.by_vehicle.length > 0) {
@@ -341,7 +330,6 @@ export class ExpensesPage implements OnInit {
   private readonly expenseService = inject(ExpenseService);
   private readonly categoryService = inject(ExpenseCategoryService);
   private readonly deliveryService = inject(DeliveryService);
-  private readonly router = inject(Router);
   private readonly permissions = inject(PERMISSION_CHECKER);
 
   protected readonly modes = PAYMENT_MODES;
@@ -392,13 +380,8 @@ export class ExpensesPage implements OnInit {
   protected readonly rows = computed<ExpenseRow[]>(() =>
     this.entries().map((entry) => ({
       ...entry,
-      label: entry.source === 'vendor_payment' ? VENDOR_PURCHASES : (entry.category_name ?? '—'),
-      state:
-        entry.source === 'vendor_payment'
-          ? 'vendor_payment'
-          : entry.is_voided
-            ? 'voided'
-            : 'expense',
+      label: entry.category_name,
+      state: entry.is_voided ? 'voided' : 'expense',
     })),
   );
 
@@ -528,10 +511,6 @@ export class ExpensesPage implements OnInit {
       : `Since ${formatReportDate(from)}`;
   }
 
-  protected paymentsCaption(count: number): string {
-    return `${count} ${count === 1 ? 'payment' : 'payments'} to vendors`;
-  }
-
   /** Typing waits for a pause before asking the server again. */
   protected onSearch(text: string): void {
     this.searchText.set(text);
@@ -588,10 +567,6 @@ export class ExpensesPage implements OnInit {
   }
 
   protected open(row: ExpenseRow): void {
-    if (row.source === 'vendor_payment') {
-      void this.router.navigate(['/purchases'], { queryParams: { bill: row.vendor_bill_id } });
-      return;
-    }
     this.expenseService.getExpense(row.id).subscribe({
       next: (expense) => {
         this.selected.set(expense);

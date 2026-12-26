@@ -31,9 +31,8 @@ export interface ExpenseFilters {
 
 /**
  * Expenses (feature 87): what the agency spends that is not a vendor bill. Thin
- * wrapper over the generated `/expenses` client. The list also carries each
- * payment made to a vendor (`source: 'vendor_payment'`) while Purchases is on;
- * those rows are changed on the vendor bill, never here.
+ * wrapper over the generated `/expenses` client. Payments on vendor bills are
+ * not expenses: they stay on the Purchases page.
  */
 @Injectable({ providedIn: 'root' })
 export class ExpenseService {

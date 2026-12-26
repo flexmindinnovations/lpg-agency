@@ -325,13 +325,12 @@ class GetExpenseUseCase:
 @dataclass(frozen=True, slots=True)
 class ListExpensesQuery(Query):
     expense_filter: ExpenseFilter
-    include_vendor_payments: bool
     skip: int = 0
     limit: int = 50
 
 
 class ListExpensesUseCase:
-    """The list people see: expenses, and vendor payments when Purchases is on."""
+    """The list people see: the expenses the agency has recorded."""
 
     def __init__(self, reader: ExpenseReader) -> None:
         self._reader = reader
@@ -348,13 +347,10 @@ class ListExpensesUseCase:
         limit = min(max(query.limit, 1), MAX_PAGE_SIZE)
         entries = await self._reader.list_entries(
             entry_filter,
-            include_vendor_payments=query.include_vendor_payments,
             skip=max(query.skip, 0),
             limit=limit,
         )
-        total = await self._reader.count_entries(
-            entry_filter, include_vendor_payments=query.include_vendor_payments
-        )
+        total = await self._reader.count_entries(entry_filter)
         return entries, total
 
 
@@ -362,28 +358,21 @@ class ListExpensesUseCase:
 class ExpenseSummaryQuery(Query):
     date_from: date
     date_to: date
-    include_vendor_payments: bool
 
 
 @dataclass(frozen=True, slots=True)
 class ExpenseSummary:
     date_from: date
     date_to: date
-    expenses_total: Decimal
-    vendor_purchases_total: Decimal
-    vendor_payment_count: int
-    vendor_purchases_included: bool
+    total: Decimal
+    count: int
     by_category: list[CategoryTotal]
     by_vehicle: list[VehicleTotal]
 
-    @property
-    def total(self) -> Decimal:
-        return self.expenses_total + self.vendor_purchases_total
-
 
 class ExpenseSummaryUseCase:
-    """What was spent in a period. Voided rows count nowhere. Vendor payments
-    are counted on the day they were paid, and only when Purchases is on."""
+    """What was spent in a period, from the expenses the agency recorded.
+    Voided expenses count nowhere."""
 
     def __init__(self, reader: ExpenseReader) -> None:
         self._reader = reader
@@ -397,18 +386,11 @@ class ExpenseSummaryUseCase:
             raise ValidationError(msg, field="date_to")
         by_category = await self._reader.totals_by_category(query.date_from, query.date_to)
         by_vehicle = await self._reader.totals_by_vehicle(query.date_from, query.date_to)
-        vendor_total, vendor_count = (
-            await self._reader.vendor_payments_total(query.date_from, query.date_to)
-            if query.include_vendor_payments
-            else (_ZERO, 0)
-        )
         return ExpenseSummary(
             date_from=query.date_from,
             date_to=query.date_to,
-            expenses_total=sum((c.total for c in by_category), _ZERO),
-            vendor_purchases_total=vendor_total,
-            vendor_payment_count=vendor_count,
-            vendor_purchases_included=query.include_vendor_payments,
+            total=sum((c.total for c in by_category), _ZERO),
+            count=sum(c.count for c in by_category),
             by_category=by_category,
             by_vehicle=by_vehicle,
         )
