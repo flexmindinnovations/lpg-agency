@@ -132,16 +132,15 @@ class _Work:
 
 class _Reader:
     def __init__(self) -> None:
-        self.listed: list[tuple[ExpenseFilter, bool, int, int]] = []
-        self.vendor_asked = False
+        self.listed: list[tuple[ExpenseFilter, int, int]] = []
         self.category_totals: list[CategoryTotal] = []
         self.vehicle_totals: list[VehicleTotal] = []
 
-    async def list_entries(self, expense_filter, *, include_vendor_payments, skip=0, limit=50):
-        self.listed.append((expense_filter, include_vendor_payments, skip, limit))
+    async def list_entries(self, expense_filter, *, skip=0, limit=50):
+        self.listed.append((expense_filter, skip, limit))
         return []
 
-    async def count_entries(self, expense_filter, *, include_vendor_payments):  # noqa: ARG002
+    async def count_entries(self, expense_filter):  # noqa: ARG002
         return 0
 
     async def totals_by_category(self, date_from, date_to):  # noqa: ARG002
@@ -149,10 +148,6 @@ class _Reader:
 
     async def totals_by_vehicle(self, date_from, date_to):  # noqa: ARG002
         return self.vehicle_totals
-
-    async def vendor_payments_total(self, date_from, date_to):  # noqa: ARG002
-        self.vendor_asked = True
-        return Decimal("400.00"), 2
 
 
 class _World:
@@ -557,12 +552,10 @@ class TestListing:
         expense_filter = ExpenseFilter(search="diesel")
 
         await use_case.execute(
-            ListExpensesQuery(
-                expense_filter=expense_filter, include_vendor_payments=True, skip=-5, limit=10_000
-            )
+            ListExpensesQuery(expense_filter=expense_filter, skip=-5, limit=10_000)
         )
 
-        assert reader.listed == [(expense_filter, True, 0, MAX_PAGE_SIZE)]
+        assert reader.listed == [(expense_filter, 0, MAX_PAGE_SIZE)]
 
     async def test_a_backwards_period_is_refused(self) -> None:
         use_case = ListExpensesUseCase(cast("Any", _Reader()))
@@ -573,7 +566,6 @@ class TestListing:
                     expense_filter=ExpenseFilter(
                         date_from=TODAY, date_to=TODAY - timedelta(days=1)
                     ),
-                    include_vendor_payments=False,
                 )
             )
 
@@ -582,7 +574,7 @@ class TestSummary:
     def _use_case(self, reader: _Reader) -> ExpenseSummaryUseCase:
         return ExpenseSummaryUseCase(reader)
 
-    async def test_adds_vendor_payments_when_purchases_is_on(self) -> None:
+    async def test_totals_the_expenses_and_counts_them(self) -> None:
         reader: Any = _Reader()
         reader.category_totals = [
             CategoryTotal(uuid.uuid4(), "Rent", Decimal("18000.00"), 1),
@@ -590,53 +582,36 @@ class TestSummary:
         ]
 
         summary = await self._use_case(reader).execute(
-            ExpenseSummaryQuery(
-                date_from=TODAY - timedelta(days=30), date_to=TODAY, include_vendor_payments=True
-            )
+            ExpenseSummaryQuery(date_from=TODAY - timedelta(days=30), date_to=TODAY)
         )
 
-        assert summary.expenses_total == Decimal("19500.00")
-        assert summary.vendor_purchases_total == Decimal("400.00")
-        assert summary.vendor_payment_count == 2
-        assert summary.total == Decimal("19900.00")
-        assert summary.vendor_purchases_included is True
+        assert summary.total == Decimal("19500.00")
+        assert summary.count == 3
 
-    async def test_leaves_vendor_payments_out_without_asking_when_purchases_is_off(self) -> None:
-        reader: Any = _Reader()
-
-        summary = await self._use_case(reader).execute(
-            ExpenseSummaryQuery(
-                date_from=TODAY - timedelta(days=30), date_to=TODAY, include_vendor_payments=False
-            )
+    async def test_a_period_with_no_expenses_totals_nothing(self) -> None:
+        summary = await self._use_case(cast("Any", _Reader())).execute(
+            ExpenseSummaryQuery(date_from=TODAY - timedelta(days=30), date_to=TODAY)
         )
 
-        assert reader.vendor_asked is False
-        assert summary.vendor_purchases_total == Decimal("0.00")
         assert summary.total == Decimal("0.00")
-        assert summary.vendor_purchases_included is False
+        assert summary.count == 0
 
     async def test_a_period_must_be_in_order_and_under_a_year(self) -> None:
         use_case = self._use_case(cast("Any", _Reader()))
 
         with pytest.raises(ValidationError):
             await use_case.execute(
-                ExpenseSummaryQuery(
-                    date_from=TODAY, date_to=TODAY - timedelta(days=1), include_vendor_payments=True
-                )
+                ExpenseSummaryQuery(date_from=TODAY, date_to=TODAY - timedelta(days=1))
             )
         with pytest.raises(ValidationError, match=str(MAX_SUMMARY_DAYS)):
             await use_case.execute(
                 ExpenseSummaryQuery(
-                    date_from=TODAY - timedelta(days=MAX_SUMMARY_DAYS),
-                    date_to=TODAY,
-                    include_vendor_payments=True,
+                    date_from=TODAY - timedelta(days=MAX_SUMMARY_DAYS), date_to=TODAY
                 )
             )
         await use_case.execute(
             ExpenseSummaryQuery(
-                date_from=TODAY - timedelta(days=MAX_SUMMARY_DAYS - 1),
-                date_to=TODAY,
-                include_vendor_payments=True,
+                date_from=TODAY - timedelta(days=MAX_SUMMARY_DAYS - 1), date_to=TODAY
             )
         )
 

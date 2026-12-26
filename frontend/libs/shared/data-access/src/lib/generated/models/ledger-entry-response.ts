@@ -3,13 +3,12 @@
 
 
 /**
- * A row of the expenses list: an expense, or a payment to a vendor.
+ * A row of the expenses list.
  */
 export interface LedgerEntryResponse {
   amount: string;
-  bill_number: (string | null);
-  category_id: (string | null);
-  category_name: (string | null);
+  category_id: string;
+  category_name: string;
   entry_date: string;
   id: string;
   is_voided: boolean;
@@ -18,9 +17,7 @@ export interface LedgerEntryResponse {
   paid_to: (string | null);
   reference: (string | null);
   route_id: (string | null);
-  source: 'expense' | 'vendor_payment';
   vehicle_id: (string | null);
   vehicle_registration: (string | null);
-  vendor_bill_id: (string | null);
   void_reason: (string | null);
 }

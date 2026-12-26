@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     import uuid
@@ -359,30 +359,24 @@ class ExpenseRepository(Protocol):
     async def count_expenses(self, expense_filter: ExpenseFilter) -> int: ...
 
 
-LedgerSource = Literal["expense", "vendor_payment"]
-
-
 @dataclass(frozen=True, slots=True)
 class LedgerEntry:
-    """One row of the expenses list: an expense the agency recorded, or a
-    payment made against a vendor bill (which counts as spend on the day paid)."""
+    """One row of the expenses list: an expense the agency recorded, with the
+    names a screen shows."""
 
-    source: LedgerSource
     id: uuid.UUID
     entry_date: date
     amount: Decimal
     mode: str
     recorded_at: datetime
-    category_id: uuid.UUID | None = None
-    category_name: str | None = None
+    category_id: uuid.UUID
+    category_name: str
     paid_to: str | None = None
     reference: str | None = None
     notes: str | None = None
     vehicle_id: uuid.UUID | None = None
     vehicle_registration: str | None = None
     route_id: uuid.UUID | None = None
-    vendor_bill_id: uuid.UUID | None = None
-    bill_number: str | None = None
     voided_at: datetime | None = None
     void_reason: str | None = None
 
@@ -408,25 +402,21 @@ class VehicleTotal:
 
 
 class ExpenseReader(Protocol):
-    """Read side of expenses (feature 87): the list that merges expenses with
-    vendor payments, and the figures for a period. Voided rows count nowhere in
-    the figures. Tenant isolation is row-level security."""
+    """Read side of expenses (feature 87): the list, and the figures for a
+    period. Voided expenses count nowhere in the figures. Tenant isolation is
+    row-level security."""
 
     async def list_entries(
         self,
         expense_filter: ExpenseFilter,
         *,
-        include_vendor_payments: bool,
         skip: int = 0,
         limit: int = 50,
     ) -> list[LedgerEntry]:
-        """Newest first. A category or vehicle filter leaves vendor payments out:
-        they have neither."""
+        """Newest first."""
         ...
 
-    async def count_entries(
-        self, expense_filter: ExpenseFilter, *, include_vendor_payments: bool
-    ) -> int: ...
+    async def count_entries(self, expense_filter: ExpenseFilter) -> int: ...
 
     async def totals_by_category(self, date_from: date, date_to: date) -> list[CategoryTotal]:
         """Largest first."""
@@ -434,8 +424,4 @@ class ExpenseReader(Protocol):
 
     async def totals_by_vehicle(self, date_from: date, date_to: date) -> list[VehicleTotal]:
         """Largest first; expenses with no vehicle are not listed here."""
-        ...
-
-    async def vendor_payments_total(self, date_from: date, date_to: date) -> tuple[Decimal, int]:
-        """What was paid to vendors in the period, and how many payments."""
         ...

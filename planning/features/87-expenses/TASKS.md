@@ -14,3 +14,4 @@ Rules and open questions are in `PLAN.md`. One task at a time; tick only when bu
 
 ## Found while planning, not in this feature
 - Manager read access, back-dating limit and module group are open questions in `PLAN.md`.
+- [x] 10. Owner change 2026-12-26: Expenses shows only what is added by hand; vendor bill payments are removed from its list, totals and API (they stay on the Purchases page). Backend list and summary, API shapes, dashboard page, tests, BR-38.

@@ -7,7 +7,7 @@ An agency spends money every day on things that are not cylinders: fuel, repairs
 - **Scope: record and report.** Each expense is recorded with date, category, amount, how it was paid and an optional bill photo. A report shows spend by category for a period. **Not in this feature:** petty cash float, salaries, profit and loss.
 - **Who:** agency admin and accountant record and edit expenses. **No approval step.** (Drivers claiming from the Driver app is not built.)
 - **Links:** an expense can name a vehicle and a trip, both optional, so fuel and repairs can be totalled per van. An expense with neither is just a category.
-- **Vendor bills count as spend automatically, by payment:** each vendor payment (feature 85) appears in the expense report on the day it was paid, for the amount paid. A part-paid bill counts only what was paid; a voided payment drops out. No double entry.
+- ~~**Vendor bills count as spend automatically, by payment**~~ **Removed 2026-12-26 (owner):** vendor bill payments are not shown or totalled in Expenses. They stay on the Purchases page. Expenses is only what is recorded by hand (task 10).
 - **Categories:** a starter list each agency can edit (add, rename, switch off).
 - **Module:** Expenses is its own switch in the super admin's modules dialog, on for every agency that exists today (like Purchases in #263).
 - **GST:** amount only. No tax amount or supplier GSTIN yet.
@@ -18,14 +18,14 @@ An agency spends money every day on things that are not cylinders: fuel, repairs
 3. A vehicle may be any vehicle of the agency, active or not. A trip may be any trip of the agency; when both are given the trip's vehicle must be the same vehicle.
 4. **Edit:** admin and accountant can change any field of an expense; every change is written to the audit log with who and what. **Void:** only an agency admin (`tenant:configure`), with a reason, never a delete. A voided expense stays visible (struck through, with who and why) and is left out of every total.
 5. **Categories:** a name unique within the agency, ignoring case. A category that has expenses cannot be deleted, only switched off; a switched-off category is not offered for new expenses but stays on old ones. Starter list, which an agency can rename or switch off: Fuel; Vehicle repair and service; Insurance, permits and tax; Driver and staff allowance; Rent; Electricity; Phone and internet; Office and stationery; Tea and sundries; Other.
-6. **Vendor purchases** is not a category. It is a fixed line in the report, built from non-voided vendor bill payments, shown read-only with a link to the bill. It appears only when the agency has the Purchases module on.
-7. **Report:** for a date range (default the current month): total, a row per category with total and share, the Vendor purchases line, and per-vehicle totals. The list below it shows each expense and each vendor payment, newest first, filterable by category, vehicle, payment mode and text.
+6. ~~**Vendor purchases** as a fixed read-only line in the report, built from vendor bill payments.~~ **Removed 2026-12-26 (owner):** Expenses shows only what is recorded by hand; vendor bill payments stay on the Purchases page and are not listed or totalled in Expenses.
+7. **Report:** for a date range (default the current month): total, how many expenses make it up, a row per category with total, and per-vehicle totals. The list below it shows each expense, newest first, filterable by category, vehicle, payment mode and text.
 8. Expenses are the agency's own cost record. They do not touch stock, customer balances, cash handover or invoices.
 
 ## Backend
 - Domain: `Expense` and `ExpenseCategory` aggregates (money in `Decimal`), in the accounting area next to cash handover. `PaymentMode` is reused from the vendor bill code, not copied.
 - Tables (migration, RLS, audit columns): `expense_category`, `expense`. The migration also writes the starter categories for every agency that exists; new agencies get them when they are created.
-- Use cases: create, update, void, get, list; list, create, rename and switch off a category; summary for a period (reads the expense table and the vendor payments).
+- Use cases: create, update, void, get, list; list, create, rename and switch off a category; summary for a period (reads the expense table only).
 - API: `/api/v1/expenses` (list, get, create, update), `/expenses/{id}/void`, `/expenses/summary`, `/expense-categories` (list, create, update). Code-first OpenAPI; the generated spec is committed (ADR-026).
 - Permissions (to confirm): `expenses:read` and `expenses:manage` for agency admin and accountant; read-only for manager. Void needs `tenant:configure`. Permissions are copied per user, so the migration backfills existing admins and accountants (as feature 85 did).
 - Module: `expenses` in `TOGGLEABLE_MODULES`, path regex `^/expenses(/|$)` and `^/expense-categories(/|$)`, group Logistics... (group to confirm: Operations is also reasonable). A migration switches it on for every agency.
@@ -42,9 +42,9 @@ An agency spends money every day on things that are not cylinders: fuel, repairs
 Petty cash and the day-end cash check, salaries and payroll, profit and loss, GST on expenses and input credit, recurring expenses, budgets and limits, approval workflow, driver claims from the mobile app, export to Tally or CSV, splitting one expense across categories.
 
 ## Risks
-- Reading vendor payments into the report couples Expenses to Purchases; the report must work, with the line left out, when Purchases is off.
+- ~~Reading vendor payments into the report couples Expenses to Purchases~~ No longer applies: the coupling was removed 2026-12-26.
 - A category list per agency means seeding at agency creation as well as in the migration; a missed path leaves a new agency with an empty list. The category page also lets an admin add the first one.
-- "Spend" mixes cash basis (vendor payments) with what the owner types in; the report names the basis on screen so the totals are not read as accounts.
+- ~~"Spend" mixes cash basis (vendor payments) with what the owner types in~~ No longer applies: everything in the report is what the agency recorded.
 
 ## Open for the owner (all four settled: the defaults stood)
 1. May a manager see expenses (read only)? Default: yes.

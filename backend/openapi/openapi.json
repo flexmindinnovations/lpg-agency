@@ -5601,6 +5601,11 @@
             "title": "By Vehicle",
             "type": "array"
           },
+          "count": {
+            "description": "How many expenses make up the total.",
+            "title": "Count",
+            "type": "integer"
+          },
           "date_from": {
             "format": "date",
             "title": "Date From",
@@ -5611,29 +5616,10 @@
             "title": "Date To",
             "type": "string"
           },
-          "expenses_total": {
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Expenses Total",
-            "type": "string"
-          },
           "total": {
-            "description": "Expenses plus payments to vendors in the period.",
+            "description": "Everything spent in the period, voided expenses left out.",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Total",
-            "type": "string"
-          },
-          "vendor_payment_count": {
-            "title": "Vendor Payment Count",
-            "type": "integer"
-          },
-          "vendor_purchases_included": {
-            "description": "False when Purchases is off, so the figure is not part of the total.",
-            "title": "Vendor Purchases Included",
-            "type": "boolean"
-          },
-          "vendor_purchases_total": {
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Vendor Purchases Total",
             "type": "string"
           }
         },
@@ -5641,10 +5627,7 @@
           "date_from",
           "date_to",
           "total",
-          "expenses_total",
-          "vendor_purchases_total",
-          "vendor_payment_count",
-          "vendor_purchases_included",
+          "count",
           "by_category",
           "by_vehicle"
         ],
@@ -7256,46 +7239,21 @@
         "type": "object"
       },
       "LedgerEntryResponse": {
-        "description": "A row of the expenses list: an expense, or a payment to a vendor.",
+        "description": "A row of the expenses list.",
         "properties": {
           "amount": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Amount",
             "type": "string"
           },
-          "bill_number": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bill Number"
-          },
           "category_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category Id"
+            "format": "uuid",
+            "title": "Category Id",
+            "type": "string"
           },
           "category_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category Name"
+            "title": "Category Name",
+            "type": "string"
           },
           "entry_date": {
             "format": "date",
@@ -7366,14 +7324,6 @@
             ],
             "title": "Route Id"
           },
-          "source": {
-            "enum": [
-              "expense",
-              "vendor_payment"
-            ],
-            "title": "Source",
-            "type": "string"
-          },
           "vehicle_id": {
             "anyOf": [
               {
@@ -7397,18 +7347,6 @@
             ],
             "title": "Vehicle Registration"
           },
-          "vendor_bill_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Vendor Bill Id"
-          },
           "void_reason": {
             "anyOf": [
               {
@@ -7422,7 +7360,6 @@
           }
         },
         "required": [
-          "source",
           "id",
           "entry_date",
           "amount",
@@ -7435,8 +7372,6 @@
           "vehicle_id",
           "vehicle_registration",
           "route_id",
-          "vendor_bill_id",
-          "bill_number",
           "is_voided",
           "void_reason"
         ],
@@ -23912,7 +23847,7 @@
     },
     "/api/v1/expenses": {
       "get": {
-        "description": "Newest first. `search` matches who it was paid to, the reference, the\nnotes and the category. A category or vehicle filter leaves vendor payments out.",
+        "description": "Newest first. `search` matches who it was paid to, the reference, the\nnotes and the category.",
         "operationId": "list_expenses_api_v1_expenses_get",
         "parameters": [
           {
@@ -24078,7 +24013,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "List expenses, with payments to vendors",
+        "summary": "List expenses",
         "tags": [
           "Expenses"
         ]
@@ -24168,7 +24103,7 @@
     },
     "/api/v1/expenses/summary": {
       "get": {
-        "description": "Voided expenses and voided payments count nowhere. The period is at most\n366 days.",
+        "description": "Voided expenses count nowhere. The period is at most 366 days.",
         "operationId": "expense_summary_api_v1_expenses_summary_get",
         "parameters": [
           {

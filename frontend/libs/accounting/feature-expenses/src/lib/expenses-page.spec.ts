@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import {
   ApiConfiguration,
@@ -18,7 +18,6 @@ const API = 'http://test/api/v1';
 
 function entry(overrides: Partial<LedgerEntryResponse> = {}): LedgerEntryResponse {
   return {
-    source: 'expense',
     id: 'e-1',
     entry_date: '2026-12-20',
     amount: '1250.00',
@@ -31,8 +30,6 @@ function entry(overrides: Partial<LedgerEntryResponse> = {}): LedgerEntryRespons
     vehicle_id: null,
     vehicle_registration: null,
     route_id: null,
-    vendor_bill_id: null,
-    bill_number: null,
     is_voided: false,
     void_reason: null,
     ...overrides,
@@ -43,11 +40,8 @@ function summary(overrides: Partial<ExpenseSummaryResponse> = {}): ExpenseSummar
   return {
     date_from: '2026-12-01',
     date_to: '2026-12-24',
-    total: '19900.00',
-    expenses_total: '19500.00',
-    vendor_purchases_total: '400.00',
-    vendor_payment_count: 2,
-    vendor_purchases_included: true,
+    total: '19500.00',
+    count: 3,
     by_category: [{ category_id: 'c-1', name: 'Fuel', total: '19500.00', count: 3 }],
     by_vehicle: [],
     ...overrides,
@@ -127,36 +121,31 @@ describe('ExpensesPage', () => {
       expect(c()['filtered']()).toBe(false);
     });
 
-    it('shows the spend of the chosen dates in cards, with vendor purchases', () => {
+    it('shows the spend of the chosen dates in cards, and how many expenses make it up', () => {
       fixture.detectChanges();
       const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
       expect(text).toContain('Total spent');
-      expect(text).toContain('Vendor purchases');
-      expect(text).toContain('2 payments to vendors');
+      expect(text).toContain('Expenses recorded');
+      expect(text).not.toContain('Vendor');
       expect(text).toContain('By category');
       expect(text).not.toContain('By vehicle');
     });
 
-    it('reads a payment to a vendor as vendor purchases, and a voided expense as voided', () => {
-      c()['entries'].set([
-        entry({ id: 'p-1', source: 'vendor_payment', category_id: null, category_name: null }),
-        entry({ id: 'e-2', is_voided: true }),
-        entry({ id: 'e-3' }),
-      ]);
+    it('reads a voided expense as voided and any other as counted', () => {
+      c()['entries'].set([entry({ id: 'e-2', is_voided: true }), entry({ id: 'e-3' })]);
 
       expect(
         c()
           ['rows']()
           .map((r: { label: string; state: string }) => [r.label, r.state]),
       ).toEqual([
-        ['Vendor purchases', 'vendor_payment'],
         ['Fuel', 'voided'],
         ['Fuel', 'expense'],
       ]);
     });
 
-    it('has Change on a counted expense, never on a vendor payment or a voided one', () => {
+    it('has Change on a counted expense, never on a voided one', () => {
       const actions = (c()['columns']() as { field: string; cellRendererParams?: any }[]) // eslint-disable-line @typescript-eslint/no-explicit-any
         .find((column) => column.field === 'actions')?.cellRendererParams.actions as {
         text: string;
@@ -167,7 +156,6 @@ describe('ExpensesPage', () => {
 
       expect(change?.visible(row('expense'))).toBe(true);
       expect(change?.visible(row('voided'))).toBe(false);
-      expect(change?.visible(row('vendor_payment'))).toBe(false);
       expect(actions.find((a) => a.text === 'Void')?.visible(row('expense'))).toBe(false);
     });
 
@@ -185,16 +173,11 @@ describe('ExpensesPage', () => {
       http.expectOne((r) => r.url === `${API}/expenses/summary`).flush(summary());
     });
 
-    it('opens a vendor payment on its bill and an expense in its details', () => {
-      const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-
+    it('opens an expense in its details', () => {
       c()['open'](c()['rows']()[0]);
       http.expectOne(`${API}/expenses/e-1`).flush({ id: 'e-1', category_name: 'Fuel' });
       expect(c()['detailOpen']()).toBe(true);
       expect(c()['selected']().id).toBe('e-1');
-
-      c()['open']({ ...c()['rows']()[0], source: 'vendor_payment', vendor_bill_id: 'b-9' });
-      expect(navigate).toHaveBeenCalledWith(['/purchases'], { queryParams: { bill: 'b-9' } });
     });
 
     it('asks for no summary when the dates are cleared or run past a year', () => {
@@ -209,13 +192,6 @@ describe('ExpensesPage', () => {
         .expectOne((r) => r.url === `${API}/expenses`)
         .flush({ items: [], total: 0, skip: 0, limit: 200 });
       expect(c()['summary']()).toBeNull();
-    });
-
-    it('leaves the vendor line out when Purchases is off', () => {
-      c()['summary'].set(summary({ vendor_purchases_included: false }));
-      fixture.detectChanges();
-
-      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Vendor purchases');
     });
   });
 

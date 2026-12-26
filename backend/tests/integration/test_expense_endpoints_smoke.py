@@ -1,6 +1,5 @@
 """`/expenses` and `/expense-categories` through the real ASGI stack (feature 87):
-who may do what, the rules on an expense, voiding, the list that merges vendor
-payments, and the summary."""
+who may do what, the rules on an expense, voiding, the list, and the summary."""
 
 from __future__ import annotations
 
@@ -615,7 +614,7 @@ class TestVoiding:
         rows = {row["id"]: row for row in listed.json()["items"]}
         assert rows[wrong["id"]]["is_voided"] is True
         assert [row["id"] for row in hidden.json()["items"]] == [kept["id"]]
-        assert summary.json()["expenses_total"] == "100.00"
+        assert summary.json()["total"] == "100.00"
 
     async def test_a_reason_is_required_and_a_voided_expense_is_closed(
         self, client: AsyncClient, agency: _Agency
@@ -676,8 +675,8 @@ class TestListAndSummary:
             )
         ).json()
 
-        assert summary["expenses_total"] == "19500.00"
         assert summary["total"] == "19500.00"
+        assert summary["count"] == 3
         assert [(c["name"], c["total"], c["count"]) for c in summary["by_category"]] == [
             ("Rent", "18000.00", 1),
             ("Fuel", "1500.00", 2),
@@ -704,7 +703,10 @@ class TestListAndSummary:
         assert too_long.status_code == 422
 
 
-class TestVendorPayments:
+class TestVendorPaymentsAreNotExpenses:
+    """A payment on a vendor bill belongs to Purchases. Expenses lists and totals
+    only what the agency recorded by hand (owner decision 2026-12-26)."""
+
     async def _pay_a_bill(self, client: AsyncClient, agency: _Agency, amount: str) -> dict:  # type: ignore[type-arg]
         vendor = await client.post(
             "/api/v1/vendors",
@@ -738,12 +740,12 @@ class TestVendorPayments:
         assert paid.status_code in (200, 201), paid.text
         return bill.json()  # type: ignore[no-any-return]
 
-    async def test_a_payment_to_a_vendor_is_spend_on_the_day_it_was_paid(
+    async def test_a_payment_to_a_vendor_is_not_listed_or_totalled(
         self, client: AsyncClient, agency: _Agency
     ) -> None:
         fuel = await _category(client, agency, "Fuel")
         await _record(client, agency, fuel, amount="500.00")
-        bill = await self._pay_a_bill(client, agency, "400.00")
+        await self._pay_a_bill(client, agency, "400.00")
         admin = agency.people["admin"]
 
         listed = (await client.get("/api/v1/expenses", headers=admin)).json()
@@ -751,78 +753,24 @@ class TestVendorPayments:
             await client.get("/api/v1/expenses/summary", params=_period(), headers=admin)
         ).json()
 
-        payment = next(row for row in listed["items"] if row["source"] == "vendor_payment")
-        assert payment["amount"] == "400.00"
-        assert payment["entry_date"] == YESTERDAY
-        assert payment["vendor_bill_id"] == bill["id"]
-        assert payment["bill_number"] == bill["bill_number"]
-        assert payment["category_id"] is None
-        assert listed["total"] == 2
-        assert summary["vendor_purchases_total"] == "400.00"
-        assert summary["vendor_payment_count"] == 1
-        assert summary["vendor_purchases_included"] is True
-        assert summary["expenses_total"] == "500.00"
-        assert summary["total"] == "900.00"
+        assert listed["total"] == 1
+        assert [row["amount"] for row in listed["items"]] == ["500.00"]
+        assert summary["total"] == "500.00"
+        assert summary["count"] == 1
 
-    async def test_a_category_or_vehicle_filter_leaves_vendor_payments_out(
+    async def test_the_responses_carry_nothing_about_vendors(
         self, client: AsyncClient, agency: _Agency
     ) -> None:
-        fuel = await _category(client, agency, "Fuel")
-        await _record(client, agency, fuel)
-        await self._pay_a_bill(client, agency, "400.00")
+        await _record(client, agency, await _category(client, agency, "Fuel"))
         admin = agency.people["admin"]
 
-        by_category = await client.get(
-            "/api/v1/expenses", params={"category_id": fuel}, headers=admin
-        )
-
-        assert [row["source"] for row in by_category.json()["items"]] == ["expense"]
-
-    async def test_a_voided_payment_drops_out_of_the_total(
-        self, client: AsyncClient, agency: _Agency
-    ) -> None:
-        bill = await self._pay_a_bill(client, agency, "400.00")
-        admin = agency.people["admin"]
-        payment_id = (await client.get(f"/api/v1/vendor-bills/{bill['id']}", headers=admin)).json()[
-            "payments"
-        ][0]["id"]
-        voided = await client.post(
-            f"/api/v1/vendor-bills/{bill['id']}/payments/{payment_id}/void",
-            json={"reason": "Bounced"},
-            headers=admin,
-        )
-        assert voided.status_code == 200, voided.text
-
+        row = (await client.get("/api/v1/expenses", headers=admin)).json()["items"][0]
         summary = (
             await client.get("/api/v1/expenses/summary", params=_period(), headers=admin)
         ).json()
 
-        assert summary["vendor_purchases_total"] == "0.00"
-        assert summary["vendor_payment_count"] == 0
-
-    async def test_with_purchases_off_vendor_payments_are_not_spend(
-        self, client: AsyncClient, agency: _Agency, admin_engine_lpg_test: AsyncEngine
-    ) -> None:
-        await self._pay_a_bill(client, agency, "400.00")
-        async with admin_engine_lpg_test.begin() as conn:
-            await conn.execute(
-                text(
-                    "UPDATE platform.tenant_module_setting SET enabled = false "
-                    "WHERE tenant_id = :t AND module_key = 'purchases'"
-                ),
-                {"t": str(agency.tenant_id)},
-            )
-        admin = agency.people["admin"]
-
-        listed = (await client.get("/api/v1/expenses", headers=admin)).json()
-        summary = (
-            await client.get("/api/v1/expenses/summary", params=_period(), headers=admin)
-        ).json()
-
-        assert listed["total"] == 0
-        assert summary["vendor_purchases_included"] is False
-        assert summary["vendor_purchases_total"] == "0.00"
-        assert summary["total"] == "0.00"
+        assert not {"source", "vendor_bill_id", "bill_number"} & row.keys()
+        assert not any("vendor" in key for key in summary)
 
 
 class TestCategories:

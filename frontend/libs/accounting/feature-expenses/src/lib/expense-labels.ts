@@ -13,23 +13,18 @@ export const MODE_LABELS: Record<string, string> = Object.fromEntries(
   PAYMENT_MODES.map((mode) => [mode.value, mode.label]),
 );
 
-/** What a row of the list is: an expense, a voided one, or a payment to a vendor. */
-export type RowState = 'expense' | 'voided' | 'vendor_payment';
+/** What a row of the list is: an expense that counts, or a voided one. */
+export type RowState = 'expense' | 'voided';
 
 export const STATE_LABELS: Record<RowState, string> = {
   expense: 'Counted',
   voided: 'Voided',
-  vendor_payment: 'Vendor payment',
 };
 
 export const STATE_SEVERITIES: Record<RowState, string> = {
   expense: 'success',
   voided: 'secondary',
-  vendor_payment: 'info',
 };
-
-/** The name a payment to a vendor goes under in the list: it has no category. */
-export const VENDOR_PURCHASES = 'Vendor purchases';
 
 /** An expense may be dated this many days back by anyone but an agency admin. */
 export const BACKDATE_LIMIT_DAYS = 90;
