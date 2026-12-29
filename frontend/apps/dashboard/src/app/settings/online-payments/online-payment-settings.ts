@@ -18,6 +18,16 @@ import {
   type PaymentGatewaySettingsResponse,
 } from '@lpg/shared/data-access';
 
+/**
+ * What goes wrong without a webhook, as the code works today: the customer app
+ * re-checks a payment only while it is still open and comes back to the front;
+ * the dashboard's invoice drawer and WhatsApp links have no re-check.
+ */
+const WEBHOOK_RISK =
+  "Until it is set up, a payment is recorded only if the customer's app is still open when they " +
+  'return from paying. A payment made from a WhatsApp link, from a link staff sent, or after ' +
+  'the app was closed stays unpaid in your records.';
+
 const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
 
 /**
@@ -60,6 +70,13 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
                 taking real payments.
               }
             </p-message>
+            @if (!current.has_webhook_secret) {
+              <p-message severity="warn" data-testid="webhook-warning">
+                <strong>Payments will not update on their own yet.</strong>
+                {{ webhookRisk }} Finish the <strong>Webhook</strong> steps below, then enter the
+                webhook secret above and save.
+              </p-message>
+            }
           }
           @case ('platform') {
             <p-message severity="info">
@@ -221,8 +238,8 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
           </ol>
           @if (!settings()?.has_webhook_secret) {
             <p-message severity="warn">
-              No webhook secret saved yet. Until you add one, payments are only picked up when a
-              customer returns to the app, not automatically.
+              <strong>No webhook secret saved yet.</strong> Do step 2: type the same secret into
+              <em>Webhook secret</em> above and save.
             </p-message>
           }
           <div class="modal-actions">
@@ -280,6 +297,8 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
   ],
 })
 export class OnlinePaymentSettings implements OnInit {
+  protected readonly webhookRisk = WEBHOOK_RISK;
+
   private readonly service = inject(PaymentGatewayService);
   private readonly messages = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);

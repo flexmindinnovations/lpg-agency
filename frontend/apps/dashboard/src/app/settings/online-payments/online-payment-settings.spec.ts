@@ -81,6 +81,41 @@ describe('OnlinePaymentSettings', () => {
     });
   });
 
+  describe('the webhook warning', () => {
+    const text = (fixture: { nativeElement: unknown }) =>
+      (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const top = (fixture: { nativeElement: unknown }) =>
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="webhook-warning"]');
+
+    it('is shown at the top, and again by the webhook steps, until a webhook secret is saved', () => {
+      const { fixture } = create(saved);
+
+      expect(top(fixture)?.textContent).toContain('Payments will not update on their own yet');
+      expect(top(fixture)?.textContent).toContain('WhatsApp link');
+      expect(text(fixture)).toContain('No webhook secret saved yet');
+    });
+
+    it('says what goes wrong in plain words', () => {
+      const { fixture } = create(saved);
+
+      expect(text(fixture)).toContain("customer's app is still open");
+      expect(text(fixture)).toContain('stays unpaid in your records');
+    });
+
+    it('goes away once a webhook secret is saved', () => {
+      const { fixture } = create({ ...saved, has_webhook_secret: true });
+
+      expect(top(fixture)).toBeNull();
+      expect(text(fixture)).not.toContain('No webhook secret saved yet');
+    });
+
+    it('is not shown before a key is saved, when there is no webhook yet', () => {
+      const { fixture } = create();
+
+      expect(top(fixture)).toBeNull();
+    });
+  });
+
   it('shows the agency webhook address on this site', () => {
     const { fixture } = create(saved);
     expect(fixture.nativeElement.textContent).toContain(
