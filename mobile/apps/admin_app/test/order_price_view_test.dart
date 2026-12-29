@@ -1,5 +1,7 @@
 import 'package:admin_app/src/features/orders/domain/order_price_view.dart';
+import 'package:admin_app/src/i18n/admin_strings.dart';
 import 'package:api_client/api_client.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _order({
@@ -51,8 +53,10 @@ Map<String, dynamic> _estimate({
   'prices_include_gst': includesGst,
 };
 
-OrderPriceView _view(Map<String, dynamic> json) =>
-    OrderPriceView(OrderResponse.fromJson(json));
+OrderPriceView _view(Map<String, dynamic> json) => OrderPriceView(
+  OrderResponse.fromJson(json),
+  adminStringsFor(const Locale('en')),
+);
 
 void main() {
   group('a booked order with an estimate', () {

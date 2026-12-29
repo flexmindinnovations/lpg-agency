@@ -41,6 +41,7 @@ class AdminStrings with BaseTranslations<AdminLocale, AdminStrings> {
 	late final AdminStrings$nav$en nav = AdminStrings$nav$en.internal(_root);
 	late final AdminStrings$cashHandover$en cashHandover = AdminStrings$cashHandover$en.internal(_root);
 	late final AdminStrings$profile$en profile = AdminStrings$profile$en.internal(_root);
+	late final AdminStrings$orders$en orders = AdminStrings$orders$en.internal(_root);
 }
 
 // Path: app
@@ -173,6 +174,16 @@ class AdminStrings$profile$en {
 	String get changePicture => 'Change profile picture';
 }
 
+// Path: orders
+class AdminStrings$orders$en {
+	AdminStrings$orders$en.internal(this._root);
+
+	final AdminStrings _root; // ignore: unused_field
+
+	// Translations
+	late final AdminStrings$orders$price$en price = AdminStrings$orders$price$en.internal(_root);
+}
+
 // Path: dashboard.hero
 class AdminStrings$dashboard$hero$en {
 	AdminStrings$dashboard$hero$en.internal(this._root);
@@ -189,6 +200,51 @@ class AdminStrings$dashboard$hero$en {
 
 	/// en: 'To approve'
 	String get toApprove => 'To approve';
+}
+
+// Path: orders.price
+class AdminStrings$orders$price$en {
+	AdminStrings$orders$price$en.internal(this._root);
+
+	final AdminStrings _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Estimate'
+	String get estimate => 'Estimate';
+
+	/// en: 'Priced on confirmation'
+	String get pricedOnConfirmation => 'Priced on confirmation';
+
+	/// en: 'On confirmation'
+	String get onConfirmation => 'On confirmation';
+
+	/// en: 'Price before GST'
+	String get priceBeforeGst => 'Price before GST';
+
+	/// en: 'Price including GST'
+	String get priceIncludingGst => 'Price including GST';
+
+	/// en: 'GST'
+	String get gst => 'GST';
+
+	/// en: 'Estimated total to pay'
+	String get estimatedTotalToPay => 'Estimated total to pay';
+
+	/// en: 'Estimated price'
+	String get estimatedPrice => 'Estimated price';
+
+	/// en: 'Total to pay'
+	String get totalToPay => 'Total to pay';
+
+	/// en: 'Total amount'
+	String get totalAmount => 'Total amount';
+
+	/// en: 'At today's prices. The price is fixed when you confirm the order.'
+	String get noteWithGst => 'At today\'s prices. The price is fixed when you confirm the order.';
+
+	/// en: 'At today's prices, without GST. Set each size's GST rate under Cylinders & Prices. The price is fixed when you confirm the order.'
+	String get noteWithoutGst => 'At today\'s prices, without GST. Set each size\'s GST rate under Cylinders & Prices. The price is fixed when you confirm the order.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -227,6 +283,18 @@ extension on AdminStrings {
 			'profile.chooseFromGallery' => 'Choose from gallery',
 			'profile.removePhoto' => 'Remove photo',
 			'profile.changePicture' => 'Change profile picture',
+			'orders.price.estimate' => 'Estimate',
+			'orders.price.pricedOnConfirmation' => 'Priced on confirmation',
+			'orders.price.onConfirmation' => 'On confirmation',
+			'orders.price.priceBeforeGst' => 'Price before GST',
+			'orders.price.priceIncludingGst' => 'Price including GST',
+			'orders.price.gst' => 'GST',
+			'orders.price.estimatedTotalToPay' => 'Estimated total to pay',
+			'orders.price.estimatedPrice' => 'Estimated price',
+			'orders.price.totalToPay' => 'Total to pay',
+			'orders.price.totalAmount' => 'Total amount',
+			'orders.price.noteWithGst' => 'At today\'s prices. The price is fixed when you confirm the order.',
+			'orders.price.noteWithoutGst' => 'At today\'s prices, without GST. Set each size\'s GST rate under Cylinders & Prices. The price is fixed when you confirm the order.',
 			_ => null,
 		};
 	}

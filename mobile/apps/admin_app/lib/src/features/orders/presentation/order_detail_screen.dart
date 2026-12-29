@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api_result.dart';
+import '../../../i18n/admin_strings.dart';
 import '../../../providers.dart';
 import '../data/orders_provider.dart';
 import '../domain/order_flow.dart';
@@ -229,7 +230,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
 
     // A booked order has no price until the agency confirms it; today's prices
     // give an estimate meanwhile.
-    final price = OrderPriceView(order);
+    final price = OrderPriceView(order, context.strings);
     final note = orderProgressNote(order.status, tripLabel: tripLabel);
     final progress = orderProgressIndex(order.status);
 
@@ -362,7 +363,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                       ),
                       Text(
                         price.total == null
-                            ? 'On confirmation'
+                            ? context.strings.orders.price.onConfirmation
                             : LpgFormat.currency(price.total!),
                         style: price.total == null
                             ? text.bodyMedium?.copyWith(
@@ -529,7 +530,7 @@ class _LineAmount extends StatelessWidget {
     final amount = price.lineAmount(line);
     if (amount == null) {
       return Text(
-        'Priced on confirmation',
+        context.strings.orders.price.pricedOnConfirmation,
         style: text.bodySmall?.copyWith(color: colors.textSecondary),
       );
     }
@@ -539,7 +540,7 @@ class _LineAmount extends StatelessWidget {
         Text(LpgFormat.currency(amount), style: text.titleSmall),
         if (price.isEstimate)
           Text(
-            'Estimate',
+            context.strings.orders.price.estimate,
             style: text.bodySmall?.copyWith(color: colors.textSecondary),
           ),
       ],

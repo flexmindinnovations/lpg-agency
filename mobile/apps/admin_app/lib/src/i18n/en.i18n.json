@@ -40,5 +40,21 @@
     "chooseFromGallery": "Choose from gallery",
     "removePhoto": "Remove photo",
     "changePicture": "Change profile picture"
+  },
+  "orders": {
+    "price": {
+      "estimate": "Estimate",
+      "pricedOnConfirmation": "Priced on confirmation",
+      "onConfirmation": "On confirmation",
+      "priceBeforeGst": "Price before GST",
+      "priceIncludingGst": "Price including GST",
+      "gst": "GST",
+      "estimatedTotalToPay": "Estimated total to pay",
+      "estimatedPrice": "Estimated price",
+      "totalToPay": "Total to pay",
+      "totalAmount": "Total amount",
+      "noteWithGst": "At today's prices. The price is fixed when you confirm the order.",
+      "noteWithoutGst": "At today's prices, without GST. Set each size's GST rate under Cylinders & Prices. The price is fixed when you confirm the order."
+    }
   }
 }

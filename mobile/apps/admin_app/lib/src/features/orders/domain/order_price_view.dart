@@ -1,5 +1,7 @@
 import 'package:api_client/api_client.dart';
 
+import '../../../i18n/admin_strings.dart';
+
 /// How the lines and the total of an order read on its detail screen.
 ///
 /// A booked order has no price until the agency confirms it, but the server
@@ -8,14 +10,16 @@ import 'package:api_client/api_client.dart';
 /// confirm. When the server cannot estimate (a cylinder size has no price), the
 /// screen says the price comes on confirmation.
 class OrderPriceView {
-  OrderPriceView(OrderResponse order)
+  OrderPriceView(OrderResponse order, AdminStrings strings)
     : _order = order,
+      _strings = strings,
       isPriced = order.status != 'booked' || (order.totalAmount ?? 0) > 0,
       _estimate = order.status != 'booked' || (order.totalAmount ?? 0) > 0
           ? null
           : order.priceEstimate;
 
   final OrderResponse _order;
+  final AdminStrings _strings;
   final OrderPriceEstimate? _estimate;
 
   /// The order carries a price fixed at confirmation.
@@ -46,18 +50,21 @@ class OrderPriceView {
       return [
         (
           label: estimate.pricesIncludeGst == true
-              ? 'Price including GST'
-              : 'Price before GST',
+              ? _strings.orders.price.priceIncludingGst
+              : _strings.orders.price.priceBeforeGst,
           amount: estimate.totalAmount,
         ),
-        (label: 'GST', amount: tax),
+        (label: _strings.orders.price.gst, amount: tax),
       ];
     }
     final tax = _order.taxAmount;
     if (!isPriced || tax == null) return const [];
     return [
-      (label: 'Price before GST', amount: _order.totalAmount ?? 0.0),
-      (label: 'GST', amount: tax),
+      (
+        label: _strings.orders.price.priceBeforeGst,
+        amount: _order.totalAmount ?? 0.0,
+      ),
+      (label: _strings.orders.price.gst, amount: tax),
     ];
   }
 
@@ -66,12 +73,12 @@ class OrderPriceView {
     final estimate = _estimate;
     if (estimate != null) {
       return estimate.payableAmount != null && estimate.taxAmount != null
-          ? 'Estimated total to pay'
-          : 'Estimated price';
+          ? _strings.orders.price.estimatedTotalToPay
+          : _strings.orders.price.estimatedPrice;
     }
     return isPriced && _order.taxAmount != null
-        ? 'Total to pay'
-        : 'Total amount';
+        ? _strings.orders.price.totalToPay
+        : _strings.orders.price.totalAmount;
   }
 
   /// The amount on the last line; `null` when there is none yet.
@@ -90,11 +97,8 @@ class OrderPriceView {
   String? get note {
     final estimate = _estimate;
     if (estimate == null) return null;
-    final base =
-        "At today's prices. The price is fixed when you confirm the order.";
     return estimate.payableAmount != null && estimate.taxAmount != null
-        ? base
-        : "At today's prices, without GST. Set each size's GST rate under "
-              'Cylinders & Prices. The price is fixed when you confirm the order.';
+        ? _strings.orders.price.noteWithGst
+        : _strings.orders.price.noteWithoutGst;
   }
 }
