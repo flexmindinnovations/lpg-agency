@@ -5,7 +5,7 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 **Phase A: server, result page, records**
 - [x] 1. Backend model: new columns on `online_payment`, the `online_payment_event` table (append-only, RLS), the allowlist minimiser, migration, and the backfill of invoice payment references.
 - [x] 2. Webhook: log each verified event once by event id, store the extra fields from the paid event, handle `payment.failed` when it names our link, skip repeats.
-- [ ] 3. Invoice: the invoice payment line carries the Razorpay payment id as its reference.
+- [x] 3. Invoice: the invoice payment line carries the Razorpay payment id as its reference.
 - [ ] 4. Redirect check and result endpoint: gateway `verify_redirect` (Razorpay HMAC, mock), tenant lookup function, public rate-limited `GET /payments/result`, server-side refresh while pending, neutral answers, no query logging.
 - [ ] 5. Callback address default (`<dashboard_url>/payment-result`), env examples and `DEPLOY.md`.
 - [ ] 6. API: the new fields on `OnlinePaymentResponse`, staff gateway-log read, OpenAPI and the generated dashboard and mobile clients.

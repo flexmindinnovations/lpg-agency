@@ -566,6 +566,8 @@ class TestOnlinePaymentFlow:
         assert invoice.status_code == 200, invoice.text
         assert invoice.json()["status"] == "paid"
         assert [p["method"] for p in invoice.json()["payments"]] == ["online_gateway"]
+        # The invoice payment quotes the gateway's payment id.
+        assert [p["reference"] for p in invoice.json()["payments"]] == ["pay_refresh"]
 
     async def test_webhook_with_bad_signature_is_rejected(self, client: AsyncClient) -> None:
         payload, _ = _webhook("payment_link.paid", link_id="plink_x", tenant_id=uuid.uuid4())
@@ -693,6 +695,7 @@ class TestPrepaymentLandsOnGeneratedInvoice:
         [invoice] = invoices.json()["items"]
         assert invoice["status"] == "paid"
         assert [p["method"] for p in invoice["payments"]] == ["online_gateway"]
+        assert [p["reference"] for p in invoice["payments"]] == ["pay_webhook"]
 
         listed = await client.get(f"/api/v1/orders/{order_id}/online-payments", headers=headers)
         assert listed.json()["items"][0]["applied_to_invoice"] is True

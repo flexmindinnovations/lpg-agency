@@ -288,6 +288,20 @@ class TestApplyOnlinePaymentsToInvoice:
         assert payment.applied_payment_id == invoice.payments[0].id
         assert payment.invoice_id == invoice.id
 
+    def test_the_gateway_payment_id_becomes_the_invoice_payments_reference(self) -> None:
+        invoice = _invoice()
+        payment = _payment()
+        payment.mark_paid(provider_payment_id="pay_ABC123", payment_method="upi", paid_at=NOW)
+        apply_online_payments_to_invoice(invoice, [payment])
+        assert invoice.payments[0].reference == "pay_ABC123"
+
+    def test_a_payment_with_no_gateway_id_has_no_reference(self) -> None:
+        invoice = _invoice()
+        payment = _payment()
+        payment.mark_paid(provider_payment_id="", payment_method=None, paid_at=NOW)
+        apply_online_payments_to_invoice(invoice, [payment])
+        assert invoice.payments[0].reference is None
+
     def test_caps_a_prepayment_larger_than_the_invoice(self) -> None:
         invoice = _invoice(total=Decimal("450.00"))
         payment = _payment(amount=Decimal("900.00"), status="paid")
