@@ -426,6 +426,9 @@ ignore_imports = [
     "lpg.api.v1.dependencies.payments -> lpg.infrastructure.security.field_encryption",
     "lpg.api.v1.dependencies.payments -> lpg.infrastructure.persistence.repositories.accounting",
     "lpg.api.v1.dependencies.payments -> lpg.infrastructure.persistence.unit_of_work",
+    # Feature 88: the public page shown after paying names the order's number,
+    # so its tenant-scoped use case needs the order repository too.
+    "lpg.api.v1.dependencies.payments -> lpg.infrastructure.persistence.repositories.order",
     # ADR-080: per-agency WhatsApp setup, wired the same way as the payment credentials.
     "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.persistence.repositories.whatsapp",
     "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.persistence.unit_of_work",

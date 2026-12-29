@@ -21,7 +21,7 @@ import uuid
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 
 from lpg.api.v1.dependencies.accounting import get_invoice_repository
@@ -39,11 +39,14 @@ from lpg.api.v1.dependencies.order import get_order_repository
 from lpg.api.v1.dependencies.payments import (
     CredentialScopeFactory,
     GatewayBuilder,
+    ResultUseCaseFactory,
     WebhookUseCaseFactory,
     get_gateway_builder,
     get_online_payment_repository,
+    get_online_payment_tenant_resolver,
     get_payment_credential_scope_factory,
     get_payment_gateway,
+    get_payment_result_use_case_factory,
     get_payment_webhook_tenant_resolver,
     get_payment_webhook_use_case_factory,
     get_platform_gateway,
@@ -53,14 +56,17 @@ from lpg.api.v1.schemas.online_payment import (
     OnlinePaymentAvailabilityResponse,
     OnlinePaymentListResponse,
     OnlinePaymentResponse,
+    PaymentResultResponse,
     WebhookAck,
 )
 from lpg.application.accounting.online_payments import (
+    UNVERIFIED_RESULT,
     CreateOrderPaymentLinkCommand,
     CreateOrderPaymentLinkUseCase,
     ListOrderOnlinePaymentsQuery,
     ListOrderOnlinePaymentsUseCase,
     OrderPaymentScope,
+    PaymentResult,
     RefreshOnlinePaymentCommand,
     RefreshOnlinePaymentUseCase,
     SimulateOnlinePaymentPaidUseCase,
@@ -70,8 +76,13 @@ from lpg.application.accounting.payment_gateway import (
     InvalidWebhookSignatureError,
     PaymentGateway,
     PaymentLinkStatus,
+    RedirectParams,
 )
-from lpg.application.accounting.ports import InvoiceRepository, OnlinePaymentRepository
+from lpg.application.accounting.ports import (
+    InvoiceRepository,
+    OnlinePaymentRepository,
+    OnlinePaymentTenantResolver,
+)
 from lpg.application.common.errors import NotFoundError
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.customer.ports import CustomerRepository
@@ -314,6 +325,67 @@ async def mock_checkout_page(link_id: str) -> HTMLResponse:  # noqa: ARG001
         "<p>Ask the agency to confirm the payment (staff use <b>Simulate payment</b>), "
         "then come back to the app and pull to refresh.</p></body>"
     )
+
+
+def _result_response(result: PaymentResult) -> PaymentResultResponse:
+    return PaymentResultResponse(
+        state=result.state,
+        order_number=result.order_number,
+        amount=result.amount,
+        currency=result.currency,
+        payment_id=result.payment_id,
+        method=result.method,
+        paid_at=result.paid_at,
+        failure_reason=result.failure_reason,
+        retry_url=result.retry_url,
+    )
+
+
+@router.get(
+    "/payments/result",
+    dependencies=[
+        Depends(require_rate_limit(key_prefix="payments:result", limit=60, window_seconds=60))
+    ],
+    response_model=PaymentResultResponse,
+    summary="What to show a customer who has just been sent back after paying",
+)
+async def payment_result(
+    response: Response,
+    tenant_resolver: Annotated[
+        OnlinePaymentTenantResolver, Depends(get_online_payment_tenant_resolver)
+    ],
+    use_case_factory: Annotated[ResultUseCaseFactory, Depends(get_payment_result_use_case_factory)],
+    razorpay_payment_id: Annotated[str | None, Query(max_length=64)] = None,
+    razorpay_payment_link_id: Annotated[str | None, Query(max_length=64)] = None,
+    razorpay_payment_link_reference_id: Annotated[str | None, Query(max_length=64)] = None,
+    razorpay_payment_link_status: Annotated[str | None, Query(max_length=20)] = None,
+    razorpay_signature: Annotated[str | None, Query(max_length=128)] = None,
+) -> PaymentResultResponse:
+    """Public: the customer arrives from Razorpay with no sign-in. The query
+    carries Razorpay's own signature over the payment; without a valid one the
+    answer is always the same empty `unverified`, whatever the ids are, so the
+    page cannot be used to find out which payments exist. The status shown is
+    ours, read after asking Razorpay if we have not heard yet; the address
+    never marks anything paid.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    params = RedirectParams(
+        payment_id=razorpay_payment_id or "",
+        link_id=razorpay_payment_link_id or "",
+        reference_id=razorpay_payment_link_reference_id or "",
+        link_status=razorpay_payment_link_status or "",
+        signature=razorpay_signature or "",
+    )
+    try:
+        online_payment_id = uuid.UUID(params.reference_id)
+    except ValueError:
+        return _result_response(UNVERIFIED_RESULT)
+    tenant_id = await tenant_resolver.resolve(online_payment_id)
+    if tenant_id is None:
+        return _result_response(UNVERIFIED_RESULT)
+    async with use_case_factory(tenant_id) as use_case:
+        result = await use_case.execute(online_payment_id, params)
+    return _result_response(result)
 
 
 async def _apply_webhook_event(

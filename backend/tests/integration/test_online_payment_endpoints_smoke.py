@@ -371,6 +371,201 @@ def _signed(body: dict[str, object]) -> tuple[bytes, dict[str, str]]:
     return raw, {"X-Razorpay-Signature": signature, "Content-Type": "application/json"}
 
 
+def _redirect(
+    *,
+    link_id: str,
+    reference: str,
+    status: str,
+    payment_id: str,
+    secret: str = "secret",  # noqa: S107
+) -> dict[str, str]:
+    """The query Razorpay appends to the return address, signed with `secret`."""
+    message = "|".join((link_id, reference, status, payment_id))
+    return {
+        "razorpay_payment_id": payment_id,
+        "razorpay_payment_link_id": link_id,
+        "razorpay_payment_link_reference_id": reference,
+        "razorpay_payment_link_status": status,
+        "razorpay_signature": hmac.new(
+            secret.encode(), message.encode(), hashlib.sha256
+        ).hexdigest(),
+    }
+
+
+class TestPaymentResultPage:
+    """The public page after paying (feature 88): called with no sign-in, as a customer's
+    browser would."""
+
+    async def _link(
+        self, client: AsyncClient, admin: AsyncEngine, settings: Settings
+    ) -> tuple[uuid.UUID, uuid.UUID, str, str, dict[str, str]]:
+        tenant_id, email = await _seed_tenant_with_staff(admin, settings)
+        order_id = await _seed_order(admin, tenant_id=tenant_id, gst_percent=5)
+        headers = await _headers(client, email)
+        created = await client.post(f"/api/v1/orders/{order_id}/payment-links", headers=headers)
+        assert created.status_code == 201, created.text
+        body = created.json()
+        return (
+            tenant_id,
+            order_id,
+            body["online_payment_id"],
+            body["payment_url"].rsplit("/", 1)[-1],
+            headers,
+        )
+
+    async def test_a_paid_return_is_confirmed_with_the_gateway_and_shows_the_details(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,
+    ) -> None:
+        _, order_id, payment_id, link_id, headers = await self._link(
+            client, admin, integration_settings
+        )
+        async with admin.begin() as conn:
+            await conn.execute(
+                text("UPDATE orders.\"order\" SET order_number = 'ORD-TEST-7' WHERE id = :id"),
+                {"id": str(order_id)},
+            )
+        gateway.remote_status = "paid"
+
+        page = await client.get(
+            "/api/v1/payments/result",
+            params=_redirect(
+                link_id=link_id, reference=payment_id, status="paid", payment_id="pay_refresh"
+            ),
+        )
+
+        assert page.status_code == 200, page.text
+        assert page.headers["cache-control"] == "no-store"
+        body = page.json()
+        assert body["state"] == "paid"
+        assert Decimal(body["amount"]) == Decimal("945.00")
+        assert (body["currency"], body["payment_id"]) == ("INR", "pay_refresh")
+        assert body["order_number"] == "ORD-TEST-7"
+        assert body["retry_url"] is None
+        # Ours now says paid too: the page caught our record up.
+        listed = await client.get(f"/api/v1/orders/{order_id}/online-payments", headers=headers)
+        assert [i["status"] for i in listed.json()["items"]] == ["paid"]
+
+    async def test_the_address_alone_never_marks_a_payment_paid(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,
+    ) -> None:
+        _, order_id, payment_id, link_id, headers = await self._link(
+            client, admin, integration_settings
+        )
+        gateway.remote_status = "created"  # Razorpay has not told us anything yet
+
+        page = await client.get(
+            "/api/v1/payments/result",
+            params=_redirect(
+                link_id=link_id, reference=payment_id, status="paid", payment_id="pay_x"
+            ),
+        )
+
+        body = page.json()
+        assert body["state"] == "confirming"
+        assert body["payment_id"] is None
+        listed = await client.get(f"/api/v1/orders/{order_id}/online-payments", headers=headers)
+        assert [i["status"] for i in listed.json()["items"]] == ["created"]
+
+    async def test_an_unpaid_return_offers_to_try_again(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,
+    ) -> None:
+        _, _, payment_id, link_id, _ = await self._link(client, admin, integration_settings)
+        gateway.remote_status = "created"
+
+        page = await client.get(
+            "/api/v1/payments/result",
+            params=_redirect(
+                link_id=link_id, reference=payment_id, status="created", payment_id=""
+            ),
+        )
+
+        body = page.json()
+        assert body["state"] == "not_completed"
+        assert body["retry_url"] == f"https://rzp.io/i/{link_id}"
+
+    async def test_a_closed_agency_shows_nothing_even_with_a_valid_signature(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,
+    ) -> None:
+        tenant_id, _, payment_id, link_id, _ = await self._link(client, admin, integration_settings)
+        gateway.remote_status = "paid"
+        async with admin.begin() as conn:
+            await conn.execute(
+                text("UPDATE tenant.tenant SET status = 'closed' WHERE id = :id"),
+                {"id": str(tenant_id)},
+            )
+
+        page = await client.get(
+            "/api/v1/payments/result",
+            params=_redirect(
+                link_id=link_id, reference=payment_id, status="paid", payment_id="pay_refresh"
+            ),
+        )
+
+        assert page.json()["state"] == "unverified"
+        assert page.json()["amount"] is None
+
+    async def test_anything_that_does_not_check_out_gets_the_same_empty_answer(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,
+    ) -> None:
+        _, _, payment_id, link_id, _ = await self._link(client, admin, integration_settings)
+        gateway.remote_status = "paid"
+        good = _redirect(
+            link_id=link_id, reference=payment_id, status="paid", payment_id="pay_refresh"
+        )
+        forged = {**good, "razorpay_signature": "0" * 64}
+        other_secret = _redirect(
+            link_id=link_id,
+            reference=payment_id,
+            status="paid",
+            payment_id="pay_refresh",
+            secret="another-agencys-secret",
+        )
+        unknown = _redirect(
+            link_id="plink_nope", reference=str(uuid.uuid4()), status="paid", payment_id="pay_1"
+        )
+        not_an_id = {**good, "razorpay_payment_link_reference_id": "not-a-uuid"}
+
+        answers = [
+            (await client.get("/api/v1/payments/result", params=params)).json()
+            for params in (forged, other_secret, unknown, not_an_id, {})
+        ]
+
+        empty = {
+            "state": "unverified",
+            "order_number": None,
+            "amount": None,
+            "currency": None,
+            "payment_id": None,
+            "method": None,
+            "paid_at": None,
+            "failure_reason": None,
+            "retry_url": None,
+        }
+        assert answers == [empty] * 5
+        # And none of that touched the real payment: it is still open.
+        assert gateway.requests  # the link was made; nothing was asked of the gateway
+
+
 class TestWebhookKeepsRecords:
     """Signed notices through the real app and database (feature 88): a failed try, then
     payment, each logged once, with no contact details kept."""

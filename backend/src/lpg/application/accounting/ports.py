@@ -337,6 +337,14 @@ class OnlinePaymentEventRepository(Protocol):
         """Every logged notice for one online payment, oldest first."""
 
 
+class OnlinePaymentTenantResolver(Protocol):
+    """Which agency an online payment belongs to, asked before any tenant is
+    known (the public result page has no sign-in).
+    """
+
+    async def resolve(self, online_payment_id: uuid.UUID) -> uuid.UUID | None: ...
+
+
 class ProofOfDeliveryReader(Protocol):
     """Read side of the order context's proof of delivery, which holds what
     the driver collected at the door (`payment-flow.md` Path B).

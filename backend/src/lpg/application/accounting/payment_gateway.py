@@ -50,6 +50,20 @@ class PaymentLink:
 
 
 @dataclass(frozen=True, slots=True)
+class RedirectParams:
+    """What a gateway appends to the address it sends the customer back to
+    after the hosted page. Anyone can type these into a browser, so they are
+    proof of nothing until the gateway's signature over them checks out.
+    """
+
+    payment_id: str
+    link_id: str
+    reference_id: str
+    link_status: str
+    signature: str
+
+
+@dataclass(frozen=True, slots=True)
 class GatewayFailure:
     """One failed try at paying a link (a declined card, a UPI timeout)."""
 
@@ -101,6 +115,12 @@ class PaymentGateway(Protocol):
     async def create_payment_link(self, request: PaymentLinkRequest) -> PaymentLink: ...
 
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus: ...
+
+    def verify_redirect(self, params: RedirectParams) -> bool:
+        """Whether the gateway signed these return-address parameters with
+        this account's secret. Never raises: a bad signature is just `False`.
+        """
+        ...
 
     def parse_webhook(
         self, body: bytes, signature: str | None, event_id: str | None = None

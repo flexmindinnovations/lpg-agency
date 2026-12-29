@@ -17,7 +17,10 @@ from typing import Annotated
 from fastapi import Depends
 
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
-from lpg.application.accounting.online_payments import HandlePaymentWebhookUseCase
+from lpg.application.accounting.online_payments import (
+    GetPaymentResultUseCase,
+    HandlePaymentWebhookUseCase,
+)
 from lpg.application.accounting.payment_credentials import (
     PaymentCredentialRepository,
     Source,
@@ -26,7 +29,7 @@ from lpg.application.accounting.payment_credentials import (
 )
 from lpg.application.accounting.payment_gateway import PaymentGateway
 from lpg.application.accounting.payment_verification import IfscDirectory
-from lpg.application.accounting.ports import OnlinePaymentRepository
+from lpg.application.accounting.ports import OnlinePaymentRepository, OnlinePaymentTenantResolver
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.customer.ports import FieldEncryptor
 
@@ -128,6 +131,70 @@ def get_payment_webhook_use_case_factory() -> WebhookUseCaseFactory:
                 )
 
     return _factory
+
+
+ResultUseCaseFactory = Callable[["uuid.UUID"], AbstractAsyncContextManager[GetPaymentResultUseCase]]
+
+
+def get_payment_result_use_case_factory(
+    platform_gateway: Annotated[PaymentGateway, Depends(get_platform_gateway)],
+) -> ResultUseCaseFactory:
+    """Mint a `GetPaymentResultUseCase` for the public page shown after paying.
+
+    The page has no sign-in, so the session is opened for the tenant the
+    payment id resolved to, and the gateway is that agency's own Razorpay
+    account if it saved a key, else the platform default (ADR-067): the one
+    whose secret signed the return address.
+    """
+    from lpg.api.app import get_app_state
+    from lpg.application.common.tenant import RequestTenantContext
+    from lpg.config.settings import get_settings
+    from lpg.infrastructure.payments.credentials import resolve_payment_gateway
+    from lpg.infrastructure.persistence.repositories.accounting import (
+        SqlAlchemyInvoiceRepository,
+        SqlAlchemyOnlinePaymentRepository,
+        SqlAlchemyPaymentCredentialRepository,
+    )
+    from lpg.infrastructure.persistence.repositories.order import SqlAlchemyOrderRepository
+    from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+
+    state = get_app_state()
+    database = state.database
+    if database is None:
+        msg = "Database is not connected — the application lifespan has not run."
+        raise RuntimeError(msg)
+
+    @asynccontextmanager
+    async def _factory(tenant_id: uuid.UUID) -> AsyncGenerator[GetPaymentResultUseCase]:
+        tenant_context = RequestTenantContext(tenant_id=tenant_id)
+        async for session in database.open_session(tenant_id=tenant_id):
+            uow = SqlAlchemyUnitOfWork(
+                session, tenant_context, event_dispatcher=state.event_dispatcher
+            )
+            async with uow:
+                credentials = SqlAlchemyPaymentCredentialRepository(uow, get_field_encryptor())
+                yield GetPaymentResultUseCase(
+                    order_repository=SqlAlchemyOrderRepository(uow),
+                    invoice_repository=SqlAlchemyInvoiceRepository(uow),
+                    online_payment_repository=SqlAlchemyOnlinePaymentRepository(uow),
+                    gateway=await resolve_payment_gateway(
+                        get_settings(), credentials, fallback=lambda _settings: platform_gateway
+                    ),
+                    unit_of_work=uow,
+                )
+
+    return _factory
+
+
+def get_online_payment_tenant_resolver() -> OnlinePaymentTenantResolver:
+    from lpg.api.app import get_app_state
+    from lpg.infrastructure.payments.tenant_resolver import SqlOnlinePaymentTenantResolver
+
+    database = get_app_state().database
+    if database is None:
+        msg = "Database is not connected — the application lifespan has not run."
+        raise RuntimeError(msg)
+    return SqlOnlinePaymentTenantResolver(database)
 
 
 CredentialScopeFactory = Callable[

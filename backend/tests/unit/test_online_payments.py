@@ -9,6 +9,7 @@ import hashlib
 import hmac
 import json
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
@@ -19,6 +20,7 @@ import pytest
 from lpg.application.accounting.online_payments import (
     CreateOrderPaymentLinkCommand,
     CreateOrderPaymentLinkUseCase,
+    GetPaymentResultUseCase,
     HandlePaymentWebhookUseCase,
     OrderPaymentScope,
     RefreshOnlinePaymentCommand,
@@ -31,6 +33,7 @@ from lpg.application.accounting.payment_gateway import (
     PaymentLink,
     PaymentLinkRequest,
     PaymentLinkStatus,
+    RedirectParams,
 )
 from lpg.application.accounting.use_cases import (
     GenerateInvoiceForOrderUseCase,
@@ -137,6 +140,8 @@ class _FakeGateway:
         self.requests: list[PaymentLinkRequest] = []
         self.status = PaymentLinkStatus(link_id="", status="created")
         self.fail = False
+        self.redirect_valid = True
+        self.unreachable = False
 
     async def verify_credentials(self) -> None:
         return None
@@ -149,7 +154,13 @@ class _FakeGateway:
         return PaymentLink(link_id=f"plink_{len(self.requests)}", short_url="https://rzp.io/i/x")
 
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus:  # noqa: ARG002
+        if self.unreachable:
+            msg = "gateway down"
+            raise PaymentGatewayError(msg)
         return self.status
+
+    def verify_redirect(self, params: RedirectParams) -> bool:  # noqa: ARG002
+        return self.redirect_valid
 
     def parse_webhook(
         self, body: bytes, signature: str | None, event_id: str | None = None
@@ -707,6 +718,148 @@ class TestWebhookRecords:
         repos["event_repository"].exists.assert_not_awaited()
 
 
+class TestPaymentResult:
+    """The public page after paying (feature 88): detail only behind a valid
+    signature, and the state shown is ours."""
+
+    @staticmethod
+    def _use_case(
+        payment: OnlinePayment | None, gateway: _FakeGateway
+    ) -> tuple[GetPaymentResultUseCase, dict[str, MagicMock]]:
+        order = _order()
+        order.order_number = "ORD-2026-0042"
+        repos = _repos(order)
+        repos["online_payment_repository"].get_by_id = AsyncMock(return_value=payment)
+        use_case = GetPaymentResultUseCase(
+            order_repository=repos["order_repository"],
+            invoice_repository=repos["invoice_repository"],
+            online_payment_repository=repos["online_payment_repository"],
+            gateway=gateway,
+            unit_of_work=repos["unit_of_work"],
+        )
+        return use_case, repos
+
+    @staticmethod
+    def _params(payment: OnlinePayment, *, status: str = "paid") -> RedirectParams:
+        return RedirectParams(
+            payment_id="pay_1",
+            link_id=payment.provider_link_id,
+            reference_id=str(payment.id),
+            link_status=status,
+            signature="sig",
+        )
+
+    async def test_a_paid_payment_shows_its_details(self) -> None:
+        payment = _payment()
+        payment.mark_paid(
+            provider_payment_id="pay_1",
+            payment_method="card",
+            paid_at=NOW,
+            method_detail="Visa credit card ending 4242",
+        )
+        use_case, repos = self._use_case(payment, _FakeGateway())
+
+        result = await use_case.execute(payment.id, self._params(payment))
+
+        assert result.state == "paid"
+        assert (result.order_number, result.amount, result.currency) == (
+            "ORD-2026-0042",
+            Decimal("500.00"),
+            "INR",
+        )
+        assert (result.payment_id, result.method) == ("pay_1", "Visa credit card ending 4242")
+        assert result.retry_url is None
+        repos["unit_of_work"].commit.assert_not_awaited()
+
+    async def test_nothing_is_shown_without_a_valid_signature(self) -> None:
+        payment = _payment(status="paid")
+        gateway = _FakeGateway()
+        gateway.redirect_valid = False
+        use_case, _ = self._use_case(payment, gateway)
+
+        result = await use_case.execute(payment.id, self._params(payment))
+
+        assert result.state == "unverified"
+        assert (result.order_number, result.amount, result.payment_id) == (None, None, None)
+
+    async def test_ids_that_do_not_belong_together_show_nothing(self) -> None:
+        payment = _payment(status="paid")
+        use_case, _ = self._use_case(payment, _FakeGateway())
+        other_link = RedirectParams("pay_1", "plink_other", str(payment.id), "paid", "sig")
+        other_ref = RedirectParams(
+            "pay_1", payment.provider_link_id, str(uuid.uuid4()), "paid", "sig"
+        )
+
+        assert (await use_case.execute(payment.id, other_link)).state == "unverified"
+        assert (await use_case.execute(payment.id, other_ref)).state == "unverified"
+
+    async def test_an_unknown_payment_shows_nothing(self) -> None:
+        use_case, _ = self._use_case(None, _FakeGateway())
+        params = RedirectParams("pay_1", "plink_x", str(uuid.uuid4()), "paid", "sig")
+        assert (await use_case.execute(uuid.uuid4(), params)).state == "unverified"
+
+    async def test_a_payment_we_have_not_heard_about_is_confirmed_with_the_gateway(self) -> None:
+        payment = _payment()
+        gateway = _FakeGateway()
+        gateway.status = PaymentLinkStatus(
+            link_id=payment.provider_link_id,
+            status="paid",
+            provider_payment_id="pay_1",
+            payment_method="upi",
+            paid_at=NOW,
+        )
+        use_case, repos = self._use_case(payment, gateway)
+
+        result = await use_case.execute(payment.id, self._params(payment))
+
+        assert result.state == "paid"
+        assert payment.status == "paid"
+        repos["unit_of_work"].commit.assert_awaited_once()
+
+    async def test_the_page_says_confirming_when_the_gateway_cannot_be_reached(self) -> None:
+        payment = _payment()
+        gateway = _FakeGateway()
+        gateway.unreachable = True
+        use_case, repos = self._use_case(payment, gateway)
+
+        result = await use_case.execute(payment.id, self._params(payment))
+
+        assert result.state == "confirming"
+        assert payment.status == "created"
+        repos["unit_of_work"].commit.assert_not_awaited()
+
+    async def test_the_address_alone_never_marks_a_payment_paid(self) -> None:
+        payment = _payment()
+        use_case, _ = self._use_case(payment, _FakeGateway())  # gateway still says "created"
+
+        result = await use_case.execute(payment.id, self._params(payment, status="paid"))
+
+        assert result.state == "confirming"
+        assert payment.status == "created"
+        assert result.payment_id is None
+
+    async def test_an_unpaid_return_offers_to_try_again_with_the_last_reason(self) -> None:
+        payment = _payment(expires_at=datetime.now(UTC) + timedelta(days=1))
+        payment.record_failed_attempt(code="X", reason="Card declined", failed_at=NOW)
+        use_case, _ = self._use_case(payment, _FakeGateway())
+
+        result = await use_case.execute(payment.id, self._params(payment, status="created"))
+
+        assert result.state == "not_completed"
+        assert result.failure_reason == "Card declined"
+        assert result.retry_url == "https://rzp.io/i/abc"
+
+    async def test_an_expired_link_offers_no_retry(self) -> None:
+        payment = _payment(status="expired")
+        use_case, _ = self._use_case(payment, _FakeGateway())
+
+        result = await use_case.execute(payment.id, self._params(payment, status="expired"))
+
+        assert result.state == "not_completed"
+        assert result.retry_url is None
+        assert result.failure_reason is None
+
+
 # ---------------------------------------------------------------------------
 # Razorpay adapter
 # ---------------------------------------------------------------------------
@@ -794,6 +947,30 @@ class TestRazorpayAdapter:
         assert status.status == "paid"
         assert status.provider_payment_id == "pay_1"
         assert status.notes == {"tenant_id": "t"}
+
+    def test_redirect_is_verified_with_the_key_secret(self) -> None:
+        params = RedirectParams("pay_1", "plink_1", "ref-1", "paid", "")
+        message = "plink_1|ref-1|paid|pay_1"
+        good = hmac.new(b"secret", message.encode(), hashlib.sha256).hexdigest()
+        assert _gateway().verify_redirect(replace(params, signature=good))
+
+    def test_redirect_signed_with_the_webhook_secret_is_refused(self) -> None:
+        params = RedirectParams("pay_1", "plink_1", "ref-1", "paid", "")
+        message = "plink_1|ref-1|paid|pay_1"
+        wrong = hmac.new(WEBHOOK_SECRET.encode(), message.encode(), hashlib.sha256).hexdigest()
+        assert not _gateway().verify_redirect(replace(params, signature=wrong))
+
+    def test_redirect_with_any_changed_value_or_no_signature_is_refused(self) -> None:
+        message = "plink_1|ref-1|paid|pay_1"
+        good = hmac.new(b"secret", message.encode(), hashlib.sha256).hexdigest()
+        gateway = _gateway()
+        for pay, link, ref, status, signature in (
+            ("pay_2", "plink_1", "ref-1", "paid", good),
+            ("pay_1", "plink_1", "ref-1", "created", good),
+            ("pay_1", "plink_1", "ref-1", "paid", ""),
+            ("pay_1", "plink_1", "ref-1", "paid", "zz"),
+        ):
+            assert not gateway.verify_redirect(RedirectParams(pay, link, ref, status, signature))
 
     def test_webhook_signature_is_required(self) -> None:
         body = b'{"event": "payment_link.paid"}'

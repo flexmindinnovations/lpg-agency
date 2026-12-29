@@ -9,13 +9,19 @@ production unless `LPG_PAYMENTS_ALLOW_MOCK=true`.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import uuid
 from typing import TYPE_CHECKING
 
 from lpg.application.accounting.payment_gateway import PaymentLink, PaymentLinkStatus
 
 if TYPE_CHECKING:
-    from lpg.application.accounting.payment_gateway import PaymentLinkRequest
+    from lpg.application.accounting.payment_gateway import PaymentLinkRequest, RedirectParams
+
+#: Not a secret: the demo gateway moves no money, so its return-address
+#: signature only has to be reproducible by a local run and by the tests.
+MOCK_REDIRECT_SECRET = "mock-gateway-redirect-secret"  # noqa: S105
 
 
 class MockPaymentGateway:
@@ -37,6 +43,16 @@ class MockPaymentGateway:
 
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus:
         return PaymentLinkStatus(link_id=link_id, status="created")
+
+    def verify_redirect(self, params: RedirectParams) -> bool:
+        """The demo gateway signs with a fixed development secret, so a local
+        run and the tests can build a return address that checks out.
+        """
+        message = "|".join(
+            (params.link_id, params.reference_id, params.link_status, params.payment_id)
+        )
+        expected = hmac.new(MOCK_REDIRECT_SECRET.encode(), message.encode(), hashlib.sha256)
+        return hmac.compare_digest(expected.hexdigest(), params.signature)
 
     def parse_webhook(
         self,

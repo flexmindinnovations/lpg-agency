@@ -21,7 +21,7 @@ funnel through `_apply_gateway_status`, so they cannot disagree.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
@@ -35,6 +35,7 @@ from lpg.application.accounting.payment_gateway import (
     PaymentGatewayError,
     PaymentLinkRequest,
     PaymentLinkStatus,
+    RedirectParams,
 )
 from lpg.application.accounting.ports import GatewayEventEntry
 from lpg.application.accounting.use_cases import apply_online_payments_to_invoice
@@ -399,6 +400,129 @@ class RefreshOnlinePaymentUseCase:
         )
         await self._unit_of_work.commit()
         return online_payment
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentResult:
+    """What the public page shown after paying may say (feature 88).
+
+    `state` is one of `paid`, `confirming` (the customer paid and we are
+    still waiting to hear), `not_completed`, or `unverified` (the return
+    address did not check out: every other field is then empty, so the
+    answer gives away nothing about which payments exist).
+    """
+
+    state: str
+    order_number: str | None = None
+    amount: Decimal | None = None
+    currency: str | None = None
+    payment_id: str | None = None
+    method: str | None = None
+    paid_at: datetime | None = None
+    failure_reason: str | None = None
+    retry_url: str | None = None
+
+
+UNVERIFIED_RESULT = PaymentResult(state="unverified")
+
+
+class GetPaymentResultUseCase:
+    """Answer the public page a customer lands on after the hosted payment.
+
+    The address carries the gateway's own signature over the payment; it is
+    the only thing that lets this answer show any detail. The state shown is
+    **ours**: while our record still says the link is open we ask the gateway
+    directly (the webhook may not have arrived yet), so the redirect decides
+    what the customer sees, never whether money moved.
+    """
+
+    def __init__(
+        self,
+        *,
+        order_repository: OrderRepository,
+        invoice_repository: InvoiceRepository,
+        online_payment_repository: OnlinePaymentRepository,
+        gateway: PaymentGateway,
+        unit_of_work: UnitOfWork,
+    ) -> None:
+        self._order_repository = order_repository
+        self._invoice_repository = invoice_repository
+        self._online_payment_repository = online_payment_repository
+        self._gateway = gateway
+        self._unit_of_work = unit_of_work
+
+    async def execute(self, online_payment_id: uuid.UUID, params: RedirectParams) -> PaymentResult:
+        online_payment = await self._online_payment_repository.get_by_id(online_payment_id)
+        if (
+            online_payment is None
+            or params.reference_id != str(online_payment.id)
+            or params.link_id != online_payment.provider_link_id
+            or not self._gateway.verify_redirect(params)
+        ):
+            return UNVERIFIED_RESULT
+
+        # Read the order before any commit: the tenant is set per transaction,
+        # so once `_catch_up` commits, a further query is outside the agency
+        # and row-level security (rightly) hides the order.
+        order = await self._order_repository.get_by_id(online_payment.order_id)
+        if online_payment.status == "created" and self._gateway.is_configured:
+            await self._catch_up(online_payment)
+
+        return self._result(
+            online_payment,
+            order_number=None if order is None else order.order_number,
+            redirect_status=params.link_status,
+        )
+
+    async def _catch_up(self, online_payment: OnlinePayment) -> None:
+        """Ask the gateway where the link stands; a failed ask just leaves
+        the page saying we are still confirming.
+        """
+        try:
+            status = await self._gateway.fetch_payment_link(online_payment.provider_link_id)
+        except PaymentGatewayError:
+            _logger.warning(
+                "payment_result_gateway_unreachable", online_payment_id=str(online_payment.id)
+            )
+            return
+        await _apply_gateway_status(
+            online_payment=online_payment,
+            status=status,
+            invoice_repository=self._invoice_repository,
+            online_payment_repository=self._online_payment_repository,
+        )
+        await self._unit_of_work.commit()
+
+    @staticmethod
+    def _result(
+        online_payment: OnlinePayment, *, order_number: str | None, redirect_status: str
+    ) -> PaymentResult:
+        base = PaymentResult(
+            state="not_completed",
+            order_number=order_number,
+            amount=online_payment.amount,
+            currency=online_payment.currency,
+        )
+        if online_payment.status == "paid":
+            return replace(
+                base,
+                state="paid",
+                payment_id=online_payment.provider_payment_id,
+                method=online_payment.method_detail or online_payment.payment_method,
+                paid_at=online_payment.paid_at,
+            )
+        link_open = online_payment.status == "created" and (
+            online_payment.expires_at is None or online_payment.expires_at > datetime.now(UTC)
+        )
+        if link_open and redirect_status == "paid":
+            return replace(base, state="confirming")
+        return replace(
+            base,
+            failure_reason=online_payment.failure_reason
+            if online_payment.failed_attempts
+            else None,
+            retry_url=online_payment.short_url if link_open else None,
+        )
 
 
 class SimulateOnlinePaymentPaidUseCase:

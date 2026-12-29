@@ -217,3 +217,20 @@ class TestPaymentDetails:
         )
         assert failure_of({"error_reason": "payment_failed"}) == (None, "payment_failed")
         assert failure_of({}) == (None, None)
+
+
+class TestMockGatewayRedirect:
+    def test_the_demo_gateway_signs_with_a_fixed_development_secret(self) -> None:
+        import hashlib
+        import hmac
+
+        from lpg.application.accounting.payment_gateway import RedirectParams
+        from lpg.infrastructure.payments.mock import MOCK_REDIRECT_SECRET, MockPaymentGateway
+
+        gateway = MockPaymentGateway(public_base_url="http://localhost")
+        message = "plink_1|ref-1|paid|pay_1"
+        good = hmac.new(MOCK_REDIRECT_SECRET.encode(), message.encode(), hashlib.sha256)
+        assert gateway.verify_redirect(
+            RedirectParams("pay_1", "plink_1", "ref-1", "paid", good.hexdigest())
+        )
+        assert not gateway.verify_redirect(RedirectParams("pay_1", "plink_1", "ref-1", "paid", "x"))

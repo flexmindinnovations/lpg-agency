@@ -30,6 +30,7 @@ from lpg.application.accounting.payment_gateway import (
     PaymentGatewayError,
     PaymentLink,
     PaymentLinkStatus,
+    RedirectParams,
 )
 from lpg.config.logging import get_logger
 from lpg.infrastructure.payments.razorpay_event import (
@@ -192,6 +193,18 @@ class RazorpayPaymentGateway:
             paid_at=paid_at,
             notes=_notes(body),
         )
+
+    def verify_redirect(self, params: RedirectParams) -> bool:
+        """Razorpay signs `link id | reference id | link status | payment id`
+        with the account's **key secret** (not the webhook secret).
+        """
+        if not self._key_secret or not params.signature:
+            return False
+        message = "|".join(
+            (params.link_id, params.reference_id, params.link_status, params.payment_id)
+        )
+        expected = hmac.new(self._key_secret.encode(), message.encode(), hashlib.sha256)
+        return hmac.compare_digest(expected.hexdigest(), params.signature)
 
     def verify_signature(self, body: bytes, signature: str | None) -> None:
         if not self._webhook_secret or not signature:

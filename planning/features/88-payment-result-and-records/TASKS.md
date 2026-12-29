@@ -6,7 +6,7 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - [x] 1. Backend model: new columns on `online_payment`, the `online_payment_event` table (append-only, RLS), the allowlist minimiser, migration, and the backfill of invoice payment references.
 - [x] 2. Webhook: log each verified event once by event id, store the extra fields from the paid event, handle `payment.failed` when it names our link, skip repeats.
 - [x] 3. Invoice: the invoice payment line carries the Razorpay payment id as its reference.
-- [ ] 4. Redirect check and result endpoint: gateway `verify_redirect` (Razorpay HMAC, mock), tenant lookup function, public rate-limited `GET /payments/result`, server-side refresh while pending, neutral answers, no query logging.
+- [x] 4. Redirect check and result endpoint: gateway `verify_redirect` (Razorpay HMAC, mock), tenant lookup function, public rate-limited `GET /payments/result`, server-side refresh while pending, neutral answers, no query logging.
 - [ ] 5. Callback address default (`<dashboard_url>/payment-result`), env examples and `DEPLOY.md`.
 - [ ] 6. API: the new fields on `OnlinePaymentResponse`, staff gateway-log read, OpenAPI and the generated dashboard and mobile clients.
 - [ ] 7. Dashboard: public `/payment-result` page, its states, polling, spec and browser check against a faked API.
@@ -24,3 +24,5 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - The `payment.failed` and `payment_link.paid` payloads carry customer contact details; the minimiser (task 1) is an allowlist, so a new field Razorpay adds later is dropped by default.
 - `Sign-in` for a deep link: the customer app's router sends an unauthenticated user to `/login` and then to `/`, so the target is lost. Task 12 fixes it for app links only.
 - The event log's `outcome` value `duplicate` is never written: a repeat is recognised before logging and the unique key blocks a second row. It stays in the table's check as a spare value; drop it if it is still unused when the feature closes.
+- The redirect signature formula (`link id | reference id | link status | payment id`, HMAC-SHA256 with the key secret) is from Razorpay's documented behaviour and is not yet proven against a real test payment. If it does not match, the page shows "We are checking your payment" and no detail, never a wrong one; task 10 confirms it.
+
