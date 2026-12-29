@@ -191,6 +191,8 @@ export type { OmcReturnResponse } from './models/omc-return-response';
 export type { OnboardingDraftListResponse } from './models/onboarding-draft-list-response';
 export type { OnboardingDraftResponse } from './models/onboarding-draft-response';
 export type { OnlinePaymentAvailabilityResponse } from './models/online-payment-availability-response';
+export type { OnlinePaymentEventListResponse } from './models/online-payment-event-list-response';
+export type { OnlinePaymentEventResponse } from './models/online-payment-event-response';
 export type { OnlinePaymentListResponse } from './models/online-payment-list-response';
 export type { OnlinePaymentResponse } from './models/online-payment-response';
 export type { OperationsSnapshotResponse } from './models/operations-snapshot-response';
@@ -216,6 +218,7 @@ export type { PaymentMethodOptionResponse } from './models/payment-method-option
 export type { PaymentMethodsResponse } from './models/payment-methods-response';
 export type { PaymentProfileResponse } from './models/payment-profile-response';
 export type { PaymentResponse } from './models/payment-response';
+export type { PaymentResultResponse } from './models/payment-result-response';
 export type { PendingCancellationResponse } from './models/pending-cancellation-response';
 export type { PendingDeviceCountResponse } from './models/pending-device-count-response';
 export type { PlaceSearchResponse } from './models/place-search-response';

@@ -107,6 +107,11 @@ class ListOrderOnlinePaymentsQuery(Query):
 
 
 @dataclass(frozen=True, slots=True)
+class ListOnlinePaymentEventsQuery(Query):
+    online_payment_id: uuid.UUID
+
+
+@dataclass(frozen=True, slots=True)
 class RefreshOnlinePaymentCommand(Command):
     tenant_id: uuid.UUID
     online_payment_id: uuid.UUID
@@ -347,6 +352,28 @@ class ListOrderOnlinePaymentsUseCase:
     async def execute(self, query: ListOrderOnlinePaymentsQuery) -> list[OnlinePayment]:
         order = await _get_scoped_order(self._order_repository, query.order_id, query.scope)
         return await self._online_payment_repository.list_for_order(order.id)
+
+
+class ListOnlinePaymentEventsUseCase:
+    """What the gateway sent about one payment, oldest first: the audit view
+    behind `payments:audit` (feature 88).
+    """
+
+    def __init__(
+        self,
+        *,
+        online_payment_repository: OnlinePaymentRepository,
+        event_repository: OnlinePaymentEventRepository,
+    ) -> None:
+        self._online_payment_repository = online_payment_repository
+        self._event_repository = event_repository
+
+    async def execute(self, query: ListOnlinePaymentEventsQuery) -> list[GatewayEventEntry]:
+        online_payment = await self._online_payment_repository.get_by_id(query.online_payment_id)
+        if online_payment is None:
+            msg = f"No online payment visible with id {query.online_payment_id}."
+            raise NotFoundError(msg, online_payment_id=str(query.online_payment_id))
+        return await self._event_repository.list_for_payment(online_payment.id)
 
 
 class RefreshOnlinePaymentUseCase:

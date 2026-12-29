@@ -29,10 +29,37 @@ class OnlinePaymentResponse(BaseModel):
     payment_method: str | None
     applied_to_invoice: bool
     created_at: datetime
+    provider_payment_id: str | None = Field(
+        default=None,
+        description="The gateway's payment id: what to quote to the gateway or a bank.",
+    )
+    method_detail: str | None = Field(
+        default=None, description='How it was paid, masked: "Visa credit card ending 4242".'
+    )
+    failure_reason: str | None = Field(
+        default=None, description="Why the last try failed, in the gateway's words."
+    )
+    failed_attempts: int = Field(default=0, description="How many tries on this link failed.")
+    last_failed_at: datetime | None = None
 
 
 class OnlinePaymentListResponse(BaseModel):
     items: list[OnlinePaymentResponse]
+
+
+class OnlinePaymentEventResponse(BaseModel):
+    """One notice the gateway sent about a payment, as logged (minimised: no
+    customer contact details)."""
+
+    event_id: str = Field(description="The gateway's own id for this notice.")
+    event_type: str
+    outcome: Literal["applied", "ignored", "duplicate", "unknown_link"]
+    received_at: datetime
+    payload: dict[str, object]
+
+
+class OnlinePaymentEventListResponse(BaseModel):
+    items: list[OnlinePaymentEventResponse]
 
 
 PaymentResultState = Literal["paid", "confirming", "not_completed", "unverified"]

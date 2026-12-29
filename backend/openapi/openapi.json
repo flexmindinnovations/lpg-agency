@@ -9005,6 +9005,65 @@
         "title": "OnlinePaymentAvailabilityResponse",
         "type": "object"
       },
+      "OnlinePaymentEventListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OnlinePaymentEventResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OnlinePaymentEventListResponse",
+        "type": "object"
+      },
+      "OnlinePaymentEventResponse": {
+        "description": "One notice the gateway sent about a payment, as logged (minimised: no\ncustomer contact details).",
+        "properties": {
+          "event_id": {
+            "description": "The gateway's own id for this notice.",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "ignored",
+              "duplicate",
+              "unknown_link"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_type",
+          "outcome",
+          "received_at",
+          "payload"
+        ],
+        "title": "OnlinePaymentEventResponse",
+        "type": "object"
+      },
       "OnlinePaymentListResponse": {
         "properties": {
           "items": {
@@ -9053,6 +9112,24 @@
             ],
             "title": "Expires At"
           },
+          "failed_attempts": {
+            "default": 0,
+            "description": "How many tries on this link failed.",
+            "title": "Failed Attempts",
+            "type": "integer"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last try failed, in the gateway's words.",
+            "title": "Failure Reason"
+          },
           "invoice_id": {
             "anyOf": [
               {
@@ -9064,6 +9141,30 @@
               }
             ],
             "title": "Invoice Id"
+          },
+          "last_failed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failed At"
+          },
+          "method_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it was paid, masked: \"Visa credit card ending 4242\".",
+            "title": "Method Detail"
           },
           "online_payment_id": {
             "format": "uuid",
@@ -9106,6 +9207,18 @@
           "provider": {
             "title": "Provider",
             "type": "string"
+          },
+          "provider_payment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The gateway's payment id: what to quote to the gateway or a bank.",
+            "title": "Provider Payment Id"
           },
           "status": {
             "enum": [
@@ -26150,6 +26263,53 @@
           }
         },
         "summary": "Whether online payment can be offered in this environment",
+        "tags": [
+          "Online Payments"
+        ]
+      }
+    },
+    "/api/v1/online-payments/{online_payment_id}/events": {
+      "get": {
+        "description": "The gateway's own log for one payment, oldest first. Each entry is the\nminimised copy kept when the notice arrived: no phone, email, UPI address\nor card holder name.",
+        "operationId": "list_online_payment_events_api_v1_online_payments__online_payment_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "online_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Online Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlinePaymentEventListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such online payment in this agency."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the payment gateway sent about one payment (agency admin, accountant)",
         "tags": [
           "Online Payments"
         ]

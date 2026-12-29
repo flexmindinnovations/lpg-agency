@@ -29,7 +29,11 @@ from lpg.application.accounting.payment_credentials import (
 )
 from lpg.application.accounting.payment_gateway import PaymentGateway
 from lpg.application.accounting.payment_verification import IfscDirectory
-from lpg.application.accounting.ports import OnlinePaymentRepository, OnlinePaymentTenantResolver
+from lpg.application.accounting.ports import (
+    OnlinePaymentEventRepository,
+    OnlinePaymentRepository,
+    OnlinePaymentTenantResolver,
+)
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.customer.ports import FieldEncryptor
 
@@ -87,6 +91,17 @@ def get_online_payment_repository(
     from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 
     return SqlAlchemyOnlinePaymentRepository(typing.cast("SqlAlchemyUnitOfWork", unit_of_work))
+
+
+def get_online_payment_event_repository(
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+) -> OnlinePaymentEventRepository:
+    from lpg.infrastructure.persistence.repositories.accounting import (
+        SqlAlchemyOnlinePaymentEventRepository,
+    )
+    from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+
+    return SqlAlchemyOnlinePaymentEventRepository(typing.cast("SqlAlchemyUnitOfWork", unit_of_work))
 
 
 WebhookUseCaseFactory = Callable[

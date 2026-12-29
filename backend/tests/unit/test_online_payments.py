@@ -22,6 +22,8 @@ from lpg.application.accounting.online_payments import (
     CreateOrderPaymentLinkUseCase,
     GetPaymentResultUseCase,
     HandlePaymentWebhookUseCase,
+    ListOnlinePaymentEventsQuery,
+    ListOnlinePaymentEventsUseCase,
     OrderPaymentScope,
     RefreshOnlinePaymentCommand,
     RefreshOnlinePaymentUseCase,
@@ -720,6 +722,42 @@ class TestWebhookRecords:
         assert payment.status == "paid"
         repos["event_repository"].record.assert_not_awaited()
         repos["event_repository"].exists.assert_not_awaited()
+
+
+class TestListOnlinePaymentEvents:
+    """The gateway log of one payment (feature 88), behind `payments:audit`."""
+
+    async def test_returns_the_log_of_a_payment_that_exists(self) -> None:
+        payment = _payment()
+        online_repo = MagicMock()
+        online_repo.get_by_id = AsyncMock(return_value=payment)
+        events = MagicMock()
+        entries = [MagicMock(), MagicMock()]
+        events.list_for_payment = AsyncMock(return_value=entries)
+        use_case = ListOnlinePaymentEventsUseCase(
+            online_payment_repository=online_repo, event_repository=events
+        )
+
+        result = await use_case.execute(ListOnlinePaymentEventsQuery(online_payment_id=payment.id))
+
+        assert result == entries
+        events.list_for_payment.assert_awaited_once_with(payment.id)
+
+    async def test_a_payment_not_visible_to_the_agency_is_not_found_and_not_looked_up(
+        self,
+    ) -> None:
+        online_repo = MagicMock()
+        online_repo.get_by_id = AsyncMock(return_value=None)
+        events = MagicMock()
+        events.list_for_payment = AsyncMock()
+        use_case = ListOnlinePaymentEventsUseCase(
+            online_payment_repository=online_repo, event_repository=events
+        )
+
+        with pytest.raises(NotFoundError):
+            await use_case.execute(ListOnlinePaymentEventsQuery(online_payment_id=uuid.uuid4()))
+
+        events.list_for_payment.assert_not_awaited()
 
 
 class TestPaymentResult:

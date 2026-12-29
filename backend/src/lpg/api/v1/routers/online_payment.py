@@ -42,6 +42,7 @@ from lpg.api.v1.dependencies.payments import (
     ResultUseCaseFactory,
     WebhookUseCaseFactory,
     get_gateway_builder,
+    get_online_payment_event_repository,
     get_online_payment_repository,
     get_online_payment_tenant_resolver,
     get_payment_credential_scope_factory,
@@ -54,6 +55,8 @@ from lpg.api.v1.dependencies.payments import (
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
 from lpg.api.v1.schemas.online_payment import (
     OnlinePaymentAvailabilityResponse,
+    OnlinePaymentEventListResponse,
+    OnlinePaymentEventResponse,
     OnlinePaymentListResponse,
     OnlinePaymentResponse,
     PaymentResultResponse,
@@ -63,6 +66,8 @@ from lpg.application.accounting.online_payments import (
     UNVERIFIED_RESULT,
     CreateOrderPaymentLinkCommand,
     CreateOrderPaymentLinkUseCase,
+    ListOnlinePaymentEventsQuery,
+    ListOnlinePaymentEventsUseCase,
     ListOrderOnlinePaymentsQuery,
     ListOrderOnlinePaymentsUseCase,
     OrderPaymentScope,
@@ -80,6 +85,7 @@ from lpg.application.accounting.payment_gateway import (
 )
 from lpg.application.accounting.ports import (
     InvoiceRepository,
+    OnlinePaymentEventRepository,
     OnlinePaymentRepository,
     OnlinePaymentTenantResolver,
 )
@@ -134,6 +140,11 @@ def _to_response(payment: OnlinePayment) -> OnlinePaymentResponse:
         payment_method=payment.payment_method,
         applied_to_invoice=payment.is_applied,
         created_at=payment.created_at,
+        provider_payment_id=payment.provider_payment_id,
+        method_detail=payment.method_detail,
+        failure_reason=payment.failure_reason,
+        failed_attempts=payment.failed_attempts,
+        last_failed_at=payment.last_failed_at,
     )
 
 
@@ -232,6 +243,50 @@ async def list_order_online_payments(
     )
     payments = await use_case.execute(ListOrderOnlinePaymentsQuery(order_id=order_id, scope=scope))
     return OnlinePaymentListResponse(items=[_to_response(p) for p in payments])
+
+
+@router.get(
+    "/online-payments/{online_payment_id}/events",
+    response_model=OnlinePaymentEventListResponse,
+    dependencies=[Depends(require_permission("payments:audit"))],
+    summary="What the payment gateway sent about one payment (agency admin, accountant)",
+    responses={404: {"description": "No such online payment in this agency."}},
+)
+async def list_online_payment_events(
+    online_payment_id: uuid.UUID,
+    online_payment_repository: Annotated[
+        OnlinePaymentRepository, Depends(get_online_payment_repository)
+    ],
+    event_repository: Annotated[
+        OnlinePaymentEventRepository, Depends(get_online_payment_event_repository)
+    ],
+) -> OnlinePaymentEventListResponse:
+    """The gateway's own log for one payment, oldest first. Each entry is the
+    minimised copy kept when the notice arrived: no phone, email, UPI address
+    or card holder name.
+    """
+    use_case = ListOnlinePaymentEventsUseCase(
+        online_payment_repository=online_payment_repository,
+        event_repository=event_repository,
+    )
+    try:
+        entries = await use_case.execute(
+            ListOnlinePaymentEventsQuery(online_payment_id=online_payment_id)
+        )
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Online payment not found.") from None
+    return OnlinePaymentEventListResponse(
+        items=[
+            OnlinePaymentEventResponse(
+                event_id=entry.provider_event_id,
+                event_type=entry.event_type,
+                outcome=entry.outcome,
+                received_at=entry.received_at,
+                payload=entry.payload,
+            )
+            for entry in entries
+        ]
+    )
 
 
 @router.post(

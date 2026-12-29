@@ -677,6 +677,102 @@ class TestWebhookKeepsRecords:
 
         listed = await client.get(f"/api/v1/orders/{order_id}/online-payments", headers=headers)
         assert listed.status_code == 200, listed.text
+        shown = listed.json()["items"][0]
+        assert shown["provider_payment_id"] == "pay_ok"
+        assert shown["method_detail"] == "Visa credit card ending 4242"
+        assert shown["failed_attempts"] == 1
+        assert shown["failure_reason"] == "Card declined by the bank"
+        assert shown["last_failed_at"] is not None
+        assert "acquirer_reference" not in shown  # the bank's number stays on our side
+
+        log = await client.get(
+            f"/api/v1/online-payments/{online_payment_id}/events", headers=headers
+        )
+        assert log.status_code == 200, log.text
+        assert [(e["event_id"], e["event_type"], e["outcome"]) for e in log.json()["items"]] == [
+            ("evt_failed_1", "payment.failed", "applied"),
+            ("evt_paid_1", "payment_link.paid", "applied"),
+        ]
+        assert "customer@example.com" not in log.text
+        assert "+919800000000" not in log.text
+
+
+class TestGatewayLogAccess:
+    """Who may read what the gateway sent (`payments:audit`, feature 88)."""
+
+    async def test_agency_admin_and_accountant_can_read_it_others_cannot(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,  # noqa: ARG002
+    ) -> None:
+        tenant_id, email = await _seed_tenant_with_staff(admin, integration_settings)
+        order_id = await _seed_order(admin, tenant_id=tenant_id, gst_percent=5)
+        headers = await _headers(client, email)
+        created = await client.post(f"/api/v1/orders/{order_id}/payment-links", headers=headers)
+        payment_id = created.json()["online_payment_id"]
+        url = f"/api/v1/online-payments/{payment_id}/events"
+
+        assert (await client.get(url, headers=headers)).status_code == 200  # accountant
+
+        for role, expected in (("agency_admin", 200), ("warehouse_staff", 403), ("driver", 403)):
+            async with admin.begin() as conn:
+                other = f"{uuid.uuid4().hex}@gateway-log.example"
+                user_id = (
+                    await conn.execute(
+                        text(
+                            "INSERT INTO identity.identity_user "
+                            "(id, tenant_id, email, password_hash, role) "
+                            "VALUES (gen_random_uuid(), :t, :e, :h, :r) RETURNING id"
+                        ),
+                        {
+                            "t": str(tenant_id),
+                            "e": other,
+                            "h": Argon2PasswordHasher(integration_settings).hash(PASSWORD),
+                            "r": role,
+                        },
+                    )
+                ).scalar_one()
+                await conn.execute(
+                    text(
+                        "INSERT INTO identity.identity_user_permission "
+                        "(id, user_id, permission_id, created_at) "
+                        "SELECT gen_random_uuid(), :u, rp.permission_id, now() "
+                        "FROM identity.role_permission rp "
+                        "JOIN identity.role r ON r.id = rp.role_id WHERE r.code = :r"
+                    ),
+                    {"u": user_id, "r": role},
+                )
+            response = await client.get(url, headers=await _headers(client, other))
+            assert response.status_code == expected, (role, response.text)
+
+    async def test_another_agencys_payment_is_not_found(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,  # noqa: ARG002
+    ) -> None:
+        tenant_id, email = await _seed_tenant_with_staff(admin, integration_settings)
+        order_id = await _seed_order(admin, tenant_id=tenant_id, gst_percent=5)
+        created = await client.post(
+            f"/api/v1/orders/{order_id}/payment-links", headers=await _headers(client, email)
+        )
+        payment_id = created.json()["online_payment_id"]
+        _, other_email = await _seed_tenant_with_staff(admin, integration_settings)
+
+        stranger = await client.get(
+            f"/api/v1/online-payments/{payment_id}/events",
+            headers=await _headers(client, other_email),
+        )
+        nothing = await client.get(
+            f"/api/v1/online-payments/{uuid.uuid4()}/events",
+            headers=await _headers(client, other_email),
+        )
+
+        assert stranger.status_code == 404
+        assert nothing.status_code == 404
 
 
 class TestOnlinePaymentFlow:
