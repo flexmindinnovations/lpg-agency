@@ -221,10 +221,42 @@ class OnlinePaymentModel(Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(Uuid())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    acquirer_reference: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    method_detail: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    failure_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    failure_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    failed_attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    last_failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), onupdate=text("now()")
     )
     version: Mapped[int] = mapped_column(Integer, server_default=text("1"))
+
+
+class OnlinePaymentEventModel(Base):
+    """One notice the payment gateway sent (append-only) - see `d5b1f8a3c694`.
+
+    `provider_event_id` is unique per provider: it is how a repeated delivery
+    is recognised and skipped. `payload` is the minimised copy (an allowlist
+    of fields, never contact details).
+    """
+
+    __tablename__ = "online_payment_event"
+    __table_args__ = {"schema": "accounting"}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE")
+    )
+    online_payment_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(), ForeignKey("accounting.online_payment.id", ondelete="SET NULL"), nullable=True
+    )
+    provider: Mapped[str] = mapped_column(String(20))
+    provider_event_id: Mapped[str] = mapped_column(String(100))
+    event_type: Mapped[str] = mapped_column(String(60))
+    outcome: Mapped[str] = mapped_column(String(20))
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class PaymentGatewayCredentialModel(Base):

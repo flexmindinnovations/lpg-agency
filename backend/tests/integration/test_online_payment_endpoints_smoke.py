@@ -291,6 +291,80 @@ class TestOnlinePaymentAvailability:
         assert anonymous.status_code == 401
 
 
+class TestPaymentRecordsRoundTrip:
+    """The extra fields kept per online payment (feature 88) survive a save and a reload."""
+
+    async def test_failed_tries_and_paid_details_are_stored(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,  # noqa: ARG002
+    ) -> None:
+        from datetime import UTC, datetime
+
+        from lpg.application.common.tenant import RequestTenantContext
+        from lpg.infrastructure.persistence.database import Database
+        from lpg.infrastructure.persistence.repositories.accounting import (
+            SqlAlchemyOnlinePaymentRepository,
+        )
+        from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+
+        tenant_id, email = await _seed_tenant_with_staff(admin, integration_settings)
+        order_id = await _seed_order(admin, tenant_id=tenant_id, gst_percent=5)
+        headers = await _headers(client, email)
+        created = await client.post(f"/api/v1/orders/{order_id}/payment-links", headers=headers)
+        assert created.status_code == 201, created.text
+        payment_id = uuid.UUID(created.json()["online_payment_id"])
+
+        database = Database(integration_settings)
+        database.connect()
+        context = RequestTenantContext(tenant_id=tenant_id)
+        try:
+            async for session in database.open_session(tenant_id=tenant_id):
+                async with SqlAlchemyUnitOfWork(session, context) as uow:
+                    repo = SqlAlchemyOnlinePaymentRepository(uow)
+                    payment = await repo.get_by_id(payment_id)
+                    assert payment is not None
+                    assert payment.failed_attempts == 0
+                    payment.record_failed_attempt(
+                        code="BAD_REQUEST_ERROR",
+                        reason="Card declined",
+                        failed_at=datetime(2026, 12, 29, 10, 0, tzinfo=UTC),
+                    )
+                    await repo.save(payment)
+                    await uow.commit()
+            async for session in database.open_session(tenant_id=tenant_id):
+                async with SqlAlchemyUnitOfWork(session, context) as uow:
+                    repo = SqlAlchemyOnlinePaymentRepository(uow)
+                    payment = await repo.get_by_id(payment_id)
+                    assert payment is not None
+                    assert (payment.failed_attempts, payment.failure_code) == (
+                        1,
+                        "BAD_REQUEST_ERROR",
+                    )
+                    assert payment.failure_reason == "Card declined"
+                    assert payment.status == "created"
+                    payment.mark_paid(
+                        provider_payment_id="pay_roundtrip",
+                        payment_method="card",
+                        paid_at=datetime(2026, 12, 29, 10, 5, tzinfo=UTC),
+                        acquirer_reference="RRN123",
+                        method_detail="Visa credit card ending 4242",
+                    )
+                    await repo.save(payment)
+                    await uow.commit()
+            async for session in database.open_session(tenant_id=tenant_id):
+                async with SqlAlchemyUnitOfWork(session, context) as uow:
+                    payment = await SqlAlchemyOnlinePaymentRepository(uow).get_by_id(payment_id)
+                    assert payment is not None
+                    assert payment.acquirer_reference == "RRN123"
+                    assert payment.method_detail == "Visa credit card ending 4242"
+                    assert payment.failed_attempts == 1
+        finally:
+            await database.disconnect()
+
+
 class TestOnlinePaymentFlow:
     async def test_prepay_link_then_webhook_marks_paid(
         self,
