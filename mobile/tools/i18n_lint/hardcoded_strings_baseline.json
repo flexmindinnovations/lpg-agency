@@ -32,7 +32,7 @@
     "apps/admin_app/lib/src/features/more/presentation/more_screen.dart": 21,
     "apps/admin_app/lib/src/features/notifications/presentation/notifications_screen.dart": 5,
     "apps/admin_app/lib/src/features/orders/presentation/create_order_screen.dart": 15,
-    "apps/admin_app/lib/src/features/orders/presentation/order_detail_screen.dart": 12,
+    "apps/admin_app/lib/src/features/orders/presentation/order_detail_screen.dart": 10,
     "apps/admin_app/lib/src/features/orders/presentation/order_list_screen.dart": 7,
     "apps/admin_app/lib/src/features/orders/presentation/order_settlement.dart": 13,
     "apps/admin_app/lib/src/features/orders/presentation/sheets/deliver_sheet.dart": 16,

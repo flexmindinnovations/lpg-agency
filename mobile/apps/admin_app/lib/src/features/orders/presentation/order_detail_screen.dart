@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../api_result.dart';
+import '../../../i18n/admin_strings.dart';
 import '../../../providers.dart';
 import '../data/orders_provider.dart';
 import '../domain/order_flow.dart';
+import '../domain/order_price_view.dart';
 import 'order_settlement.dart';
 import 'sheets/deliver_sheet.dart';
 import 'sheets/order_action_sheets.dart';
@@ -226,8 +228,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       }
     }
 
-    // A booked order has no price until the agency confirms it.
-    final priced = order.status != 'booked' || (order.totalAmount ?? 0) > 0;
+    // A booked order has no price until the agency confirms it; today's prices
+    // give an estimate meanwhile.
+    final price = OrderPriceView(order, context.strings);
     final note = orderProgressNote(order.status, tripLabel: tripLabel);
     final progress = orderProgressIndex(order.status);
 
@@ -334,18 +337,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                           ],
                         ),
                       ),
-                      Text(
-                        priced
-                            ? LpgFormat.currency(
-                                (line.unitPrice ?? 0.0) * line.quantityOrdered,
-                              )
-                            : 'Priced on confirmation',
-                        style: priced
-                            ? text.titleSmall
-                            : text.bodySmall?.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                      ),
+                      _LineAmount(price: price, line: line),
                     ],
                   ),
                 ),
@@ -353,41 +345,45 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             const SizedBox(height: LpgSpacing.sm),
             LpgCard(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (priced && order.taxAmount != null) ...[
-                    LpgKeyValueRow(
-                      label: 'Price before GST',
-                      value: LpgFormat.currency(order.totalAmount ?? 0.0),
-                    ),
-                    LpgKeyValueRow(
-                      label: 'GST',
-                      value: LpgFormat.currency(order.taxAmount!),
-                    ),
+                  if (price.breakdown.isNotEmpty) ...[
+                    for (final row in price.breakdown)
+                      LpgKeyValueRow(
+                        label: row.label,
+                        value: LpgFormat.currency(row.amount),
+                      ),
                     const Divider(),
                   ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        priced && order.taxAmount != null
-                            ? 'Total to pay'
-                            : 'Total amount',
-                        style: text.titleMedium,
+                      Flexible(
+                        child: Text(price.totalLabel, style: text.titleMedium),
                       ),
                       Text(
-                        priced
-                            ? LpgFormat.currency(order.amountToPay ?? 0.0)
-                            : 'On confirmation',
-                        style: priced
-                            ? text.headlineSmall?.copyWith(
-                                color: colors.actionPrimary,
-                              )
-                            : text.bodyMedium?.copyWith(
+                        price.total == null
+                            ? context.strings.orders.price.onConfirmation
+                            : LpgFormat.currency(price.total!),
+                        style: price.total == null
+                            ? text.bodyMedium?.copyWith(
                                 color: colors.textSecondary,
+                              )
+                            : text.headlineSmall?.copyWith(
+                                color: colors.actionPrimary,
                               ),
                       ),
                     ],
                   ),
+                  if (price.note != null) ...[
+                    const SizedBox(height: LpgSpacing.xs),
+                    Text(
+                      price.note!,
+                      style: text.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -516,5 +512,38 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           variant: LpgButtonVariant.text,
         ),
     ];
+  }
+}
+
+/// What one order line costs on the right of its card: the price, the price
+/// marked as an estimate, or a note that it comes on confirmation.
+class _LineAmount extends StatelessWidget {
+  const _LineAmount({required this.price, required this.line});
+
+  final OrderPriceView price;
+  final OrderLineResponse line;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.lpgText;
+    final colors = context.lpgColors;
+    final amount = price.lineAmount(line);
+    if (amount == null) {
+      return Text(
+        context.strings.orders.price.pricedOnConfirmation,
+        style: text.bodySmall?.copyWith(color: colors.textSecondary),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(LpgFormat.currency(amount), style: text.titleSmall),
+        if (price.isEstimate)
+          Text(
+            context.strings.orders.price.estimate,
+            style: text.bodySmall?.copyWith(color: colors.textSecondary),
+          ),
+      ],
+    );
   }
 }

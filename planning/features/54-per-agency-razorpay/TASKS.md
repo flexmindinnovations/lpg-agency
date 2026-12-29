@@ -11,3 +11,5 @@
 - [x] Docs: ADR-067, payment-flow, production checklist, integrations.env.example note
 - [ ] Follow-up: agency admin app screen for the key (dashboard only for now)
 - [ ] Follow-up: remember which account created each payment link so refresh survives a key change
+- [x] 2026-12-29: clearer warning on Online Payments when no webhook secret is saved (banner at the top and by the webhook steps; says what goes wrong, from what the code does today)
+- [ ] Follow-up: a staff "check payment" button on the invoice drawer and a re-check of the customer's open links when the app starts, so a missed webhook does not leave a paid order unpaid

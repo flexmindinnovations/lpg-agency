@@ -711,6 +711,35 @@ void main() {
       expect(o.lines.single.gstRatePercent, 5);
     });
 
+    test('reads the estimate a booked order carries', () {
+      final o = OrderResponse.fromJson({
+        ...order(),
+        'status': 'booked',
+        'total_amount': null,
+        'price_estimate': {
+          'lines': [
+            {'line_id': 'l-1', 'unit_price': '905.50'},
+          ],
+          'total_amount': '905.50',
+          'tax_amount': '45.28',
+          'payable_amount': '950.78',
+          'prices_include_gst': false,
+        },
+      });
+
+      final estimate = o.priceEstimate!;
+      expect(estimate.totalAmount, 905.5);
+      expect(estimate.taxAmount, 45.28);
+      expect(estimate.payableAmount, 950.78);
+      expect(estimate.pricesIncludeGst, isFalse);
+      expect(estimate.unitPriceOf('l-1'), 905.5);
+      expect(estimate.unitPriceOf('other'), isNull);
+    });
+
+    test('an order without an estimate has none', () {
+      expect(OrderResponse.fromJson(order()).priceEstimate, isNull);
+    });
+
     test('an answer without the new fields still has an amount to pay', () {
       final o = OrderResponse.fromJson(order(tax: null, payable: null));
 

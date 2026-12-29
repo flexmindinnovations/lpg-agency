@@ -43,6 +43,64 @@ class OrderLineResponse {
   final double? gstRatePercent;
 }
 
+/// What one line of a not-yet-confirmed order would cost per cylinder at
+/// today's prices.
+class OrderLineEstimate {
+  const OrderLineEstimate({required this.lineId, required this.unitPrice});
+
+  factory OrderLineEstimate.fromJson(Map<String, dynamic> json) =>
+      OrderLineEstimate(
+        lineId: json['line_id'] as String,
+        unitPrice: asDouble(json['unit_price']),
+      );
+
+  final String lineId;
+  final double unitPrice;
+}
+
+/// What a booked or draft order would cost at today's prices. Nothing is saved:
+/// the price is fixed when the agency confirms the order. The server sends it
+/// only on the order detail read, and only when every line has a price.
+class OrderPriceEstimate {
+  const OrderPriceEstimate({
+    required this.lines,
+    required this.totalAmount,
+    this.taxAmount,
+    this.payableAmount,
+    this.pricesIncludeGst,
+  });
+
+  factory OrderPriceEstimate.fromJson(Map<String, dynamic> json) =>
+      OrderPriceEstimate(
+        lines: (json['lines'] as List<dynamic>)
+            .map((e) => OrderLineEstimate.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        totalAmount: asDouble(json['total_amount']),
+        taxAmount: asDoubleOrNull(json['tax_amount']),
+        payableAmount: asDoubleOrNull(json['payable_amount']),
+        pricesIncludeGst: json['prices_include_gst'] as bool?,
+      );
+
+  final List<OrderLineEstimate> lines;
+
+  /// Price times quantity: before GST, or including it when
+  /// [pricesIncludeGst] is true.
+  final double totalAmount;
+
+  /// `null` (with [payableAmount]) while a cylinder type has no GST rate.
+  final double? taxAmount;
+  final double? payableAmount;
+  final bool? pricesIncludeGst;
+
+  /// The estimated price of the line with this id, per cylinder.
+  double? unitPriceOf(String lineId) {
+    for (final line in lines) {
+      if (line.lineId == lineId) return line.unitPrice;
+    }
+    return null;
+  }
+}
+
 class OrderResponse {
   const OrderResponse({
     required this.id,
@@ -62,6 +120,7 @@ class OrderResponse {
     this.taxAmount,
     this.payableAmount,
     this.customerName,
+    this.priceEstimate,
     required this.lines,
   });
 
@@ -86,6 +145,11 @@ class OrderResponse {
     payableAmount: asDoubleOrNull(json['payable_amount']),
     customerName:
         (json['customer'] as Map<String, dynamic>?)?['full_name'] as String?,
+    priceEstimate: json['price_estimate'] == null
+        ? null
+        : OrderPriceEstimate.fromJson(
+            json['price_estimate'] as Map<String, dynamic>,
+          ),
     lines: (json['lines'] as List<dynamic>)
         .map((e) => OrderLineResponse.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -127,6 +191,10 @@ class OrderResponse {
 
   /// The customer's name (`null` when the server did not embed it).
   final String? customerName;
+
+  /// The price at today's prices, for a booked or draft order only; `null`
+  /// once the order is priced, on the list read, or when a size has no price.
+  final OrderPriceEstimate? priceEstimate;
   final List<OrderLineResponse> lines;
 }
 
