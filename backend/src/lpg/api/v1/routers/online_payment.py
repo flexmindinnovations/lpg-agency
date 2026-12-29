@@ -332,8 +332,13 @@ async def _apply_webhook_event(
     try:
         tenant_id = uuid.UUID(status.notes.get("tenant_id", ""))
     except ValueError:
-        _logger.warning("payment_webhook_without_tenant", link_id=status.link_id)
-        return WebhookAck(received=True)
+        # A failed try may not carry our notes; the per-agency URL still
+        # tells us whose account it is.
+        if status.failure is not None and expected_tenant_id is not None:
+            tenant_id = expected_tenant_id
+        else:
+            _logger.warning("payment_webhook_without_tenant", link_id=status.link_id)
+            return WebhookAck(received=True)
     if expected_tenant_id is not None and tenant_id != expected_tenant_id:
         _logger.warning("payment_webhook_tenant_mismatch", link_id=status.link_id)
         return WebhookAck(received=True)
@@ -366,7 +371,11 @@ async def razorpay_webhook(
     """
     body = await request.body()
     try:
-        status = gateway.parse_webhook(body, request.headers.get("X-Razorpay-Signature"))
+        status = gateway.parse_webhook(
+            body,
+            request.headers.get("X-Razorpay-Signature"),
+            request.headers.get("X-Razorpay-Event-Id"),
+        )
     except InvalidWebhookSignatureError:
         _logger.warning("payment_webhook_signature_invalid")
         raise HTTPException(status_code=400, detail="Invalid webhook signature.") from None
@@ -411,7 +420,11 @@ async def razorpay_agency_webhook(
     gateway = build_gateway(credentials)
     body = await request.body()
     try:
-        status = gateway.parse_webhook(body, request.headers.get("X-Razorpay-Signature"))
+        status = gateway.parse_webhook(
+            body,
+            request.headers.get("X-Razorpay-Signature"),
+            request.headers.get("X-Razorpay-Event-Id"),
+        )
     except InvalidWebhookSignatureError:
         _logger.warning("payment_webhook_signature_invalid", tenant_id=str(tenant_id))
         raise HTTPException(status_code=400, detail="Invalid webhook signature.") from None

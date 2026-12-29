@@ -25,6 +25,7 @@ from lpg.application.accounting.online_payments import (
     RefreshOnlinePaymentUseCase,
 )
 from lpg.application.accounting.payment_gateway import (
+    GatewayFailure,
     InvalidWebhookSignatureError,
     PaymentGatewayError,
     PaymentLink,
@@ -150,7 +151,9 @@ class _FakeGateway:
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus:  # noqa: ARG002
         return self.status
 
-    def parse_webhook(self, body: bytes, signature: str | None) -> PaymentLinkStatus | None:
+    def parse_webhook(
+        self, body: bytes, signature: str | None, event_id: str | None = None
+    ) -> PaymentLinkStatus | None:
         raise NotImplementedError
 
 
@@ -191,6 +194,20 @@ def _repos(
         "cylinder_type_repository": _cylinder_type_repo(),
         "unit_of_work": uow,
     }
+
+
+def _webhook_use_case(repos: dict[str, MagicMock]) -> HandlePaymentWebhookUseCase:
+    events = MagicMock()
+    events.exists = AsyncMock(return_value=False)
+    events.record = AsyncMock(return_value=True)
+    repos.setdefault("event_repository", events)
+    return HandlePaymentWebhookUseCase(
+        tenant_id=TENANT_ID,
+        invoice_repository=repos["invoice_repository"],
+        online_payment_repository=repos["online_payment_repository"],
+        event_repository=repos["event_repository"],
+        unit_of_work=repos["unit_of_work"],
+    )
 
 
 def _create_use_case(
@@ -468,11 +485,7 @@ class TestSettlement:
         repos = _repos(order, invoice=invoice)
         repos["online_payment_repository"].get_by_provider_link_id = AsyncMock(return_value=payment)
 
-        await HandlePaymentWebhookUseCase(
-            invoice_repository=repos["invoice_repository"],
-            online_payment_repository=repos["online_payment_repository"],
-            unit_of_work=repos["unit_of_work"],
-        ).execute(
+        await _webhook_use_case(repos).execute(
             PaymentLinkStatus(
                 link_id=payment.provider_link_id,
                 status="paid",
@@ -490,11 +503,9 @@ class TestSettlement:
     async def test_webhook_for_unknown_link_is_ignored(self) -> None:
         repos = _repos(_order())
         repos["online_payment_repository"].get_by_provider_link_id = AsyncMock(return_value=None)
-        result = await HandlePaymentWebhookUseCase(
-            invoice_repository=repos["invoice_repository"],
-            online_payment_repository=repos["online_payment_repository"],
-            unit_of_work=repos["unit_of_work"],
-        ).execute(PaymentLinkStatus(link_id="plink_x", status="paid"))
+        result = await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(link_id="plink_x", status="paid")
+        )
         assert result is None
         repos["unit_of_work"].commit.assert_not_awaited()
 
@@ -515,6 +526,171 @@ class TestSettlement:
         ).execute(RefreshOnlinePaymentCommand(tenant_id=TENANT_ID, online_payment_id=payment.id))
 
         assert result.status == "expired"
+
+
+class TestWebhookRecords:
+    """What the webhook keeps (feature 88): extra paid details, failed tries, and the
+    event log with its once-only guarantee."""
+
+    @staticmethod
+    def _setup(payment: OnlinePayment | None) -> dict[str, MagicMock]:
+        repos = _repos(_order())
+        repos["online_payment_repository"].get_by_provider_link_id = AsyncMock(return_value=payment)
+        repos["online_payment_repository"].get_by_id = AsyncMock(return_value=payment)
+        return repos
+
+    @staticmethod
+    def _logged(repos: dict[str, MagicMock]) -> list[object]:
+        return [call.args[0] for call in repos["event_repository"].record.await_args_list]
+
+    async def test_a_paid_notice_keeps_the_details_and_is_logged_once(self) -> None:
+        payment = _payment()
+        repos = self._setup(payment)
+        use_case = _webhook_use_case(repos)
+
+        await use_case.execute(
+            PaymentLinkStatus(
+                link_id=payment.provider_link_id,
+                status="paid",
+                provider_payment_id="pay_9",
+                payment_method="card",
+                paid_at=NOW,
+                provider="razorpay",
+                acquirer_reference="RRN123",
+                method_detail="Visa credit card ending 4242",
+                event_id="evt_1",
+                event_type="payment_link.paid",
+                event_payload={"event": "payment_link.paid"},
+            )
+        )
+
+        assert payment.acquirer_reference == "RRN123"
+        assert payment.method_detail == "Visa credit card ending 4242"
+        [entry] = self._logged(repos)
+        assert (entry.provider_event_id, entry.outcome) == ("evt_1", "applied")  # type: ignore[attr-defined]
+        assert entry.online_payment_id == payment.id  # type: ignore[attr-defined]
+        assert entry.tenant_id == TENANT_ID  # type: ignore[attr-defined]
+        assert entry.payload == {"event": "payment_link.paid"}  # type: ignore[attr-defined]
+        repos["unit_of_work"].commit.assert_awaited_once()
+
+    async def test_a_repeated_event_changes_and_logs_nothing(self) -> None:
+        payment = _payment()
+        repos = self._setup(payment)
+        use_case = _webhook_use_case(repos)
+        repos["event_repository"].exists = AsyncMock(return_value=True)
+
+        result = await use_case.execute(
+            PaymentLinkStatus(
+                link_id=payment.provider_link_id,
+                status="paid",
+                provider_payment_id="pay_9",
+                paid_at=NOW,
+                event_id="evt_1",
+            )
+        )
+
+        assert result is payment
+        assert payment.status == "created"
+        repos["event_repository"].record.assert_not_awaited()
+        repos["unit_of_work"].commit.assert_not_awaited()
+
+    async def test_a_failed_try_is_counted_and_the_link_stays_open(self) -> None:
+        payment = _payment()
+        repos = self._setup(payment)
+
+        await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(
+                link_id=payment.provider_link_id,
+                status="created",
+                failure=GatewayFailure(code="BAD", reason="Card declined", failed_at=NOW),
+                event_id="evt_f",
+                event_type="payment.failed",
+            )
+        )
+
+        assert payment.status == "created"
+        assert (payment.failed_attempts, payment.failure_reason) == (1, "Card declined")
+        [entry] = self._logged(repos)
+        assert entry.outcome == "applied"  # type: ignore[attr-defined]
+
+    async def test_a_failed_try_that_does_not_name_the_link_is_found_by_our_id(self) -> None:
+        payment = _payment()
+        repos = self._setup(payment)
+
+        await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(
+                link_id="",
+                status="created",
+                notes={"online_payment_id": str(payment.id)},
+                failure=GatewayFailure(code=None, reason="UPI timed out", failed_at=NOW),
+                event_id="evt_f",
+            )
+        )
+
+        repos["online_payment_repository"].get_by_id.assert_awaited_once_with(payment.id)
+        assert payment.failed_attempts == 1
+
+    async def test_a_late_failed_notice_after_payment_is_logged_but_changes_nothing(self) -> None:
+        payment = _payment(status="paid")
+        repos = self._setup(payment)
+
+        await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(
+                link_id=payment.provider_link_id,
+                status="created",
+                failure=GatewayFailure(code="X", reason="late", failed_at=NOW),
+                event_id="evt_late",
+            )
+        )
+
+        assert payment.status == "paid"
+        assert payment.failed_attempts == 0
+        [entry] = self._logged(repos)
+        assert entry.outcome == "ignored"  # type: ignore[attr-defined]
+
+    async def test_one_of_our_links_we_cannot_find_is_logged(self) -> None:
+        repos = self._setup(None)
+
+        result = await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(
+                link_id="plink_lost",
+                status="paid",
+                notes={"tenant_id": str(TENANT_ID)},
+                event_id="evt_lost",
+            )
+        )
+
+        assert result is None
+        [entry] = self._logged(repos)
+        assert (entry.outcome, entry.online_payment_id) == ("unknown_link", None)  # type: ignore[attr-defined]
+        repos["unit_of_work"].commit.assert_awaited_once()
+
+    async def test_a_link_made_outside_the_platform_is_not_logged(self) -> None:
+        repos = self._setup(None)
+
+        await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(link_id="plink_theirs", status="paid", event_id="evt_other")
+        )
+
+        repos["event_repository"].record.assert_not_awaited()
+        repos["unit_of_work"].commit.assert_not_awaited()
+
+    async def test_a_status_with_no_event_behind_it_still_applies_and_logs_nothing(self) -> None:
+        payment = _payment()
+        repos = self._setup(payment)
+
+        await _webhook_use_case(repos).execute(
+            PaymentLinkStatus(
+                link_id=payment.provider_link_id,
+                status="paid",
+                provider_payment_id="pay_9",
+                paid_at=NOW,
+            )
+        )
+
+        assert payment.status == "paid"
+        repos["event_repository"].record.assert_not_awaited()
+        repos["event_repository"].exists.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------
@@ -631,6 +807,112 @@ class TestRazorpayAdapter:
         assert (status.link_id, status.status, status.payment_method) == ("plink_1", "paid", "upi")
         assert status.provider_payment_id == "pay_1"
         assert status.notes["tenant_id"] == "t"
+
+    def test_paid_event_carries_the_details_and_a_minimised_copy(self) -> None:
+        body = json.dumps(
+            {
+                "event": "payment_link.paid",
+                "payload": {
+                    "payment_link": {
+                        "entity": {"id": "plink_1", "status": "paid", "notes": {"tenant_id": "t"}}
+                    },
+                    "payment": {
+                        "entity": {
+                            "id": "pay_1",
+                            "method": "card",
+                            "created_at": 1760000000,
+                            "email": "a@example.com",
+                            "contact": "+919800000000",
+                            "card": {"network": "Visa", "type": "credit", "last4": "4242"},
+                            "acquirer_data": {"rrn": "RRN123"},
+                        }
+                    },
+                },
+            }
+        ).encode()
+        status = _gateway().parse_webhook(body, _sign(body), "evt_header")
+        assert status is not None
+        assert status.provider == "razorpay"
+        assert status.event_id == "evt_header"
+        assert status.event_type == "payment_link.paid"
+        assert status.acquirer_reference == "RRN123"
+        assert status.method_detail == "Visa credit card ending 4242"
+        assert "a@example.com" not in repr(status.event_payload)
+        assert "+919800000000" not in repr(status.event_payload)
+
+    def test_without_an_event_header_the_body_hash_stands_in(self) -> None:
+        body = json.dumps(
+            {
+                "event": "payment_link.expired",
+                "payload": {"payment_link": {"entity": {"id": "plink_1", "status": "expired"}}},
+            }
+        ).encode()
+        first = _gateway().parse_webhook(body, _sign(body))
+        again = _gateway().parse_webhook(body, _sign(body))
+        assert first is not None
+        assert again is not None
+        assert first.event_id == hashlib.sha256(body).hexdigest() == again.event_id
+
+    def test_failed_event_names_the_link_when_razorpay_does(self) -> None:
+        body = json.dumps(
+            {
+                "event": "payment.failed",
+                "payload": {
+                    "payment_link": {
+                        "entity": {
+                            "id": "plink_1",
+                            "status": "created",
+                            "notes": {"tenant_id": "t"},
+                        }
+                    },
+                    "payment": {
+                        "entity": {
+                            "id": "pay_f",
+                            "method": "card",
+                            "created_at": 1760000000,
+                            "error_code": "BAD_REQUEST_ERROR",
+                            "error_description": "Card declined by the bank",
+                        }
+                    },
+                },
+            }
+        ).encode()
+        status = _gateway().parse_webhook(body, _sign(body), "evt_f")
+        assert status is not None
+        assert (status.link_id, status.status) == ("plink_1", "created")
+        assert status.failure is not None
+        assert (status.failure.code, status.failure.reason) == (
+            "BAD_REQUEST_ERROR",
+            "Card declined by the bank",
+        )
+
+    def test_failed_event_without_the_link_is_found_by_our_notes(self) -> None:
+        body = json.dumps(
+            {
+                "event": "payment.failed",
+                "payload": {
+                    "payment": {
+                        "entity": {
+                            "id": "pay_f",
+                            "notes": {"tenant_id": "t", "online_payment_id": "op-1"},
+                            "error_description": "UPI timed out",
+                        }
+                    }
+                },
+            }
+        ).encode()
+        status = _gateway().parse_webhook(body, _sign(body), "evt_f")
+        assert status is not None
+        assert status.link_id == ""
+        assert status.notes["online_payment_id"] == "op-1"
+
+    def test_failed_event_we_cannot_tie_to_a_payment_is_ignored(self) -> None:
+        body = b'{"event": "payment.failed", "payload": {"payment": {"entity": {"id": "pay_f"}}}}'
+        assert _gateway().parse_webhook(body, _sign(body)) is None
+
+    def test_a_signed_notice_with_an_odd_shape_never_raises(self) -> None:
+        body = b'{"event": "payment_link.paid", "payload": {"payment_link": "nope", "payment": []}}'
+        assert _gateway().parse_webhook(body, _sign(body)) is None
 
     def test_unhandled_event_is_ignored_after_verification(self) -> None:
         body = b'{"event": "payment.authorized", "payload": {}}'

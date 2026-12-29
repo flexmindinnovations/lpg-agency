@@ -991,6 +991,13 @@ class SqlAlchemyOnlinePaymentEventRepository(OnlinePaymentEventRepository):
         result = await self._session.execute(stmt)
         return bool(result.rowcount)  # type: ignore[attr-defined]
 
+    async def exists(self, provider: str, provider_event_id: str) -> bool:
+        stmt = select(OnlinePaymentEventModel.id).where(
+            OnlinePaymentEventModel.provider == provider,
+            OnlinePaymentEventModel.provider_event_id == provider_event_id,
+        )
+        return (await self._session.execute(stmt.limit(1))).first() is not None
+
     async def list_for_payment(self, online_payment_id: uuid.UUID) -> list[GatewayEventEntry]:
         stmt = (
             select(OnlinePaymentEventModel)

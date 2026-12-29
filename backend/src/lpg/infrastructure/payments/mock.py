@@ -38,5 +38,10 @@ class MockPaymentGateway:
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus:
         return PaymentLinkStatus(link_id=link_id, status="created")
 
-    def parse_webhook(self, body: bytes, signature: str | None) -> PaymentLinkStatus | None:  # noqa: ARG002
+    def parse_webhook(
+        self,
+        body: bytes,  # noqa: ARG002
+        signature: str | None,  # noqa: ARG002
+        event_id: str | None = None,  # noqa: ARG002
+    ) -> PaymentLinkStatus | None:
         return None

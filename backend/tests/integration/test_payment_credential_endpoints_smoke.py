@@ -220,6 +220,43 @@ class TestPaymentGatewayCredentials:
             view["webhook_path"], content=body, headers={"X-Razorpay-Signature": good}
         )
         assert accepted.status_code == 200
+        # A failed try that carries none of our notes is still taken as this
+        # agency's (the URL names it); one it cannot match to a payment is
+        # acknowledged and kept out of the log.
+        failed = json.dumps(
+            {
+                "event": "payment.failed",
+                "payload": {
+                    "payment": {
+                        "entity": {
+                            "id": "pay_f",
+                            "notes": {"online_payment_id": str(uuid.uuid4())},
+                            "error_description": "Card declined",
+                        }
+                    }
+                },
+            }
+        ).encode()
+        failed_signature = hmac.new(WEBHOOK_SECRET.encode(), failed, hashlib.sha256).hexdigest()
+        unmatched = await client.post(
+            view["webhook_path"],
+            content=failed,
+            headers={"X-Razorpay-Signature": failed_signature, "X-Razorpay-Event-Id": "evt_x"},
+        )
+        assert unmatched.status_code == 200
+        async with admin.begin() as conn:
+            logged = (
+                await conn.execute(
+                    text(
+                        "SELECT event_type, outcome FROM accounting.online_payment_event "
+                        "WHERE tenant_id = :t"
+                    ),
+                    {"t": str(tenant_id)},
+                )
+            ).all()
+        # Only the earlier notice, which named this agency but an unknown link.
+        assert [tuple(row) for row in logged] == [("payment_link.paid", "unknown_link")]
+
         bad = hmac.new(b"other", body, hashlib.sha256).hexdigest()
         rejected = await client.post(
             view["webhook_path"], content=body, headers={"X-Razorpay-Signature": bad}

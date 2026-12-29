@@ -50,6 +50,15 @@ class PaymentLink:
 
 
 @dataclass(frozen=True, slots=True)
+class GatewayFailure:
+    """One failed try at paying a link (a declined card, a UPI timeout)."""
+
+    code: str | None
+    reason: str | None
+    failed_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class PaymentLinkStatus:
     """A gateway's view of one link, normalised to our vocabulary.
 
@@ -62,6 +71,15 @@ class PaymentLinkStatus:
     payment_method: str | None = None
     paid_at: datetime | None = None
     notes: dict[str, str] = field(default_factory=dict)
+    # What a webhook adds (feature 88). All empty when the status came from
+    # asking the gateway directly (refresh), which has no event behind it.
+    provider: str = ""
+    acquirer_reference: str | None = None
+    method_detail: str | None = None
+    failure: GatewayFailure | None = None
+    event_id: str | None = None
+    event_type: str | None = None
+    event_payload: dict[str, object] = field(default_factory=dict)
 
 
 class PaymentGateway(Protocol):
@@ -84,8 +102,14 @@ class PaymentGateway(Protocol):
 
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus: ...
 
-    def parse_webhook(self, body: bytes, signature: str | None) -> PaymentLinkStatus | None:
+    def parse_webhook(
+        self, body: bytes, signature: str | None, event_id: str | None = None
+    ) -> PaymentLinkStatus | None:
         """Verify `signature` over the raw `body`, then normalise the event.
+
+        `event_id` is the gateway's own id for this delivery (a repeat of the
+        same event carries the same id); when it is missing, a hash of the
+        body stands in, so an identical resend is still recognised.
 
         Raises `InvalidWebhookSignatureError` if verification fails. Returns
         `None` for a verified event this integration does not act on.

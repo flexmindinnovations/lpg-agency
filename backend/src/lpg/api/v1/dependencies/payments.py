@@ -100,6 +100,7 @@ def get_payment_webhook_use_case_factory() -> WebhookUseCaseFactory:
     from lpg.application.common.tenant import RequestTenantContext
     from lpg.infrastructure.persistence.repositories.accounting import (
         SqlAlchemyInvoiceRepository,
+        SqlAlchemyOnlinePaymentEventRepository,
         SqlAlchemyOnlinePaymentRepository,
     )
     from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
@@ -119,8 +120,10 @@ def get_payment_webhook_use_case_factory() -> WebhookUseCaseFactory:
             )
             async with uow:
                 yield HandlePaymentWebhookUseCase(
+                    tenant_id=tenant_id,
                     invoice_repository=SqlAlchemyInvoiceRepository(uow),
                     online_payment_repository=SqlAlchemyOnlinePaymentRepository(uow),
+                    event_repository=SqlAlchemyOnlinePaymentEventRepository(uow),
                     unit_of_work=uow,
                 )
 

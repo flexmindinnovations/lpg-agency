@@ -51,7 +51,7 @@ def _pick(source: object, fields: tuple[str, ...]) -> dict[str, object]:
     return kept
 
 
-def _entity(event: Mapping[str, Any], name: str) -> dict[str, Any]:
+def entity_of(event: Mapping[str, Any], name: str) -> dict[str, Any]:
     """`event.payload.<name>.entity`, or `{}` when any step is missing or odd:
     a verified notice with an unexpected shape must never raise.
     """
@@ -63,8 +63,8 @@ def _entity(event: Mapping[str, Any], name: str) -> dict[str, Any]:
 
 def minimise_event(event: Mapping[str, Any]) -> dict[str, object]:
     """The copy of a notice that is safe to keep: allowlisted fields only."""
-    link = _entity(event, "payment_link")
-    payment = _entity(event, "payment")
+    link = entity_of(event, "payment_link")
+    payment = entity_of(event, "payment")
 
     kept: dict[str, object] = {}
     if isinstance(event.get("event"), str):

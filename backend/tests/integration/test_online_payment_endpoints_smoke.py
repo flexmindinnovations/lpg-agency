@@ -365,6 +365,125 @@ class TestPaymentRecordsRoundTrip:
             await database.disconnect()
 
 
+def _signed(body: dict[str, object]) -> tuple[bytes, dict[str, str]]:
+    raw = json.dumps(body).encode()
+    signature = hmac.new(WEBHOOK_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+    return raw, {"X-Razorpay-Signature": signature, "Content-Type": "application/json"}
+
+
+class TestWebhookKeepsRecords:
+    """Signed notices through the real app and database (feature 88): a failed try, then
+    payment, each logged once, with no contact details kept."""
+
+    async def test_failed_try_then_payment_are_recorded_and_logged_once(
+        self,
+        client: AsyncClient,
+        admin: AsyncEngine,
+        integration_settings: Settings,
+        gateway: _StubbedRazorpay,  # noqa: ARG002
+    ) -> None:
+        from lpg.application.common.tenant import RequestTenantContext
+        from lpg.infrastructure.persistence.database import Database
+        from lpg.infrastructure.persistence.repositories.accounting import (
+            SqlAlchemyOnlinePaymentEventRepository,
+            SqlAlchemyOnlinePaymentRepository,
+        )
+        from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+
+        tenant_id, email = await _seed_tenant_with_staff(admin, integration_settings)
+        order_id = await _seed_order(admin, tenant_id=tenant_id, gst_percent=5)
+        headers = await _headers(client, email)
+        created = await client.post(f"/api/v1/orders/{order_id}/payment-links", headers=headers)
+        assert created.status_code == 201, created.text
+        online_payment_id = uuid.UUID(created.json()["online_payment_id"])
+        link_id = created.json()["payment_url"].rsplit("/", 1)[-1]
+        notes = {"tenant_id": str(tenant_id), "online_payment_id": str(online_payment_id)}
+
+        failed, failed_headers = _signed(
+            {
+                "event": "payment.failed",
+                "payload": {
+                    "payment": {
+                        "entity": {
+                            "id": "pay_failed",
+                            "method": "card",
+                            "created_at": 1760000000,
+                            "notes": notes,
+                            "email": "customer@example.com",
+                            "contact": "+919800000000",
+                            "error_code": "BAD_REQUEST_ERROR",
+                            "error_description": "Card declined by the bank",
+                        }
+                    }
+                },
+            }
+        )
+        failed_headers["X-Razorpay-Event-Id"] = "evt_failed_1"
+        paid, paid_headers = _signed(
+            {
+                "event": "payment_link.paid",
+                "payload": {
+                    "payment_link": {"entity": {"id": link_id, "status": "paid", "notes": notes}},
+                    "payment": {
+                        "entity": {
+                            "id": "pay_ok",
+                            "method": "card",
+                            "created_at": 1760000100,
+                            "email": "customer@example.com",
+                            "card": {"network": "Visa", "type": "credit", "last4": "4242"},
+                            "acquirer_data": {"rrn": "RRN123"},
+                        }
+                    },
+                },
+            }
+        )
+        paid_headers["X-Razorpay-Event-Id"] = "evt_paid_1"
+
+        url = "/api/v1/payments/razorpay/webhook"
+        for body, hook_headers in (
+            (failed, failed_headers),
+            (failed, failed_headers),  # Razorpay resends: must change nothing
+            (paid, paid_headers),
+            (paid, paid_headers),
+        ):
+            hook = await client.post(url, content=body, headers=hook_headers)
+            assert hook.status_code == 200, hook.text
+
+        database = Database(integration_settings)
+        database.connect()
+        try:
+            async for session in database.open_session(tenant_id=tenant_id):
+                async with SqlAlchemyUnitOfWork(
+                    session, RequestTenantContext(tenant_id=tenant_id)
+                ) as uow:
+                    payment = await SqlAlchemyOnlinePaymentRepository(uow).get_by_id(
+                        online_payment_id
+                    )
+                    events = await SqlAlchemyOnlinePaymentEventRepository(uow).list_for_payment(
+                        online_payment_id
+                    )
+        finally:
+            await database.disconnect()
+
+        assert payment is not None
+        assert payment.status == "paid"
+        assert payment.failed_attempts == 1
+        assert payment.failure_reason == "Card declined by the bank"
+        assert payment.provider_payment_id == "pay_ok"
+        assert payment.acquirer_reference == "RRN123"
+        assert payment.method_detail == "Visa credit card ending 4242"
+        assert [(e.provider_event_id, e.event_type, e.outcome) for e in events] == [
+            ("evt_failed_1", "payment.failed", "applied"),
+            ("evt_paid_1", "payment_link.paid", "applied"),
+        ]
+        kept = repr([e.payload for e in events])
+        assert "customer@example.com" not in kept
+        assert "+919800000000" not in kept
+
+        listed = await client.get(f"/api/v1/orders/{order_id}/online-payments", headers=headers)
+        assert listed.status_code == 200, listed.text
+
+
 class TestOnlinePaymentFlow:
     async def test_prepay_link_then_webhook_marks_paid(
         self,

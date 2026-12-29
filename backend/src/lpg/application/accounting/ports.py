@@ -330,6 +330,9 @@ class OnlinePaymentEventRepository(Protocol):
         gateway event id is already logged (a repeated delivery).
         """
 
+    async def exists(self, provider: str, provider_event_id: str) -> bool:
+        """Whether this gateway event id is already logged for the agency."""
+
     async def list_for_payment(self, online_payment_id: uuid.UUID) -> list[GatewayEventEntry]:
         """Every logged notice for one online payment, oldest first."""
 
