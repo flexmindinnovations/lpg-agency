@@ -238,7 +238,10 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
             </li>
             <li>
               <strong>Active events</strong> — tick <code>payment_link.paid</code>,
-              <code>payment_link.expired</code> and <code>payment_link.cancelled</code>.
+              <code>payment_link.expired</code>, <code>payment_link.cancelled</code> and
+              <code>payment.failed</code>. The last one lets us record a failed try, such as a
+              declined card, and show it on the order. Webhooks set up before this need that fourth
+              box ticked.
             </li>
           </ol>
           @if (!settings()?.has_webhook_secret) {

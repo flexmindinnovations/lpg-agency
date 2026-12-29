@@ -112,6 +112,20 @@ describe('OnlinePaymentSettings', () => {
       expect(text(fixture)).toContain('secret you made up');
     });
 
+    it('asks for all four events, including payment.failed, so a failed try is recorded', () => {
+      const { fixture } = create(saved);
+
+      for (const event of [
+        'payment_link.paid',
+        'payment_link.expired',
+        'payment_link.cancelled',
+        'payment.failed',
+      ]) {
+        expect(text(fixture)).toContain(event);
+      }
+      expect(text(fixture)).toContain('Webhooks set up before this need that fourth box ticked');
+    });
+
     it('tells a first-time visitor that Test connection and the webhook address come after saving', () => {
       const { fixture } = create();
 

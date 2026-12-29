@@ -10,7 +10,7 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - [x] 5. Callback address default (`<dashboard_url>/payment-result`), env examples and `DEPLOY.md`.
 - [x] 6. API: the new fields on `OnlinePaymentResponse`, staff gateway-log read, OpenAPI and the generated dashboard and mobile clients.
 - [x] 7. Dashboard: public `/payment-result` page, its states, polling, spec and browser check against a faked API.
-- [ ] 8. Dashboard: Online payments section on order detail and the invoice drawer, gateway log for admin and accountant, `payment.failed` added to the webhook steps on Online Payments.
+- [x] 8. Dashboard: Online payments section on order detail and the invoice drawer, gateway log for admin and accountant, `payment.failed` added to the webhook steps on Online Payments.
 - [ ] 9. Phase A full run (`pytest`, `ruff`, `mypy`, `lint-imports`, `nx run-many -t test lint`, `nx build dashboard`) and docs (BR-39, ADR-085, `payment-flow.md`, `current_phase.md`, `knowledge/12-current-status.md`).
 - [ ] 10. **Test-mode spike with the owner (after Phase A is deployed):** a successful test payment, a failed test card, and a closed tab. Record the real redirect parameters, whether a failure redirects, and what `payment.failed` carries. Adjust tasks 2 and 4 if it differs.
 

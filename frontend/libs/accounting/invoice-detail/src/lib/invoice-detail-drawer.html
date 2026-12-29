@@ -151,6 +151,8 @@
           }
         </lpg-section-card>
 
+        <lpg-online-payments-section [orderId]="inv.order_id" />
+
         @if (creditNotes().length > 0) {
         <lpg-section-card heading="Refunds and credit notes">
           <div class="line-list">
