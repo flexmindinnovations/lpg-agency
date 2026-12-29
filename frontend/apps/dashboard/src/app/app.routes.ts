@@ -50,6 +50,13 @@ export const appRoutes: Route[] = [
     title: 'Set your password',
     data: { mode: 'setup' },
   },
+  // Where Razorpay returns the customer's browser after paying (feature 88). Public: the
+  // customer has no sign-in, so it sits outside the shell and its guards, like `/login`.
+  {
+    path: 'payment-result',
+    loadComponent: () => import('./payment-result/payment-result').then((m) => m.PaymentResultPage),
+    title: 'Payment result',
+  },
   {
     path: 'license-required',
     loadComponent: () =>
