@@ -7,7 +7,7 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - [x] 2. Webhook: log each verified event once by event id, store the extra fields from the paid event, handle `payment.failed` when it names our link, skip repeats.
 - [x] 3. Invoice: the invoice payment line carries the Razorpay payment id as its reference.
 - [x] 4. Redirect check and result endpoint: gateway `verify_redirect` (Razorpay HMAC, mock), tenant lookup function, public rate-limited `GET /payments/result`, server-side refresh while pending, neutral answers, no query logging.
-- [ ] 5. Callback address default (`<dashboard_url>/payment-result`), env examples and `DEPLOY.md`.
+- [x] 5. Callback address default (`<dashboard_url>/payment-result`), env examples and `DEPLOY.md`.
 - [ ] 6. API: the new fields on `OnlinePaymentResponse`, staff gateway-log read, OpenAPI and the generated dashboard and mobile clients.
 - [ ] 7. Dashboard: public `/payment-result` page, its states, polling, spec and browser check against a faked API.
 - [ ] 8. Dashboard: Online payments section on order detail and the invoice drawer, gateway log for admin and accountant, `payment.failed` added to the webhook steps on Online Payments.
@@ -25,4 +25,5 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - `Sign-in` for a deep link: the customer app's router sends an unauthenticated user to `/login` and then to `/`, so the target is lost. Task 12 fixes it for app links only.
 - The event log's `outcome` value `duplicate` is never written: a repeat is recognised before logging and the unique key blocks a second row. It stays in the table's check as a spare value; drop it if it is still unused when the feature closes.
 - The redirect signature formula (`link id | reference id | link status | payment id`, HMAC-SHA256 with the key secret) is from Razorpay's documented behaviour and is not yet proven against a real test payment. If it does not match, the page shows "We are checking your payment" and no detail, never a wrong one; task 10 confirms it.
+- **Do not deploy task 5 without task 7.** From the first deploy of task 5, every new payment link sends the customer to `<PUBLIC_ORIGIN>/payment-result`; until task 7 builds that page, the dashboard has no such route. Merge tasks 5 and 7 together (or set `LPG_PAYMENT_LINK_CALLBACK_URL` to an address that exists until then).
 

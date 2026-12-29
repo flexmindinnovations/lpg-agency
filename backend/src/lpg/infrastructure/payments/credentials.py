@@ -32,7 +32,7 @@ def gateway_from_credentials(
         key_secret=credentials.key_secret,
         webhook_secret=credentials.webhook_secret or "",
         api_base_url=settings.razorpay_api_base_url,
-        callback_url=settings.payment_link_callback_url,
+        callback_url=settings.payment_return_url,
         timeout_seconds=settings.razorpay_timeout_seconds,
     )
 

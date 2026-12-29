@@ -229,3 +229,30 @@ class TestDiscreteConnectionParts:
     def test_uat_is_held_to_non_local_guard_rails(self) -> None:
         with pytest.raises(ValueError, match="Wildcard CORS origin"):
             Settings(environment="uat", cors_origins=["*"])
+
+
+class TestPaymentReturnUrl:
+    """Where Razorpay sends the customer after paying (feature 88)."""
+
+    def test_a_local_run_has_none_so_nothing_changes_for_developers(self) -> None:
+        assert Settings(_env_file=None, environment="local").payment_return_url == ""
+
+    def test_a_public_dashboard_gets_its_result_page(self) -> None:
+        settings = Settings(_env_file=None, dashboard_url="https://agency.example.com")
+        assert settings.payment_return_url == "https://agency.example.com/payment-result"
+
+    def test_a_trailing_slash_does_not_double_up(self) -> None:
+        settings = Settings(_env_file=None, dashboard_url="https://agency.example.com/")
+        assert settings.payment_return_url == "https://agency.example.com/payment-result"
+
+    def test_a_dashboard_not_on_https_gets_none(self) -> None:
+        settings = Settings(_env_file=None, dashboard_url="http://192.168.1.20:4200")
+        assert settings.payment_return_url == ""
+
+    def test_an_address_set_by_hand_wins(self) -> None:
+        settings = Settings(
+            _env_file=None,
+            dashboard_url="https://agency.example.com",
+            payment_link_callback_url="https://pay.example.com/thanks",
+        )
+        assert settings.payment_return_url == "https://pay.example.com/thanks"

@@ -26,6 +26,7 @@ from lpg.application.accounting.online_payments import (
     RefreshOnlinePaymentCommand,
     RefreshOnlinePaymentUseCase,
 )
+from lpg.application.accounting.payment_credentials import StoredPaymentCredentials
 from lpg.application.accounting.payment_gateway import (
     GatewayFailure,
     InvalidWebhookSignatureError,
@@ -44,10 +45,13 @@ from lpg.application.common.errors import (
     NotFoundError,
     ServiceUnavailableError,
 )
+from lpg.config.settings import Settings
 from lpg.domain.accounting.invoice import Invoice, InvoiceLine
 from lpg.domain.accounting.online_payment import OnlinePayment, OnlinePaymentReceived
 from lpg.domain.common.base import InvariantViolation
 from lpg.domain.order.order import OrderLine
+from lpg.infrastructure.payments.credentials import gateway_from_credentials
+from lpg.infrastructure.payments.factory import get_payment_gateway
 from lpg.infrastructure.payments.razorpay import RazorpayPaymentGateway, to_paise
 
 TENANT_ID = uuid.uuid4()
@@ -921,6 +925,60 @@ class TestRazorpayAdapter:
         assert body["notify"] == {"sms": False, "email": False}
         assert body["customer"] == {"contact": "+919800000000"}
         assert body["expire_by"] == int(NOW.timestamp())
+
+    async def test_the_return_address_is_sent_only_when_there_is_one(self) -> None:
+        bodies: list[dict[str, object]] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            bodies.append(json.loads(request.content))
+            return httpx.Response(200, json={"id": "plink_1", "short_url": "https://rzp.io/i/1"})
+
+        request = PaymentLinkRequest(
+            amount=Decimal("945.00"),
+            currency="INR",
+            reference_id="ref-1",
+            description="LPG order ORD-1",
+            notes={},
+        )
+        for callback in ("https://agency.example.com/payment-result", ""):
+            gateway = RazorpayPaymentGateway(
+                key_id="rzp_test_key",
+                key_secret="secret",
+                webhook_secret=WEBHOOK_SECRET,
+                api_base_url="https://api.razorpay.com/v1",
+                callback_url=callback,
+                timeout_seconds=5,
+                transport=httpx.MockTransport(handler),
+            )
+            await gateway.create_payment_link(request)
+
+        assert bodies[0]["callback_url"] == "https://agency.example.com/payment-result"
+        assert bodies[0]["callback_method"] == "get"
+        assert "callback_url" not in bodies[1]
+        assert "callback_method" not in bodies[1]
+
+    def test_both_ways_of_building_a_gateway_use_the_derived_return_address(self) -> None:
+        settings = Settings(
+            _env_file=None,
+            payments_provider="razorpay",
+            dashboard_url="https://agency.example.com",
+        )
+        platform = get_payment_gateway(settings)
+        agency = gateway_from_credentials(
+            settings,
+            StoredPaymentCredentials(
+                tenant_id=TENANT_ID,
+                key_id="rzp_test_key",
+                key_secret="secret",
+                webhook_secret=None,
+                webhook_token="tok",
+                updated_at=NOW,
+                updated_by=uuid.uuid4(),
+            ),
+        )
+        for gateway in (platform, agency):
+            assert isinstance(gateway, RazorpayPaymentGateway)
+            assert gateway._callback_url == "https://agency.example.com/payment-result"
 
     async def test_gateway_error_is_raised_as_payment_gateway_error(self) -> None:
         def handler(request: httpx.Request) -> httpx.Response:

@@ -253,11 +253,19 @@ webhooks with the providers:
 
 | Provider | Webhook URL |
 |---|---|
-| Razorpay (Dashboard -> Webhooks, events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled`) | `https://lpg.vitessetec.com/api/v1/payments/razorpay/webhook` |
+| Razorpay (Dashboard -> Webhooks, events `payment_link.paid`, `payment_link.expired`, `payment_link.cancelled` and `payment.failed`) | `https://lpg.vitessetec.com/api/v1/payments/razorpay/webhook` |
 | Meta WhatsApp (App -> WhatsApp -> Configuration, verify token = `LPG_WHATSAPP_VERIFY_TOKEN`) | `https://lpg.vitessetec.com/api/v1/webhooks/whatsapp` |
 
 Each agency's WhatsApp phone number ID goes in that tenant's Tenant
 Configuration (`whatsapp_phone_number_id`), not in this file.
+
+**After paying, the customer is sent back to the dashboard.** Razorpay returns
+the customer's browser to `https://<domain>/payment-result` (built from
+`PUBLIC_ORIGIN`; set `LPG_PAYMENT_LINK_CALLBACK_URL` only to use another
+address). That page shows the result and never decides it: the webhook above
+is what marks a payment paid. Nothing to register in Razorpay for this. A
+failed try is recorded only if the webhook has `payment.failed` ticked, so
+agencies that set the webhook up earlier need to tick it.
 
 #### Razorpay (test or live) from GitHub secrets
 

@@ -7,8 +7,11 @@ check do not justify a blocking dependency in an async service.
 - Create: `POST /v1/payment_links`
 - Fetch:  `GET /v1/payment_links/{id}`
 - Webhooks: `payment_link.paid`, `payment_link.expired`,
-  `payment_link.cancelled`, signed with HMAC-SHA256 of the raw body using
-  the webhook secret (`X-Razorpay-Signature`).
+  `payment_link.cancelled` and `payment.failed` (a failed try), signed with
+  HMAC-SHA256 of the raw body using the webhook secret (`X-Razorpay-Signature`).
+- Return address: after the hosted page Razorpay sends the customer's browser
+  to `callback_url` with the payment's ids and a signature made with the
+  account's **key secret**; `verify_redirect` checks it (feature 88).
 
 Test mode and live mode differ only in the key pair (`rzp_test_…` vs
 `rzp_live_…`), so the same code runs against both.

@@ -373,8 +373,22 @@ class Settings(BaseSettings):
     razorpay_timeout_seconds: float = Field(default=10.0, gt=0)
     # Razorpay requires a link to live at least 15 minutes.
     payment_link_ttl_minutes: int = Field(default=1440, ge=16)
-    # Optional page the customer's browser returns to after paying.
+    # Page the customer's browser returns to after paying. Leave blank to use
+    # `<dashboard_url>/payment-result` (see `payment_return_url`).
     payment_link_callback_url: str = ""
+
+    @property
+    def payment_return_url(self) -> str:
+        """Where Razorpay sends the customer's browser after the hosted page
+        (feature 88): the explicit `payment_link_callback_url` if one is set,
+        else the dashboard's public result page. A dashboard that is not on
+        https (a local run) gets none, so the customer simply stays on
+        Razorpay's page, as before.
+        """
+        if self.payment_link_callback_url:
+            return self.payment_link_callback_url
+        origin = self.dashboard_url.rstrip("/")
+        return f"{origin}/payment-result" if origin.startswith("https://") else ""
 
     @field_validator("cors_origins", mode="before")
     @classmethod
