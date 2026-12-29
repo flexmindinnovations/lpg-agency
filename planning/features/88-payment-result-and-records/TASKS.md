@@ -1,0 +1,25 @@
+# Tasks - 88 Payment result page and payment records
+
+Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when built and checked.
+
+**Phase A: server, result page, records**
+- [ ] 1. Backend model: new columns on `online_payment`, the `online_payment_event` table (append-only, RLS), the allowlist minimiser, migration, and the backfill of invoice payment references.
+- [ ] 2. Webhook: log each verified event once by event id, store the extra fields from the paid event, handle `payment.failed` when it names our link, skip repeats.
+- [ ] 3. Invoice: the invoice payment line carries the Razorpay payment id as its reference.
+- [ ] 4. Redirect check and result endpoint: gateway `verify_redirect` (Razorpay HMAC, mock), tenant lookup function, public rate-limited `GET /payments/result`, server-side refresh while pending, neutral answers, no query logging.
+- [ ] 5. Callback address default (`<dashboard_url>/payment-result`), env examples and `DEPLOY.md`.
+- [ ] 6. API: the new fields on `OnlinePaymentResponse`, staff gateway-log read, OpenAPI and the generated dashboard and mobile clients.
+- [ ] 7. Dashboard: public `/payment-result` page, its states, polling, spec and browser check against a faked API.
+- [ ] 8. Dashboard: Online payments section on order detail and the invoice drawer, gateway log for admin and accountant, `payment.failed` added to the webhook steps on Online Payments.
+- [ ] 9. Phase A full run (`pytest`, `ruff`, `mypy`, `lint-imports`, `nx run-many -t test lint`, `nx build dashboard`) and docs (BR-39, ADR-085, `payment-flow.md`, `current_phase.md`, `knowledge/12-current-status.md`).
+- [ ] 10. **Test-mode spike with the owner (after Phase A is deployed):** a successful test payment, a failed test card, and a closed tab. Record the real redirect parameters, whether a failure redirects, and what `payment.failed` carries. Adjust tasks 2 and 4 if it differs.
+
+**Phase B: customer app**
+- [ ] 11. Customer app: remember a started payment across a restart, re-check on open and return, order detail payment card (paid details, failure reason, Try again).
+- [ ] 12. App Links: Android intent filter with auto verify, router mapping `/app/orders/:id` and the return after sign-in, `/.well-known/assetlinks.json` in the dashboard site (check it ships in the build), the "Open or install the app" fallback page.
+- [ ] 13. Enable "Open the app" on the result page; check on a phone (`adb shell pm get-app-links`). iOS Universal Links recorded as a follow-up.
+- [ ] 14. Phase B full run (Flutter analyze and test for the customer app and the API package, i18n checks, dashboard checks) and docs.
+
+## Found while planning, not in this feature
+- The `payment.failed` and `payment_link.paid` payloads carry customer contact details; the minimiser (task 1) is an allowlist, so a new field Razorpay adds later is dropped by default.
+- `Sign-in` for a deep link: the customer app's router sends an unauthenticated user to `/login` and then to `/`, so the target is lost. Task 12 fixes it for app links only.
