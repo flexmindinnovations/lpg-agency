@@ -74,7 +74,7 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
               <p-message severity="warn" data-testid="webhook-warning">
                 <strong>Payments will not update on their own yet.</strong>
                 {{ webhookRisk }} Finish the <strong>Webhook</strong> steps below, then enter the
-                webhook secret above and save.
+                webhook secret you made up above and save.
               </p-message>
             }
           }
@@ -103,6 +103,10 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
           <p class="gateway__lede">
             In Razorpay, open <strong>Account &amp; Settings &rarr; API Keys</strong> and generate a
             key. Razorpay shows the secret once, so copy it straight into the field below.
+            @if (!settings()?.configured) {
+              After you save, the <strong>Test connection</strong> button and your webhook address
+              appear on this page.
+            }
           </p>
           <div class="gateway__grid">
             <lpg-form-field
@@ -154,7 +158,7 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
               [hint]="
                 settings()?.has_webhook_secret
                   ? 'Saved. Leave blank to keep it.'
-                  : 'Needed for payments to update automatically. Use the same text as in the webhook below.'
+                  : 'Razorpay does not give you this one: make up any long random text (no spaces), and type the same text as the Secret when you add the webhook in Razorpay.'
               "
             >
               <input
@@ -228,8 +232,9 @@ const KEY_ID_PATTERN = /^\s*rzp_(test|live)_[A-Za-z0-9]{6,40}\s*$/;
               </button>
             </li>
             <li>
-              <strong>Secret</strong> — any long random text. Type the same text into
-              <em>Webhook secret</em> above and save.
+              <strong>Secret</strong> — Razorpay does not give you one. Make up any long random text
+              (letters and digits, no spaces) and type it into Razorpay's Secret box. Then type the
+              same text into <em>Webhook secret</em> above and save.
             </li>
             <li>
               <strong>Active events</strong> — tick <code>payment_link.paid</code>,

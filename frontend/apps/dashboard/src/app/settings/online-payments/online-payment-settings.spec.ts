@@ -102,6 +102,22 @@ describe('OnlinePaymentSettings', () => {
       expect(text(fixture)).toContain('stays unpaid in your records');
     });
 
+    it('says the webhook secret is made up by the agency, not given by Razorpay', () => {
+      const { fixture } = create(saved);
+
+      expect(text(fixture)).toContain('Razorpay does not give you this one');
+      expect(text(fixture)).toContain(
+        'Razorpay does not give you one. Make up any long random text',
+      );
+      expect(text(fixture)).toContain('secret you made up');
+    });
+
+    it('tells a first-time visitor that Test connection and the webhook address come after saving', () => {
+      const { fixture } = create();
+
+      expect(text(fixture)).toContain('After you save, the Test connection button');
+    });
+
     it('goes away once a webhook secret is saved', () => {
       const { fixture } = create({ ...saved, has_webhook_secret: true });
 
