@@ -87,6 +87,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  # Fakes the HTTP layer in widget tests (`PaymentApi` is a final class).
+  dio: ^5.9.0
   flutter_launcher_icons: ^0.13.1
 
 flutter_launcher_icons:

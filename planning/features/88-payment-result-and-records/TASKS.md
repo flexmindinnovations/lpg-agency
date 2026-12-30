@@ -15,7 +15,7 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - [ ] 10. **Test-mode spike with the owner (after Phase A is deployed):** a successful test payment, a failed test card, and a closed tab. Record the real redirect parameters, whether a failure redirects, and what `payment.failed` carries. Adjust tasks 2 and 4 if it differs.
 
 **Phase B: customer app**
-- [ ] 11. Customer app: remember a started payment across a restart, re-check on open and return, order detail payment card (paid details, failure reason, Try again).
+- [x] 11. Customer app: remember a started payment across a restart (from the server's record, nothing stored on the phone), re-check on open and return, order detail payment card (paid details, failure reason, Try again).
 - [ ] 12. App Links: Android intent filter with auto verify, router mapping `/app/orders/:id` and the return after sign-in, `/.well-known/assetlinks.json` in the dashboard site (check it ships in the build), the "Open or install the app" fallback page.
 - [ ] 13. Enable "Open the app" on the result page; check on a phone (`adb shell pm get-app-links`). iOS Universal Links recorded as a follow-up.
 - [ ] 14. Phase B full run (Flutter analyze and test for the customer app and the API package, i18n checks, dashboard checks) and docs.

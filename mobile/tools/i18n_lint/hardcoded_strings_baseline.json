@@ -66,7 +66,7 @@
     "apps/customer_app/lib/src/features/orders/presentation/order_tracking_screen.dart": 13,
     "apps/customer_app/lib/src/features/orders/presentation/orders_screen.dart": 8,
     "apps/customer_app/lib/src/features/orders/presentation/widgets/delivery_code_card.dart": 2,
-    "apps/customer_app/lib/src/features/payments/presentation/pay_online_section.dart": 8,
+    "apps/customer_app/lib/src/features/payments/presentation/pay_online_section.dart": 5,
     "apps/customer_app/lib/src/features/payments/presentation/payment_methods_screen.dart": 2,
     "apps/customer_app/lib/src/features/profile/presentation/add_address_screen.dart": 2,
     "apps/customer_app/lib/src/features/profile/presentation/edit_address_screen.dart": 2,

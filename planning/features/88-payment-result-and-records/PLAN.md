@@ -40,6 +40,7 @@ Standard practice, and what this plan follows: **the server-to-server notice (we
 
 ## Customer app
 - Remember a payment that was started, across the app being closed, and re-check it when the app opens or returns; an order detail card shows the payment (paid details, or the failure reason with a Try again button).
+  - **Design (task 11, 2026-12-30):** nothing is stored on the phone. The server already keeps every try (status, failure reason, the still-open link) and `POST /orders/{id}/payment-links` reuses the open link, so the app reads the open payment from `GET /orders/{id}/online-payments`. That survives the app being closed, and shows on another device. Re-check: once, quietly, when the section first knows of an open payment; again when the app returns; and on the "Check Payment Status" button. The card shows paid (how, when, payment id with copy), a failed try (reason and "Try again"), or waiting.
 - **Phase B, app links:** an Android App Link `https://<site>/app/orders/<id>` (verified by `/.well-known/assetlinks.json` on the dashboard site) opens the order; the router maps it to the order screen and returns there after sign-in. Where the app is not installed the same address shows a small "Open or install the app" page.
 
 ## Out of scope

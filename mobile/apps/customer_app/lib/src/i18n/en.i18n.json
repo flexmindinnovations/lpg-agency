@@ -14,7 +14,24 @@
   },
   "payments": {
     "onlineSection": {
-      "bankTransferTitle": "Or pay by bank transfer"
+      "bankTransferTitle": "Or pay by bank transfer",
+      "payOnline": "Pay Online",
+      "tryAgain": "Try again",
+      "checkStatus": "Check Payment Status",
+      "paidTitle": "Paid online",
+      "paidVia": "via {method: String}",
+      "paidOn": "Paid {when: String}",
+      "paymentId": "Payment ID {id: String}",
+      "paymentIdCopied": "Payment ID copied",
+      "waitingTitle": "Waiting for your payment",
+      "waitingBody": "If you have already paid, check the status below. It can take a moment to show.",
+      "failedTitle": "Your payment did not go through",
+      "failedBody": "Please try again, or pay the driver on delivery.",
+      "failedReason": "Reason: {reason: String}",
+      "received": "Payment received. Thank you!",
+      "notReceivedYet": "We have not received this payment yet.",
+      "linkClosed": "This payment link has {status: String}. Please try again.",
+      "checkFailed": "Could not check payment: {message: String}"
     }
   },
   "orders": {
