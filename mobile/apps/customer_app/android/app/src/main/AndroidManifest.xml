@@ -40,6 +40,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Android App Link (feature 88): https://<site>/app/orders/<id> opens
+                 the order in this app. `autoVerify` makes Android check the site's
+                 /.well-known/assetlinks.json (package + signing key) before it lets
+                 the app take the link without asking. The host is a Gradle
+                 placeholder, see build.gradle.kts. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="${appLinkHost}"
+                    android:pathPrefix="/app/orders/"/>
+            </intent-filter>
         </activity>
         <!-- Default FCM channel for notifications received while the app is
              backgrounded/killed. PushNotificationService creates a channel

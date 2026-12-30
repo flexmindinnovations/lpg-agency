@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lpgagency.customer_app",
+      "sha256_cert_fingerprints": [
+        "66:80:7E:4F:B8:80:AF:CF:27:07:5B:98:19:E5:46:78:74:20:28:91:BD:BB:AC:C5:D8:45:52:B6:CB:DA:15:17"
+      ]
+    }
+  }
+]

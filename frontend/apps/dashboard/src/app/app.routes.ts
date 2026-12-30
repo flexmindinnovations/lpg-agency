@@ -57,6 +57,13 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./payment-result/payment-result').then((m) => m.PaymentResultPage),
     title: 'Payment result',
   },
+  // Where an Android App Link to an order lands when the customer app does not take it
+  // (not installed, or opened on a computer). Public and static, so outside the shell.
+  {
+    path: 'app/orders/:orderId',
+    loadComponent: () => import('./open-app/open-app').then((m) => m.OpenAppPage),
+    title: 'Open the app',
+  },
   {
     path: 'license-required',
     loadComponent: () =>
