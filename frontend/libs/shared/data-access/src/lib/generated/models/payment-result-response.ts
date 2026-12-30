@@ -21,6 +21,11 @@ export interface PaymentResultResponse {
    * For example "Visa credit card ending 4242".
    */
   method?: (string | null);
+
+  /**
+   * The order's id, so the page can offer to open it in the customer app (`/app/orders/<id>`). Like every other detail, empty unless the gateway's signature checked out.
+   */
+  order_id?: (string | null);
   order_number?: (string | null);
   paid_at?: (string | null);
 

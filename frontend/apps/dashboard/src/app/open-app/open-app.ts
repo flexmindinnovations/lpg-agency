@@ -1,9 +1,8 @@
-import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { Meta, DomSanitizer, type SafeUrl } from '@angular/platform-browser';
+import { Meta, type SafeUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
-import { customerAppIntentUrl, isOrderId } from './customer-app-link';
+import { CustomerAppLinkService } from './customer-app-link.service';
 
 /**
  * Where `/app/orders/<id>` lands in a browser (feature 88, task 12). On a
@@ -90,9 +89,8 @@ import { customerAppIntentUrl, isOrderId } from './customer-app-link';
 })
 export class OpenAppPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
-  private readonly document = inject(DOCUMENT);
+  private readonly appLink = inject(CustomerAppLinkService);
   private readonly meta = inject(Meta);
-  private readonly sanitizer = inject(DomSanitizer);
   private readonly noIndex = { name: 'robots', content: 'noindex' };
 
   /** The "Open the app" button's address: only on Android, and only for a well-formed order id. */
@@ -101,15 +99,7 @@ export class OpenAppPage implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.meta.addTag(this.noIndex);
 
-    const orderId = this.route.snapshot.paramMap.get('orderId');
-    const onAndroid = /Android/i.test(this.document.defaultView?.navigator.userAgent ?? '');
-    if (onAndroid && isOrderId(orderId)) {
-      // Built only from a checked id and this page's own host, so it is safe to
-      // let through Angular's URL check (which does not know the intent: scheme).
-      this.intentUrl = this.sanitizer.bypassSecurityTrustUrl(
-        customerAppIntentUrl(this.document.location.host, orderId),
-      );
-    }
+    this.intentUrl = this.appLink.intentUrlFor(this.route.snapshot.paramMap.get('orderId'));
   }
 
   ngOnDestroy(): void {

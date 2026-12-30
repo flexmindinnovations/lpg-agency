@@ -40,6 +40,15 @@ describe('customer-app-link', () => {
     }
   });
 
+  it('can ask the browser to show the page that explains the app when it is not installed', () => {
+    const url = customerAppIntentUrl('lpg.example.com', ORDER, true);
+
+    expect(url).toBe(
+      `intent://lpg.example.com/app/orders/${ORDER}#Intent;scheme=https;package=${CUSTOMER_APP_PACKAGE};` +
+        `S.browser_fallback_url=${encodeURIComponent(`https://lpg.example.com/app/orders/${ORDER}`)};end`,
+    );
+  });
+
   it('builds the intent address for the customer app and this order', () => {
     expect(customerAppIntentUrl('lpg.example.com', ORDER)).toBe(
       `intent://lpg.example.com/app/orders/${ORDER}#Intent;scheme=https;package=${CUSTOMER_APP_PACKAGE};end`,

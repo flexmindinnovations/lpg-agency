@@ -19,6 +19,16 @@ export function customerAppOrderPath(orderId: string): string {
  * another app's browser, or an App Link that is not verified yet). Chrome on
  * Android opens the app if it is installed and otherwise stays on the page.
  */
-export function customerAppIntentUrl(host: string, orderId: string): string {
-  return `intent://${host}${customerAppOrderPath(orderId)}#Intent;scheme=https;package=${CUSTOMER_APP_PACKAGE};end`;
+export function customerAppIntentUrl(
+  host: string,
+  orderId: string,
+  fallbackToPage = false,
+): string {
+  const path = customerAppOrderPath(orderId);
+  // Without the app, Chrome would do nothing; with this it opens the page at the
+  // same address, which says how to get the app.
+  const fallback = fallbackToPage
+    ? `S.browser_fallback_url=${encodeURIComponent(`https://${host}${path}`)};`
+    : '';
+  return `intent://${host}${path}#Intent;scheme=https;package=${CUSTOMER_APP_PACKAGE};${fallback}end`;
 }

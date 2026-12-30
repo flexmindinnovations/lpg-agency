@@ -10412,6 +10412,19 @@
             "description": "For example \"Visa credit card ending 4242\".",
             "title": "Method"
           },
+          "order_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The order's id, so the page can offer to open it in the customer app (`/app/orders/<id>`). Like every other detail, empty unless the gateway's signature checked out.",
+            "title": "Order Id"
+          },
           "order_number": {
             "anyOf": [
               {

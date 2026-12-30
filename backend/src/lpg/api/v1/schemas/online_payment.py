@@ -79,6 +79,14 @@ class PaymentResultResponse(BaseModel):
         )
     )
     order_number: str | None = None
+    order_id: uuid.UUID | None = Field(
+        default=None,
+        description=(
+            "The order's id, so the page can offer to open it in the customer app "
+            "(`/app/orders/<id>`). Like every other detail, empty unless the "
+            "gateway's signature checked out."
+        ),
+    )
     amount: Decimal | None = None
     currency: str | None = None
     payment_id: str | None = Field(default=None, description="The gateway's payment id.")
