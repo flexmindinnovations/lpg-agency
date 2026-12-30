@@ -30,6 +30,11 @@ class PrintingEngine(ABC):
         """Render a cylinder QR code thermal label sticker to PDF bytes."""
 
     @abstractmethod
+    def prepare_image(self, data: bytes) -> bytes:
+        """An uploaded logo or signature as a small PNG; `ValidationError` when
+        it is not a picture."""
+
+    @abstractmethod
     def generate_qr_code(self, data: str, *, size: int = 200) -> bytes:
         """Generate a QR code PNG image."""
 

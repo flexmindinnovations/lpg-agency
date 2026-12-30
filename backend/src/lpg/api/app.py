@@ -44,6 +44,7 @@ from lpg.api.v1.routers import (
     health,
     inventory,
     invoice,
+    invoice_template,
     notification_settings,
     notifications,
     onboarding_draft,
@@ -403,6 +404,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(online_payment.router, prefix=settings.api_v1_prefix)
     app.include_router(payment_gateway.router, prefix=settings.api_v1_prefix)
     app.include_router(payment_profile.router, prefix=settings.api_v1_prefix)
+    app.include_router(invoice_template.router, prefix=settings.api_v1_prefix)
     app.include_router(
         cash_handover.router, prefix=settings.api_v1_prefix, dependencies=_MODULE_GATE
     )

@@ -1245,6 +1245,20 @@
         "title": "Body_upload_document_attachment_api_v1_documents_attachments_post",
         "type": "object"
       },
+      "Body_upload_invoice_image_api_v1_invoice_template__image__post": {
+        "properties": {
+          "file": {
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_invoice_image_api_v1_invoice_template__image__post",
+        "type": "object"
+      },
       "Body_upload_kyc_attachment_api_v1_customers_kyc_attachments_post": {
         "properties": {
           "file": {
@@ -7021,6 +7035,122 @@
         "title": "InvoiceSnapshotResponse",
         "type": "object"
       },
+      "InvoiceTemplateChoices": {
+        "properties": {
+          "accent_color": {
+            "default": "#1f3a93",
+            "maxLength": 7,
+            "title": "Accent Color",
+            "type": "string"
+          },
+          "business_layout": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "business",
+              "household"
+            ],
+            "title": "Business Layout",
+            "type": "string"
+          },
+          "domestic_layout": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "business",
+              "household"
+            ],
+            "title": "Domestic Layout",
+            "type": "string"
+          },
+          "show_bank_details": {
+            "default": true,
+            "title": "Show Bank Details",
+            "type": "boolean"
+          },
+          "show_hsn_summary": {
+            "default": true,
+            "title": "Show Hsn Summary",
+            "type": "boolean"
+          },
+          "show_upi_qr": {
+            "default": true,
+            "title": "Show Upi Qr",
+            "type": "boolean"
+          }
+        },
+        "title": "InvoiceTemplateChoices",
+        "type": "object"
+      },
+      "InvoiceTemplateResponse": {
+        "properties": {
+          "accent_color": {
+            "default": "#1f3a93",
+            "maxLength": 7,
+            "title": "Accent Color",
+            "type": "string"
+          },
+          "business_layout": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "business",
+              "household"
+            ],
+            "title": "Business Layout",
+            "type": "string"
+          },
+          "domestic_layout": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "business",
+              "household"
+            ],
+            "title": "Domestic Layout",
+            "type": "string"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "show_bank_details": {
+            "default": true,
+            "title": "Show Bank Details",
+            "type": "boolean"
+          },
+          "show_hsn_summary": {
+            "default": true,
+            "title": "Show Hsn Summary",
+            "type": "boolean"
+          },
+          "show_upi_qr": {
+            "default": true,
+            "title": "Show Upi Qr",
+            "type": "boolean"
+          },
+          "signature_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signature Url"
+          }
+        },
+        "title": "InvoiceTemplateResponse",
+        "type": "object"
+      },
       "IssueInvoiceRequest": {
         "properties": {
           "order_id": {
@@ -10689,6 +10819,62 @@
           "blob_ref"
         ],
         "title": "PodAttachmentResponse",
+        "type": "object"
+      },
+      "PreviewInvoiceTemplateRequest": {
+        "properties": {
+          "accent_color": {
+            "default": "#1f3a93",
+            "maxLength": 7,
+            "title": "Accent Color",
+            "type": "string"
+          },
+          "business_layout": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "business",
+              "household"
+            ],
+            "title": "Business Layout",
+            "type": "string"
+          },
+          "customer_type": {
+            "default": "domestic",
+            "enum": [
+              "domestic",
+              "business"
+            ],
+            "title": "Customer Type",
+            "type": "string"
+          },
+          "domestic_layout": {
+            "default": "clean",
+            "enum": [
+              "clean",
+              "business",
+              "household"
+            ],
+            "title": "Domestic Layout",
+            "type": "string"
+          },
+          "show_bank_details": {
+            "default": true,
+            "title": "Show Bank Details",
+            "type": "boolean"
+          },
+          "show_hsn_summary": {
+            "default": true,
+            "title": "Show Hsn Summary",
+            "type": "boolean"
+          },
+          "show_upi_qr": {
+            "default": true,
+            "title": "Show Upi Qr",
+            "type": "boolean"
+          }
+        },
+        "title": "PreviewInvoiceTemplateRequest",
         "type": "object"
       },
       "PriceListEntryResponse": {
@@ -25395,6 +25581,205 @@
         "summary": "Get Status Transitions",
         "tags": [
           "Inventory"
+        ]
+      }
+    },
+    "/api/v1/invoice-template": {
+      "get": {
+        "operationId": "get_invoice_template_api_v1_invoice_template_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceTemplateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Invoice Template",
+        "tags": [
+          "Invoice Template"
+        ]
+      },
+      "put": {
+        "operationId": "save_invoice_template_api_v1_invoice_template_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceTemplateChoices"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceTemplateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Invoice Template",
+        "tags": [
+          "Invoice Template"
+        ]
+      }
+    },
+    "/api/v1/invoice-template/preview": {
+      "post": {
+        "description": "A sample invoice with these choices and the saved images; saves nothing.",
+        "operationId": "preview_invoice_template_api_v1_invoice_template_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInvoiceTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "A sample invoice."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Invoice Template",
+        "tags": [
+          "Invoice Template"
+        ]
+      }
+    },
+    "/api/v1/invoice-template/{image}": {
+      "delete": {
+        "operationId": "remove_invoice_image_api_v1_invoice_template__image__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "image",
+            "required": true,
+            "schema": {
+              "enum": [
+                "logo",
+                "signature"
+              ],
+              "title": "Image",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceTemplateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Invoice Image",
+        "tags": [
+          "Invoice Template"
+        ]
+      },
+      "post": {
+        "description": "Set the logo or signature: a PNG, JPEG or WebP picture of at most 2 MB.",
+        "operationId": "upload_invoice_image_api_v1_invoice_template__image__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "image",
+            "required": true,
+            "schema": {
+              "enum": [
+                "logo",
+                "signature"
+              ],
+              "title": "Image",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_invoice_image_api_v1_invoice_template__image__post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceTemplateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Invoice Image",
+        "tags": [
+          "Invoice Template"
         ]
       }
     },

@@ -68,6 +68,40 @@ class PaymentInfo(BaseModel):
         return bool(self.account_number and self.ifsc)
 
 
+class PrintPayment(BaseModel):
+    model_config = ConfigDict(frozen=True)
+    method: str
+    amount: Decimal
+    collected_at: datetime
+    reference: str = ""
+
+
+class HsnSummaryRow(BaseModel):
+    """Tax totals for one HSN code at one rate."""
+
+    model_config = ConfigDict(frozen=True)
+    hsn_code: str
+    gst_rate_percent: Decimal | None
+    taxable: Decimal
+    cgst_amount: Decimal
+    sgst_amount: Decimal
+    igst_amount: Decimal
+    tax_amount: Decimal
+
+
+class TemplateOptions(BaseModel):
+    """The agency's presentation choices for this document (ADR-086)."""
+
+    model_config = ConfigDict(frozen=True)
+    layout: str = "clean"
+    accent_color: str = "#1f3a93"
+    show_bank_details: bool = True
+    show_upi_qr: bool = True
+    show_hsn_summary: bool = True
+    logo_png: bytes = b""
+    signature_png: bytes = b""
+
+
 class InvoicePrintPayload(BaseModel):
     """Fully-resolved print payload for an invoice.
 
@@ -98,7 +132,30 @@ class InvoicePrintPayload(BaseModel):
     payment_status: str
     issued_at: datetime
     payment_info: PaymentInfo = PaymentInfo()
-    qr_code_data: str = ""  # The string to encode as QR — typically a URL or reference
+    order_number: str = ""
+    payments: list[PrintPayment] = []
+    emergency_helpline: str = ""
+    template: TemplateOptions = TemplateOptions()
+    #: A settings preview, marked so it cannot be mistaken for a bill.
+    is_sample: bool = False
+
+    @property
+    def hsn_summary(self) -> list[HsnSummaryRow]:
+        groups: dict[tuple[str, Decimal | None], list[PrintLineItem]] = {}
+        for item in self.line_items:
+            groups.setdefault((item.hsn_code, item.gst_rate_percent), []).append(item)
+        return [
+            HsnSummaryRow(
+                hsn_code=hsn,
+                gst_rate_percent=rate,
+                taxable=sum((i.subtotal for i in items), Decimal("0.00")),
+                cgst_amount=sum((i.cgst_amount for i in items), Decimal("0.00")),
+                sgst_amount=sum((i.sgst_amount for i in items), Decimal("0.00")),
+                igst_amount=sum((i.igst_amount for i in items), Decimal("0.00")),
+                tax_amount=sum((i.tax_amount for i in items), Decimal("0.00")),
+            )
+            for (hsn, rate), items in groups.items()
+        ]
 
     @property
     def prices_include_gst(self) -> bool:

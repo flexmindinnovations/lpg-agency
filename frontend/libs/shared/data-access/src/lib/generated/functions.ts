@@ -407,6 +407,16 @@ export type { RecordGoodsReceiptApiV1WarehousesWarehouseIdGoodsReceiptNotesPost$
 export { recordGoodsReceiptApiV1WarehousesWarehouseIdGoodsReceiptNotesPost as recordGoodsReceiptApiV1WarehousesWarehouseIdGoodsReceiptNotesPost } from './fn/inventory/record-goods-receipt-api-v-1-warehouses-warehouse-id-goods-receipt-notes-post';
 export type { ReturnStockToOmcApiV1WarehousesWarehouseIdOmcReturnsPost$Params as ReturnStockToOmcApiV1WarehousesWarehouseIdOmcReturnsPost$Params } from './fn/inventory/return-stock-to-omc-api-v-1-warehouses-warehouse-id-omc-returns-post';
 export { returnStockToOmcApiV1WarehousesWarehouseIdOmcReturnsPost as returnStockToOmcApiV1WarehousesWarehouseIdOmcReturnsPost } from './fn/inventory/return-stock-to-omc-api-v-1-warehouses-warehouse-id-omc-returns-post';
+export type { GetInvoiceTemplateApiV1InvoiceTemplateGet$Params as GetInvoiceTemplateApiV1InvoiceTemplateGet$Params } from './fn/invoice-template/get-invoice-template-api-v-1-invoice-template-get';
+export { getInvoiceTemplateApiV1InvoiceTemplateGet as getInvoiceTemplateApiV1InvoiceTemplateGet } from './fn/invoice-template/get-invoice-template-api-v-1-invoice-template-get';
+export type { SaveInvoiceTemplateApiV1InvoiceTemplatePut$Params as SaveInvoiceTemplateApiV1InvoiceTemplatePut$Params } from './fn/invoice-template/save-invoice-template-api-v-1-invoice-template-put';
+export { saveInvoiceTemplateApiV1InvoiceTemplatePut as saveInvoiceTemplateApiV1InvoiceTemplatePut } from './fn/invoice-template/save-invoice-template-api-v-1-invoice-template-put';
+export type { PreviewInvoiceTemplateApiV1InvoiceTemplatePreviewPost$Params as PreviewInvoiceTemplateApiV1InvoiceTemplatePreviewPost$Params } from './fn/invoice-template/preview-invoice-template-api-v-1-invoice-template-preview-post';
+export { previewInvoiceTemplateApiV1InvoiceTemplatePreviewPost as previewInvoiceTemplateApiV1InvoiceTemplatePreviewPost } from './fn/invoice-template/preview-invoice-template-api-v-1-invoice-template-preview-post';
+export type { UploadInvoiceImageApiV1InvoiceTemplateImagePost$Params as UploadInvoiceImageApiV1InvoiceTemplateImagePost$Params } from './fn/invoice-template/upload-invoice-image-api-v-1-invoice-template-image-post';
+export { uploadInvoiceImageApiV1InvoiceTemplateImagePost as uploadInvoiceImageApiV1InvoiceTemplateImagePost } from './fn/invoice-template/upload-invoice-image-api-v-1-invoice-template-image-post';
+export type { RemoveInvoiceImageApiV1InvoiceTemplateImageDelete$Params as RemoveInvoiceImageApiV1InvoiceTemplateImageDelete$Params } from './fn/invoice-template/remove-invoice-image-api-v-1-invoice-template-image-delete';
+export { removeInvoiceImageApiV1InvoiceTemplateImageDelete as removeInvoiceImageApiV1InvoiceTemplateImageDelete } from './fn/invoice-template/remove-invoice-image-api-v-1-invoice-template-image-delete';
 export type { ListInvoicesApiV1InvoicesGet$Params as ListInvoicesApiV1InvoicesGet$Params } from './fn/invoices/list-invoices-api-v-1-invoices-get';
 export { listInvoicesApiV1InvoicesGet as listInvoicesApiV1InvoicesGet } from './fn/invoices/list-invoices-api-v-1-invoices-get';
 export type { IssueInvoiceApiV1InvoicesPost$Params as IssueInvoiceApiV1InvoicesPost$Params } from './fn/invoices/issue-invoice-api-v-1-invoices-post';
