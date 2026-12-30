@@ -1,15 +1,35 @@
+import 'dart:typed_data';
+
 import 'package:api_client/api_client.dart';
 import 'package:customer_app/src/features/orders/data/cylinder_types_provider.dart';
 import 'package:customer_app/src/features/orders/data/invoices_provider.dart';
 import 'package:customer_app/src/features/orders/presentation/invoice_detail_screen.dart';
 import 'package:customer_app/src/features/orders/presentation/invoice_paper.dart';
+import 'package:customer_app/src/providers.dart';
 import 'package:customer_app/src/i18n/customer_strings.dart';
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/pump_screen.dart';
+
+class _FixedStatus implements HttpClientAdapter {
+  _FixedStatus(this.status);
+
+  final int status;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString('%PDF-1.7', status);
+
+  @override
+  void close({bool force = false}) {}
+}
 
 InvoiceResponse _invoice({
   String status = 'partially_paid',
@@ -45,8 +65,12 @@ Widget _screen({
   bool nullInvoice = false,
   Object? error,
   String number = '000042',
+  int pdfStatus = 200,
 }) => ProviderScope(
   overrides: [
+    invoiceApiProvider.overrideWithValue(
+      InvoiceApi(Dio()..httpClientAdapter = _FixedStatus(pdfStatus)),
+    ),
     invoiceDetailProvider.overrideWith((ref, id) async {
       if (error != null) throw error;
       return nullInvoice ? null : _invoice(number: number);
@@ -110,6 +134,16 @@ void main() {
 
       expect(find.text('Download PDF'), findsOneWidget);
       expect(find.text('Share'), findsOneWidget);
+    });
+
+    testWidgets('says so when the PDF cannot be fetched', (tester) async {
+      await pumpScreen(tester, _screen(pdfStatus: 500));
+
+      await tester.tap(find.text('Download PDF'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Could not get the PDF'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
     });
 
     testWidgets('shows a not-found state when the invoice is null', (

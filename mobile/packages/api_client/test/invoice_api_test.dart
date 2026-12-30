@@ -44,6 +44,40 @@ void main() {
       expect(page.items.single.payments, isEmpty);
     });
 
+    test('getInvoicePdf asks the server for this invoice as a PDF', () async {
+      final client = ApiClient(baseUrl: 'https://api.test');
+      late RequestOptions sent;
+      client.dio.httpClientAdapter = FakeHttpClientAdapter((options) {
+        sent = options;
+        return ResponseBody.fromString('%PDF-1.7', 200);
+      });
+
+      final result = await InvoiceApi(client.dio).getInvoicePdf('invoice-1');
+
+      final bytes = result.when(onSuccess: (b) => b, onFailure: (_) => null);
+      expect(String.fromCharCodes(bytes!.take(4)), '%PDF');
+      expect(sent.path, '/api/v1/print-jobs/document');
+      expect(sent.data, {
+        'document_type': 'invoice',
+        'document_id': 'invoice-1',
+        'format': 'pdf',
+      });
+    });
+
+    test('getInvoicePdf fails for an invoice that is not theirs', () async {
+      final client = ApiClient(baseUrl: 'https://api.test');
+      client.dio.httpClientAdapter = FakeHttpClientAdapter(
+        (options) => ResponseBody.fromString('', 404),
+      );
+
+      final result = await InvoiceApi(client.dio).getInvoicePdf('invoice-2');
+
+      expect(
+        result.when(onSuccess: (_) => false, onFailure: (_) => true),
+        isTrue,
+      );
+    });
+
     test('getInvoice parses payments when present', () async {
       final client = ApiClient(baseUrl: 'https://api.test');
       client.dio.httpClientAdapter = FakeHttpClientAdapter(

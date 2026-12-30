@@ -8,7 +8,7 @@ A shared backend capability consumed by the Dashboard (primary), and indirectly 
 
 > **Stack note.** The *architectural* decision here — one server-side, tenant-configurable, block-based template engine — is unchanged and remains Accepted as **ADR-010**. Only the rendering libraries were rebound from .NET to Python in Phase 0 (2026-08-09), per **ADR-016**. The original is in git history (commit `9a46a307`).
 >
-> **The specific PDF library is deliberately not selected.** See §6.
+> **PDF library: WeasyPrint (ADR-086, 2026-12-30).** The library comparison in §6 is history.
 
 ## 1. Design Goals
 
