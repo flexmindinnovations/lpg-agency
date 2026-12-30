@@ -19,7 +19,7 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - [x] 12. App Links: Android intent filter with auto verify, router mapping `/app/orders/:id` and the return after sign-in, `/.well-known/assetlinks.json` in the dashboard site (check it ships in the build), the "Open or install the app" fallback page.
 - [x] 13. Enable "Open the app" on the result page (Android; the public result names the order id only when the gateway's signature verified).
 - [ ] 13b. **Check on a phone with the owner:** deploy, install a customer APK on an Android phone, and confirm `adb shell pm get-app-links com.lpgagency.customer_app` shows `lpg.vitessetec.com: verified`, that a plain order link opens the app, and that "Open the app" on the result page opens the order. iOS Universal Links are a recorded follow-up (they need the Apple team id and a Mac build).
-- [ ] 14. Phase B full run (Flutter analyze and test for the customer app and the API package, i18n checks, dashboard checks) and docs.
+- [x] 14. Phase B full run (Flutter analyze and test for the customer app and the API package, i18n checks, dashboard checks) and docs.
 
 ## Found while planning, not in this feature
 - The `payment.failed` and `payment_link.paid` payloads carry customer contact details; the minimiser (task 1) is an allowlist, so a new field Razorpay adds later is dropped by default.
