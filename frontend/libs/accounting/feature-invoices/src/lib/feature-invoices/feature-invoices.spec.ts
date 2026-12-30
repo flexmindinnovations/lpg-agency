@@ -4,7 +4,8 @@ import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MessageService } from 'primeng/api';
-import { ApiConfiguration, type InvoiceResponse } from '@lpg/shared/data-access';
+import { Subject, filter } from 'rxjs';
+import { ApiConfiguration, WebSocketService, type InvoiceResponse } from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { FeatureInvoices } from './feature-invoices';
 
@@ -28,6 +29,19 @@ const INVOICE: InvoiceResponse = {
   version: 1,
 };
 
+/** Stands in for the realtime socket: `push` delivers a message as the server would. */
+const messages = new Subject<{ type: string; [key: string]: unknown }>();
+const realtime = {
+  subscribeTo: () => undefined,
+  on: (type: string) => messages.pipe(filter((message) => message.type === type)),
+  reconnected$: new Subject<void>(),
+};
+const push = async (orderId: string | null, invoiceId: string | null = null) => {
+  messages.next({ type: 'billing.changed', order_id: orderId, invoice_id: invoiceId });
+  // Past every screen's debounce.
+  await new Promise((resolve) => setTimeout(resolve, 600));
+};
+
 describe('FeatureInvoices', () => {
   let component: FeatureInvoices;
   let fixture: ComponentFixture<FeatureInvoices>;
@@ -44,6 +58,7 @@ describe('FeatureInvoices', () => {
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
         { provide: PERMISSION_CHECKER, useValue: signal({ permissions }) },
         MessageService,
+        { provide: WebSocketService, useValue: realtime },
       ],
     }).compileComponents();
 
@@ -55,6 +70,20 @@ describe('FeatureInvoices', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('refreshes the list without a spinner when an invoice is paid', async () => {
+    const isList = (req: { url: string }) => req.url.endsWith('/api/v1/invoices');
+    const isHeld = (req: { url: string }) => req.url.endsWith('/uninvoiced-orders');
+    http.expectOne(isList).flush({ items: [INVOICE], total: 1, page: 1, page_size: 100 });
+    http.expectOne(isHeld).flush([]);
+
+    await push('o', 'inv-1');
+    expect(component.isLoading()).toBe(false);
+    const paid = { ...INVOICE, status: 'paid' as const, balance_due: '0.00' };
+    http.expectOne(isList).flush({ items: [paid], total: 1, page: 1, page_size: 100 });
+    http.expectOne(isHeld).flush([]);
+    expect(component.invoices()).toEqual([paid]);
   });
 
   it('loads a server page with filters and the invoices on hold', () => {

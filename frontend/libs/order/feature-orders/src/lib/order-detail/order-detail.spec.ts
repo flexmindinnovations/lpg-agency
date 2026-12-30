@@ -3,11 +3,26 @@ import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, filter, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
-import { ApiConfiguration } from '@lpg/shared/data-access';
+import { ApiConfiguration, WebSocketService } from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { OrderDetail } from './order-detail';
+
+/** Stands in for the realtime socket: `push` delivers a message as the server would. */
+const messages = new Subject<{ type: string; [key: string]: unknown }>();
+const realtime = {
+  subscribeTo: () => undefined,
+  on: (type: string) => messages.pipe(filter((message) => message.type === type)),
+  reconnected$: new Subject<void>(),
+  // Read by `AuthService`.
+  tokenRejected$: new Subject<void>(),
+};
+const push = async (orderId: string | null, invoiceId: string | null = null) => {
+  messages.next({ type: 'billing.changed', order_id: orderId, invoice_id: invoiceId });
+  // Past every screen's debounce.
+  await new Promise((resolve) => setTimeout(resolve, 600));
+};
 
 describe('OrderDetail', () => {
   beforeEach(async () => {
@@ -17,6 +32,7 @@ describe('OrderDetail', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         MessageService,
+        { provide: WebSocketService, useValue: realtime },
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
         { provide: PERMISSION_CHECKER, useValue: signal({ permissions: new Set<string>() }) },
         {
@@ -31,6 +47,30 @@ describe('OrderDetail', () => {
     const fixture = TestBed.createComponent(OrderDetail);
     const component = fixture.componentInstance;
     expect(component).toBeTruthy();
+  });
+
+  it('reloads the invoices when this order is invoiced or paid', async () => {
+    const fixture = TestBed.createComponent(OrderDetail);
+    // As for someone who may read invoices.
+    Object.defineProperty(fixture.componentInstance, 'canSeeInvoices', { value: () => true });
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('http://test/api/v1/orders/order-1').flush({
+      id: 'order-1',
+      branch_id: 'branch-1',
+      status: 'delivered',
+      booking_source: 'staff',
+      requested_date: '2026-10-30T00:00:00Z',
+      delivery_address: { address_line: 'Somewhere' },
+      lines: [],
+    });
+    const isInvoices = (req: { url: string }) => req.url.endsWith('/api/v1/invoices');
+    const requests = http.match(isInvoices);
+
+    await push('order-1');
+
+    expect(requests).toHaveLength(1);
+    expect(http.match(isInvoices)).toHaveLength(1);
   });
 
   describe('Driver and vehicle', () => {

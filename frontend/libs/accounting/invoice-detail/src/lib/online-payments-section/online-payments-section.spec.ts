@@ -2,8 +2,10 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Subject, filter } from 'rxjs';
 import {
   ApiConfiguration,
+  WebSocketService,
   type OnlinePaymentEventResponse,
   type OnlinePaymentResponse,
 } from '@lpg/shared/data-access';
@@ -51,6 +53,19 @@ const EVENTS: OnlinePaymentEventResponse[] = [
   },
 ];
 
+/** Stands in for the realtime socket: `push` delivers a message as the server would. */
+const messages = new Subject<{ type: string; [key: string]: unknown }>();
+const realtime = {
+  subscribeTo: () => undefined,
+  on: (type: string) => messages.pipe(filter((message) => message.type === type)),
+  reconnected$: new Subject<void>(),
+};
+const push = async (orderId: string | null, invoiceId: string | null = null) => {
+  messages.next({ type: 'billing.changed', order_id: orderId, invoice_id: invoiceId });
+  // Past every screen's debounce.
+  await new Promise((resolve) => setTimeout(resolve, 600));
+};
+
 describe('OnlinePaymentsSection', () => {
   let http: HttpTestingController;
 
@@ -64,6 +79,7 @@ describe('OnlinePaymentsSection', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
+        { provide: WebSocketService, useValue: realtime },
         { provide: PERMISSION_CHECKER, useValue: signal({ permissions: new Set(permissions) }) },
       ],
     }).compileComponents();
@@ -79,6 +95,18 @@ describe('OnlinePaymentsSection', () => {
     http.expectOne((r) => r.url === `http://test/api/v1/orders/${orderId}/online-payments`);
 
   afterEach(() => http.verify());
+
+  it('reloads when this order changes, not another', async () => {
+    const fixture = await create(['orders:read']);
+    list().flush({ items: [attempt({ status: 'created', paid_at: null })] });
+
+    await push('another-order');
+    await push('o1');
+    list().flush({ items: [attempt()] });
+    fixture.detectChanges();
+
+    expect(text(fixture.nativeElement)).toContain('Visa credit card ending 4242');
+  });
 
   it('draws nothing for an order that was never offered online payment', async () => {
     const fixture = await create(['orders:read']);

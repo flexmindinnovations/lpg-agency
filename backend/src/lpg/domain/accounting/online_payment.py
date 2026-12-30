@@ -44,6 +44,17 @@ class OnlinePaymentReceived(DomainEvent):
     paid_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class OnlinePaymentUpdated(DomainEvent):
+    """The payment changed without money arriving: a failed try, or the link
+    expired or was cancelled. Open screens reload on it.
+    """
+
+    online_payment_id: uuid.UUID
+    tenant_id: uuid.UUID
+    order_id: uuid.UUID
+
+
 class OnlinePayment(AggregateRoot):
     """Business invariants:
     - `amount` is positive and has at most two decimal places (gateways
@@ -340,6 +351,7 @@ class OnlinePayment(AggregateRoot):
         self._failure_reason = reason
         self._failed_attempts += 1
         self._last_failed_at = failed_at
+        self._record_updated()
         return True
 
     def mark_closed(self, status: str) -> bool:
@@ -352,7 +364,17 @@ class OnlinePayment(AggregateRoot):
         if self._status != "created":
             return False
         self._status = status
+        self._record_updated()
         return True
+
+    def _record_updated(self) -> None:
+        self.record_event(
+            OnlinePaymentUpdated(
+                online_payment_id=self.id,
+                tenant_id=self._tenant_id,
+                order_id=self._order_id,
+            )
+        )
 
     def mark_applied(self, *, invoice_id: uuid.UUID, payment_id: uuid.UUID) -> None:
         """Link this payment to the invoice `Payment` it became."""

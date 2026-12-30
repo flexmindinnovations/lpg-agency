@@ -92,6 +92,13 @@ async def _resolve_subscription_intent(
             return f"tenant:{tenant_id}:orders"
         return None
 
+    if intent == "billing":
+        # "An invoice or payment changed" (ids only), for the office's
+        # invoice and order screens.
+        if is_staff and ("invoices:read" in permissions or "orders:read" in permissions):
+            return f"tenant:{tenant_id}:billing"
+        return None
+
     if intent == "dispatch":
         if is_staff and ("orders:read" in permissions or "routes:read" in permissions):
             return f"tenant:{tenant_id}:dispatch"

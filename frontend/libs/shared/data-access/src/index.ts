@@ -65,3 +65,4 @@ export * from './lib/payment-result.service';
 export * from './lib/online-payment.service';
 export * from './lib/whatsapp-settings.service';
 export * from './lib/notification-settings.service';
+export * from './lib/billing-changes';
