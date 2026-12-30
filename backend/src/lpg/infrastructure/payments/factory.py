@@ -29,7 +29,7 @@ def get_payment_gateway(settings: Settings) -> PaymentGateway:
             key_secret=_secret(settings.razorpay_key_secret),
             webhook_secret=_secret(settings.razorpay_webhook_secret),
             api_base_url=settings.razorpay_api_base_url,
-            callback_url=settings.payment_link_callback_url,
+            callback_url=settings.payment_return_url,
             timeout_seconds=settings.razorpay_timeout_seconds,
         )
     if settings.payments_provider == "mock":

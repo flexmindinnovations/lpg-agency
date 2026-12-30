@@ -2023,6 +2023,26 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 **Amendment (2026-12-17, owner): save trips ahead; DO-23 is per day.** The owner wants to create and save trips before starting them, with the same driver and van on several days. DO-23 changes from "one open trip per driver and per van" to **one open trip per driver and per van per day**: a saved (planned) trip blocks that crew only on its own day (409 `DRIVER_ALREADY_ON_TRIP` / `VEHICLE_ALREADY_ON_TRIP`, now naming the day). The crew check is `RouteRepository.find_open_route`, filtered by day. A second guard sits at **Start trip** (load and dispatch of a planned trip): the driver and the van must not be out on another trip (loaded or on the road), so saving ahead never puts a crew in two places. The driver's "current trip" (`get_active_route_for_driver`) still prefers the one on the road, then a loaded one, and now the planned trip nearest today. The per-shift version of DO-23 (phase 2, D-22) is unchanged. In the dashboard, Dispatch's header button is **Create a trip** (drawer "Create a trip", "Save trip" and "Save and add another"); a saved trip's card has **Start trip**.
 
+
+## ADR-085: Online Payments: The Webhook Decides, the Redirect Only Informs
+
+**Status:** Accepted (2026-12-29, owner). Builds on ADR-053 (Razorpay payment links) and ADR-067 (per-agency accounts); plan: [`planning/features/88-payment-result-and-records/PLAN.md`](../../planning/features/88-payment-result-and-records/PLAN.md); rule: BR-39.
+
+**Context:** A customer who paid a Razorpay link was never sent back to us, a failed try was not recorded, the Razorpay payment id was stored but never shown, and an invoice's online payment line had no reference. The owner wants the customer returned to the dashboard or the app, and Razorpay's response kept and shown to staff and, where needed, the customer.
+
+**Decision:**
+- **The server decides, the browser only informs.** A payment is `paid` only from a verified webhook or a server-side fetch of the link. The redirect's query string is a browser address anyone can type, so it never changes state and its status is never displayed.
+- **A public result page** (`/payment-result`, outside sign-in, `noindex`) is where the link's callback sends the customer. It calls `GET /api/v1/payments/result` (rate limited, `Cache-Control: no-store`), which finds the agency from the online payment id with a `SECURITY DEFINER` function (the pattern of the webhook token lookup), verifies `razorpay_signature` (HMAC-SHA256 with the agency's key secret over `payment_link_id|reference_id|status|payment_id`), refreshes from Razorpay while pending, and answers with a small public result. Any failure gives the same neutral answer. The signature formula is Razorpay's documented one and is confirmed against real test-mode redirects in task 10 of the plan.
+- **Each notice is logged once.** An append-only `accounting.online_payment_event` table, unique on `(provider, provider_event_id)` with RLS per agency, records applied, ignored, duplicate and unknown-link outcomes. The kept payload is built from an **allowlist** (`minimise_event`), so contact details never reach the database and new Razorpay fields are dropped by default.
+- **Key fields live on the payment** (`acquirer_reference`, `method_detail`, `failure_code`, `failure_reason`, `failed_attempts`, `last_failed_at`); the API returns the payment id, method, failure reason and failed-try count but not the acquirer reference. The invoice payment line takes the Razorpay payment id as its reference.
+- **`payments:audit`** is a new permission (super admin, agency admin, accountant, on roles and on existing users) for the gateway log endpoint.
+- **The callback address defaults** to `<DASHBOARD_URL>/payment-result` when `LPG_PAYMENT_LINK_CALLBACK_URL` is blank and the dashboard is on https.
+- **Customer app (phase B):** the result page offers "Open the app" through Android App Links; iOS Universal Links are out of scope for now.
+
+**Consequences:** Failures are recorded only once an agency ticks `payment.failed` in its Razorpay webhook (the settings page now lists four events and says so). The public endpoint is the one new unauthenticated read; it is rate limited, reveals nothing without a valid signature, and its query string is redacted from logs. The log grows without a purge, like the audit log.
+
+**Alternatives Considered:** trusting the redirect's status (rejected: forgeable); storing Razorpay's whole payload (rejected by the owner: it holds the customer's phone, email and UPI address); recording only successful payments (rejected by the owner); opening the customer app directly with no web page (rejected: WhatsApp and staff links still need a page).
+
 ---
 
 ## Deferred Decisions

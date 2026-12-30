@@ -23,6 +23,7 @@ import { DecimalPipe } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import {
   InvoiceDetailDrawer,
+  OnlinePaymentsSection,
   invoiceStatusLabel,
   invoiceStatusSeverity,
 } from '@lpg/accounting/invoice-detail';
@@ -184,6 +185,7 @@ const PAYMENT_METHODS = [
     Drawer,
     DrawerA11yDirective,
     InvoiceDetailDrawer,
+    OnlinePaymentsSection,
     InputGroup,
     InputGroupAddon,
     InputNumber,

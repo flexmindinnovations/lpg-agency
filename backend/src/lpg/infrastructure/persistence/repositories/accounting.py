@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Select, func, or_, select, text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import selectinload
 
 from lpg.application.accounting.payment_credentials import StoredPaymentCredentials
@@ -18,7 +19,9 @@ from lpg.application.accounting.ports import (
     CashHandoverRepository,
     CreditNoteRepository,
     DriverCashInHand,
+    GatewayEventEntry,
     InvoiceRepository,
+    OnlinePaymentEventRepository,
     OnlinePaymentRepository,
     UninvoicedOrder,
 )
@@ -32,6 +35,7 @@ from lpg.infrastructure.persistence.models.accounting import (
     CreditNoteModel,
     InvoiceLineModel,
     InvoiceModel,
+    OnlinePaymentEventModel,
     OnlinePaymentModel,
     PaymentGatewayCredentialModel,
     PaymentModel,
@@ -884,6 +888,12 @@ class SqlAlchemyOnlinePaymentRepository(OnlinePaymentRepository):
             payment_method=model.payment_method,
             paid_at=model.paid_at,
             applied_payment_id=model.applied_payment_id,
+            acquirer_reference=model.acquirer_reference,
+            method_detail=model.method_detail,
+            failure_code=model.failure_code,
+            failure_reason=model.failure_reason,
+            failed_attempts=model.failed_attempts,
+            last_failed_at=model.last_failed_at,
             version=model.version,
         )
         self._uow.register_aggregate(payment)
@@ -922,6 +932,12 @@ class SqlAlchemyOnlinePaymentRepository(OnlinePaymentRepository):
         model.payment_method = payment.payment_method
         model.paid_at = payment.paid_at
         model.applied_payment_id = payment.applied_payment_id
+        model.acquirer_reference = payment.acquirer_reference
+        model.method_detail = payment.method_detail
+        model.failure_code = payment.failure_code
+        model.failure_reason = payment.failure_reason
+        model.failed_attempts = payment.failed_attempts
+        model.last_failed_at = payment.last_failed_at
         model.version = model.version + 1
 
     async def _get_locked(self, *criteria: Any) -> OnlinePayment | None:
@@ -943,6 +959,66 @@ class SqlAlchemyOnlinePaymentRepository(OnlinePaymentRepository):
         )
         models = (await self._session.execute(stmt)).scalars().all()
         return [self._to_domain(model) for model in models]
+
+
+class SqlAlchemyOnlinePaymentEventRepository(OnlinePaymentEventRepository):
+    """`OnlinePaymentEventRepository` over `accounting.online_payment_event`.
+
+    The unique key (tenant, provider, gateway event id) is what makes a repeated
+    delivery a no-op: the insert is skipped by the database itself, so two
+    deliveries racing each other cannot both log.
+    """
+
+    def __init__(self, uow: SqlAlchemyUnitOfWork) -> None:
+        self._session = uow.session
+
+    async def record(self, entry: GatewayEventEntry) -> bool:
+        stmt = (
+            pg_insert(OnlinePaymentEventModel)
+            .values(
+                id=entry.entry_id,
+                tenant_id=entry.tenant_id,
+                online_payment_id=entry.online_payment_id,
+                provider=entry.provider,
+                provider_event_id=entry.provider_event_id,
+                event_type=entry.event_type,
+                outcome=entry.outcome,
+                payload=entry.payload,
+                received_at=entry.received_at,
+            )
+            .on_conflict_do_nothing(index_elements=["tenant_id", "provider", "provider_event_id"])
+        )
+        result = await self._session.execute(stmt)
+        return bool(result.rowcount)  # type: ignore[attr-defined]
+
+    async def exists(self, provider: str, provider_event_id: str) -> bool:
+        stmt = select(OnlinePaymentEventModel.id).where(
+            OnlinePaymentEventModel.provider == provider,
+            OnlinePaymentEventModel.provider_event_id == provider_event_id,
+        )
+        return (await self._session.execute(stmt.limit(1))).first() is not None
+
+    async def list_for_payment(self, online_payment_id: uuid.UUID) -> list[GatewayEventEntry]:
+        stmt = (
+            select(OnlinePaymentEventModel)
+            .where(OnlinePaymentEventModel.online_payment_id == online_payment_id)
+            .order_by(OnlinePaymentEventModel.received_at, OnlinePaymentEventModel.id)
+        )
+        models = (await self._session.execute(stmt)).scalars().all()
+        return [
+            GatewayEventEntry(
+                entry_id=m.id,
+                tenant_id=m.tenant_id,
+                online_payment_id=m.online_payment_id,
+                provider=m.provider,
+                provider_event_id=m.provider_event_id,
+                event_type=m.event_type,
+                outcome=m.outcome,
+                payload=dict(m.payload),
+                received_at=m.received_at,
+            )
+            for m in models
+        ]
 
 
 class SqlAlchemyPaymentCredentialRepository:

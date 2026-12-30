@@ -9005,6 +9005,65 @@
         "title": "OnlinePaymentAvailabilityResponse",
         "type": "object"
       },
+      "OnlinePaymentEventListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OnlinePaymentEventResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "OnlinePaymentEventListResponse",
+        "type": "object"
+      },
+      "OnlinePaymentEventResponse": {
+        "description": "One notice the gateway sent about a payment, as logged (minimised: no\ncustomer contact details).",
+        "properties": {
+          "event_id": {
+            "description": "The gateway's own id for this notice.",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "ignored",
+              "duplicate",
+              "unknown_link"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "event_type",
+          "outcome",
+          "received_at",
+          "payload"
+        ],
+        "title": "OnlinePaymentEventResponse",
+        "type": "object"
+      },
       "OnlinePaymentListResponse": {
         "properties": {
           "items": {
@@ -9053,6 +9112,24 @@
             ],
             "title": "Expires At"
           },
+          "failed_attempts": {
+            "default": 0,
+            "description": "How many tries on this link failed.",
+            "title": "Failed Attempts",
+            "type": "integer"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last try failed, in the gateway's words.",
+            "title": "Failure Reason"
+          },
           "invoice_id": {
             "anyOf": [
               {
@@ -9064,6 +9141,30 @@
               }
             ],
             "title": "Invoice Id"
+          },
+          "last_failed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failed At"
+          },
+          "method_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How it was paid, masked: \"Visa credit card ending 4242\".",
+            "title": "Method Detail"
           },
           "online_payment_id": {
             "format": "uuid",
@@ -9106,6 +9207,18 @@
           "provider": {
             "title": "Provider",
             "type": "string"
+          },
+          "provider_payment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The gateway's payment id: what to quote to the gateway or a bank.",
+            "title": "Provider Payment Id"
           },
           "status": {
             "enum": [
@@ -10247,6 +10360,121 @@
           "collected_at"
         ],
         "title": "PaymentResponse",
+        "type": "object"
+      },
+      "PaymentResultResponse": {
+        "description": "What the public page shown after paying may say.\n\nEvery field but `state` is empty unless the gateway's signature on the\nreturn address checked out, so a made-up address learns nothing.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last try failed, in the gateway's words.",
+            "title": "Failure Reason"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For example \"Visa credit card ending 4242\".",
+            "title": "Method"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "payment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The gateway's payment id.",
+            "title": "Payment Id"
+          },
+          "retry_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The hosted page to try again; only while the link is open.",
+            "title": "Retry Url"
+          },
+          "state": {
+            "description": "`paid`; `confirming` (paid on the gateway, not yet confirmed to us); `not_completed`; or `unverified` (the address did not check out).",
+            "enum": [
+              "paid",
+              "confirming",
+              "not_completed",
+              "unverified"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "PaymentResultResponse",
         "type": "object"
       },
       "PendingCancellationResponse": {
@@ -26040,6 +26268,53 @@
         ]
       }
     },
+    "/api/v1/online-payments/{online_payment_id}/events": {
+      "get": {
+        "description": "The gateway's own log for one payment, oldest first. Each entry is the\nminimised copy kept when the notice arrived: no phone, email, UPI address\nor card holder name.",
+        "operationId": "list_online_payment_events_api_v1_online_payments__online_payment_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "online_payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Online Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlinePaymentEventListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "No such online payment in this agency."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What the payment gateway sent about one payment (agency admin, accountant)",
+        "tags": [
+          "Online Payments"
+        ]
+      }
+    },
     "/api/v1/online-payments/{online_payment_id}/refresh": {
       "post": {
         "operationId": "refresh_online_payment_api_v1_online_payments__online_payment_id__refresh_post",
@@ -28145,6 +28420,125 @@
           }
         },
         "summary": "Razorpay webhook receiver for one agency's own account",
+        "tags": [
+          "Online Payments"
+        ]
+      }
+    },
+    "/api/v1/payments/result": {
+      "get": {
+        "description": "Public: the customer arrives from Razorpay with no sign-in. The query\ncarries Razorpay's own signature over the payment; without a valid one the\nanswer is always the same empty `unverified`, whatever the ids are, so the\npage cannot be used to find out which payments exist. The status shown is\nours, read after asking Razorpay if we have not heard yet; the address\nnever marks anything paid.",
+        "operationId": "payment_result_api_v1_payments_result_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "razorpay_payment_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Razorpay Payment Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "razorpay_payment_link_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Razorpay Payment Link Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "razorpay_payment_link_reference_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Razorpay Payment Link Reference Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "razorpay_payment_link_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 20,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Razorpay Payment Link Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "razorpay_signature",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Razorpay Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentResultResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What to show a customer who has just been sent back after paying",
         "tags": [
           "Online Payments"
         ]

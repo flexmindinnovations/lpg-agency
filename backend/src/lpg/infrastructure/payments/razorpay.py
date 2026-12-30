@@ -7,8 +7,11 @@ check do not justify a blocking dependency in an async service.
 - Create: `POST /v1/payment_links`
 - Fetch:  `GET /v1/payment_links/{id}`
 - Webhooks: `payment_link.paid`, `payment_link.expired`,
-  `payment_link.cancelled`, signed with HMAC-SHA256 of the raw body using
-  the webhook secret (`X-Razorpay-Signature`).
+  `payment_link.cancelled` and `payment.failed` (a failed try), signed with
+  HMAC-SHA256 of the raw body using the webhook secret (`X-Razorpay-Signature`).
+- Return address: after the hosted page Razorpay sends the customer's browser
+  to `callback_url` with the payment's ids and a signature made with the
+  account's **key secret**; `verify_redirect` checks it (feature 88).
 
 Test mode and live mode differ only in the key pair (`rzp_test_…` vs
 `rzp_live_…`), so the same code runs against both.
@@ -25,12 +28,21 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from lpg.application.accounting.payment_gateway import (
+    GatewayFailure,
     InvalidWebhookSignatureError,
     PaymentGatewayError,
     PaymentLink,
     PaymentLinkStatus,
+    RedirectParams,
 )
 from lpg.config.logging import get_logger
+from lpg.infrastructure.payments.razorpay_event import (
+    acquirer_reference,
+    entity_of,
+    failure_of,
+    method_detail,
+    minimise_event,
+)
 
 if TYPE_CHECKING:
     from decimal import Decimal
@@ -50,7 +62,7 @@ _LINK_STATUS_MAP: dict[str, str] = {
     "cancelled": "cancelled",
 }
 _HANDLED_EVENTS: frozenset[str] = frozenset(
-    {"payment_link.paid", "payment_link.expired", "payment_link.cancelled"}
+    {"payment_link.paid", "payment_link.expired", "payment_link.cancelled", "payment.failed"}
 )
 
 
@@ -185,6 +197,18 @@ class RazorpayPaymentGateway:
             notes=_notes(body),
         )
 
+    def verify_redirect(self, params: RedirectParams) -> bool:
+        """Razorpay signs `link id | reference id | link status | payment id`
+        with the account's **key secret** (not the webhook secret).
+        """
+        if not self._key_secret or not params.signature:
+            return False
+        message = "|".join(
+            (params.link_id, params.reference_id, params.link_status, params.payment_id)
+        )
+        expected = hmac.new(self._key_secret.encode(), message.encode(), hashlib.sha256)
+        return hmac.compare_digest(expected.hexdigest(), params.signature)
+
     def verify_signature(self, body: bytes, signature: str | None) -> None:
         if not self._webhook_secret or not signature:
             raise InvalidWebhookSignatureError
@@ -192,7 +216,9 @@ class RazorpayPaymentGateway:
         if not hmac.compare_digest(expected, signature):
             raise InvalidWebhookSignatureError
 
-    def parse_webhook(self, body: bytes, signature: str | None) -> PaymentLinkStatus | None:
+    def parse_webhook(
+        self, body: bytes, signature: str | None, event_id: str | None = None
+    ) -> PaymentLinkStatus | None:
         self.verify_signature(body, signature)
         try:
             event = json.loads(body)
@@ -201,21 +227,51 @@ class RazorpayPaymentGateway:
         if not isinstance(event, dict) or event.get("event") not in _HANDLED_EVENTS:
             return None
 
-        payload = event.get("payload") or {}
-        link = (payload.get("payment_link") or {}).get("entity") or {}
-        payment = (payload.get("payment") or {}).get("entity") or {}
-        link_id = link.get("id")
-        if not link_id:
+        link = entity_of(event, "payment_link")
+        payment = entity_of(event, "payment")
+        common: dict[str, Any] = {
+            "provider": self.provider,
+            "event_id": event_id or hashlib.sha256(body).hexdigest(),
+            "event_type": str(event["event"]),
+            "event_payload": minimise_event(event),
+        }
+
+        if event["event"] == "payment.failed":
+            # A failed try. Razorpay may not name our link on a payment
+            # entity, so the link's notes (or the payment's) tell us whose it is.
+            notes = {**_notes(payment), **_notes(link)}
+            link_id = str(link.get("id") or "")
+            if not link_id and not notes.get("online_payment_id"):
+                return None
+            code, reason = failure_of(payment)
+            return PaymentLinkStatus(
+                link_id=link_id,
+                status="created",
+                provider_payment_id=str(payment["id"]) if payment.get("id") else None,
+                notes=notes,
+                failure=GatewayFailure(
+                    code=code,
+                    reason=reason,
+                    failed_at=_timestamp(payment.get("created_at")) or datetime.now(UTC),
+                ),
+                **common,
+            )
+
+        paid_link_id = link.get("id")
+        if not paid_link_id:
             return None
 
         status = _LINK_STATUS_MAP.get(str(link.get("status")), "created")
         if event["event"] == "payment_link.paid":
             status = "paid"
         return PaymentLinkStatus(
-            link_id=str(link_id),
+            link_id=str(paid_link_id),
             status=status,
             provider_payment_id=str(payment["id"]) if payment.get("id") else None,
             payment_method=str(payment["method"]) if payment.get("method") else None,
             paid_at=_timestamp(payment.get("created_at")) if status == "paid" else None,
             notes=_notes(link),
+            acquirer_reference=acquirer_reference(payment) if status == "paid" else None,
+            method_detail=method_detail(payment) if status == "paid" else None,
+            **common,
         )

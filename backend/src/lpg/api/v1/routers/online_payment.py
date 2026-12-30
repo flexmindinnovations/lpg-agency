@@ -21,7 +21,7 @@ import uuid
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 
 from lpg.api.v1.dependencies.accounting import get_invoice_repository
@@ -39,11 +39,15 @@ from lpg.api.v1.dependencies.order import get_order_repository
 from lpg.api.v1.dependencies.payments import (
     CredentialScopeFactory,
     GatewayBuilder,
+    ResultUseCaseFactory,
     WebhookUseCaseFactory,
     get_gateway_builder,
+    get_online_payment_event_repository,
     get_online_payment_repository,
+    get_online_payment_tenant_resolver,
     get_payment_credential_scope_factory,
     get_payment_gateway,
+    get_payment_result_use_case_factory,
     get_payment_webhook_tenant_resolver,
     get_payment_webhook_use_case_factory,
     get_platform_gateway,
@@ -51,16 +55,23 @@ from lpg.api.v1.dependencies.payments import (
 from lpg.api.v1.dependencies.unit_of_work import get_unit_of_work
 from lpg.api.v1.schemas.online_payment import (
     OnlinePaymentAvailabilityResponse,
+    OnlinePaymentEventListResponse,
+    OnlinePaymentEventResponse,
     OnlinePaymentListResponse,
     OnlinePaymentResponse,
+    PaymentResultResponse,
     WebhookAck,
 )
 from lpg.application.accounting.online_payments import (
+    UNVERIFIED_RESULT,
     CreateOrderPaymentLinkCommand,
     CreateOrderPaymentLinkUseCase,
+    ListOnlinePaymentEventsQuery,
+    ListOnlinePaymentEventsUseCase,
     ListOrderOnlinePaymentsQuery,
     ListOrderOnlinePaymentsUseCase,
     OrderPaymentScope,
+    PaymentResult,
     RefreshOnlinePaymentCommand,
     RefreshOnlinePaymentUseCase,
     SimulateOnlinePaymentPaidUseCase,
@@ -70,8 +81,14 @@ from lpg.application.accounting.payment_gateway import (
     InvalidWebhookSignatureError,
     PaymentGateway,
     PaymentLinkStatus,
+    RedirectParams,
 )
-from lpg.application.accounting.ports import InvoiceRepository, OnlinePaymentRepository
+from lpg.application.accounting.ports import (
+    InvoiceRepository,
+    OnlinePaymentEventRepository,
+    OnlinePaymentRepository,
+    OnlinePaymentTenantResolver,
+)
 from lpg.application.common.errors import NotFoundError
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.customer.ports import CustomerRepository
@@ -123,6 +140,11 @@ def _to_response(payment: OnlinePayment) -> OnlinePaymentResponse:
         payment_method=payment.payment_method,
         applied_to_invoice=payment.is_applied,
         created_at=payment.created_at,
+        provider_payment_id=payment.provider_payment_id,
+        method_detail=payment.method_detail,
+        failure_reason=payment.failure_reason,
+        failed_attempts=payment.failed_attempts,
+        last_failed_at=payment.last_failed_at,
     )
 
 
@@ -223,6 +245,50 @@ async def list_order_online_payments(
     return OnlinePaymentListResponse(items=[_to_response(p) for p in payments])
 
 
+@router.get(
+    "/online-payments/{online_payment_id}/events",
+    response_model=OnlinePaymentEventListResponse,
+    dependencies=[Depends(require_permission("payments:audit"))],
+    summary="What the payment gateway sent about one payment (agency admin, accountant)",
+    responses={404: {"description": "No such online payment in this agency."}},
+)
+async def list_online_payment_events(
+    online_payment_id: uuid.UUID,
+    online_payment_repository: Annotated[
+        OnlinePaymentRepository, Depends(get_online_payment_repository)
+    ],
+    event_repository: Annotated[
+        OnlinePaymentEventRepository, Depends(get_online_payment_event_repository)
+    ],
+) -> OnlinePaymentEventListResponse:
+    """The gateway's own log for one payment, oldest first. Each entry is the
+    minimised copy kept when the notice arrived: no phone, email, UPI address
+    or card holder name.
+    """
+    use_case = ListOnlinePaymentEventsUseCase(
+        online_payment_repository=online_payment_repository,
+        event_repository=event_repository,
+    )
+    try:
+        entries = await use_case.execute(
+            ListOnlinePaymentEventsQuery(online_payment_id=online_payment_id)
+        )
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Online payment not found.") from None
+    return OnlinePaymentEventListResponse(
+        items=[
+            OnlinePaymentEventResponse(
+                event_id=entry.provider_event_id,
+                event_type=entry.event_type,
+                outcome=entry.outcome,
+                received_at=entry.received_at,
+                payload=entry.payload,
+            )
+            for entry in entries
+        ]
+    )
+
+
 @router.post(
     "/online-payments/{online_payment_id}/refresh",
     response_model=OnlinePaymentResponse,
@@ -316,6 +382,67 @@ async def mock_checkout_page(link_id: str) -> HTMLResponse:  # noqa: ARG001
     )
 
 
+def _result_response(result: PaymentResult) -> PaymentResultResponse:
+    return PaymentResultResponse(
+        state=result.state,
+        order_number=result.order_number,
+        amount=result.amount,
+        currency=result.currency,
+        payment_id=result.payment_id,
+        method=result.method,
+        paid_at=result.paid_at,
+        failure_reason=result.failure_reason,
+        retry_url=result.retry_url,
+    )
+
+
+@router.get(
+    "/payments/result",
+    dependencies=[
+        Depends(require_rate_limit(key_prefix="payments:result", limit=60, window_seconds=60))
+    ],
+    response_model=PaymentResultResponse,
+    summary="What to show a customer who has just been sent back after paying",
+)
+async def payment_result(
+    response: Response,
+    tenant_resolver: Annotated[
+        OnlinePaymentTenantResolver, Depends(get_online_payment_tenant_resolver)
+    ],
+    use_case_factory: Annotated[ResultUseCaseFactory, Depends(get_payment_result_use_case_factory)],
+    razorpay_payment_id: Annotated[str | None, Query(max_length=64)] = None,
+    razorpay_payment_link_id: Annotated[str | None, Query(max_length=64)] = None,
+    razorpay_payment_link_reference_id: Annotated[str | None, Query(max_length=64)] = None,
+    razorpay_payment_link_status: Annotated[str | None, Query(max_length=20)] = None,
+    razorpay_signature: Annotated[str | None, Query(max_length=128)] = None,
+) -> PaymentResultResponse:
+    """Public: the customer arrives from Razorpay with no sign-in. The query
+    carries Razorpay's own signature over the payment; without a valid one the
+    answer is always the same empty `unverified`, whatever the ids are, so the
+    page cannot be used to find out which payments exist. The status shown is
+    ours, read after asking Razorpay if we have not heard yet; the address
+    never marks anything paid.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    params = RedirectParams(
+        payment_id=razorpay_payment_id or "",
+        link_id=razorpay_payment_link_id or "",
+        reference_id=razorpay_payment_link_reference_id or "",
+        link_status=razorpay_payment_link_status or "",
+        signature=razorpay_signature or "",
+    )
+    try:
+        online_payment_id = uuid.UUID(params.reference_id)
+    except ValueError:
+        return _result_response(UNVERIFIED_RESULT)
+    tenant_id = await tenant_resolver.resolve(online_payment_id)
+    if tenant_id is None:
+        return _result_response(UNVERIFIED_RESULT)
+    async with use_case_factory(tenant_id) as use_case:
+        result = await use_case.execute(online_payment_id, params)
+    return _result_response(result)
+
+
 async def _apply_webhook_event(
     status: PaymentLinkStatus | None,
     use_case_factory: WebhookUseCaseFactory,
@@ -332,8 +459,13 @@ async def _apply_webhook_event(
     try:
         tenant_id = uuid.UUID(status.notes.get("tenant_id", ""))
     except ValueError:
-        _logger.warning("payment_webhook_without_tenant", link_id=status.link_id)
-        return WebhookAck(received=True)
+        # A failed try may not carry our notes; the per-agency URL still
+        # tells us whose account it is.
+        if status.failure is not None and expected_tenant_id is not None:
+            tenant_id = expected_tenant_id
+        else:
+            _logger.warning("payment_webhook_without_tenant", link_id=status.link_id)
+            return WebhookAck(received=True)
     if expected_tenant_id is not None and tenant_id != expected_tenant_id:
         _logger.warning("payment_webhook_tenant_mismatch", link_id=status.link_id)
         return WebhookAck(received=True)
@@ -366,7 +498,11 @@ async def razorpay_webhook(
     """
     body = await request.body()
     try:
-        status = gateway.parse_webhook(body, request.headers.get("X-Razorpay-Signature"))
+        status = gateway.parse_webhook(
+            body,
+            request.headers.get("X-Razorpay-Signature"),
+            request.headers.get("X-Razorpay-Event-Id"),
+        )
     except InvalidWebhookSignatureError:
         _logger.warning("payment_webhook_signature_invalid")
         raise HTTPException(status_code=400, detail="Invalid webhook signature.") from None
@@ -411,7 +547,11 @@ async def razorpay_agency_webhook(
     gateway = build_gateway(credentials)
     body = await request.body()
     try:
-        status = gateway.parse_webhook(body, request.headers.get("X-Razorpay-Signature"))
+        status = gateway.parse_webhook(
+            body,
+            request.headers.get("X-Razorpay-Signature"),
+            request.headers.get("X-Razorpay-Event-Id"),
+        )
     except InvalidWebhookSignatureError:
         _logger.warning("payment_webhook_signature_invalid", tenant_id=str(tenant_id))
         raise HTTPException(status_code=400, detail="Invalid webhook signature.") from None

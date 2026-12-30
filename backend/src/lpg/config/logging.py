@@ -55,7 +55,7 @@ def _redact_sensitive(_logger: object, _method_name: str, event_dict: EventDict)
 #: Credentials that can ride in a URL query string. Matched as
 #: `name=value` so the value (up to `&`, whitespace or a quote) is replaced.
 _QUERY_SECRET = re.compile(
-    r"(?P<key>[?&](?:access_token|refresh_token|token|ticket|otp|code|key|api_key|apikey)=)[^&\s\"']+",
+    r"(?P<key>[?&](?:access_token|refresh_token|token|ticket|otp|code|key|api_key|apikey|razorpay_signature|razorpay_payment_id)=)[^&\s\"']+",
     re.IGNORECASE,
 )
 

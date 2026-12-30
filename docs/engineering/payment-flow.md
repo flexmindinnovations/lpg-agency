@@ -21,6 +21,13 @@ Customer, Delivery Driver, Accountant/Cashier, Payment Gateway (external), Syste
 
 **Gap:** The exact invoice-timing relationship (is the invoice generated at booking time for prepaid orders, or only at delivery like COD orders?) is not defined in the blueprint. Recommended: invoice is always generated at delivery (to correctly reflect final delivered quantity/price), with prepayment treated as an advance/credit applied against that invoice. **Needs business confirmation.**
 
+> **Update (2026-12-29, ADR-085, BR-39): the return and the records.** The webhook (or a server-side fetch of the link) decides whether money moved; the customer's redirect only decides what they see.
+>
+> - **Return.** The payment link's callback sends the customer's browser to `<dashboard>/payment-result` with Razorpay's `razorpay_*` parameters. The public page calls `GET /api/v1/payments/result`; the answer comes from our own record (after a refresh from Razorpay if it still says pending) and carries details only when `razorpay_signature` verifies against the agency's key secret. States: payment received, confirming (checks again every three seconds, ten times, then says it will update by itself), not completed (with a retry link while the link is open), unreachable, and "could not confirm".
+> - **Failed tries.** Razorpay keeps the customer on its own page with a Retry button, so a failure reaches us as a `payment.failed` notice naming our link; it is recorded (reason, count, time) and the link stays open. The agency must tick that fourth event in its webhook.
+> - **What is kept.** The payment id, how it was paid, the bank or UPI reference and failure details on `accounting.online_payment`; every notice once, by event id, in `accounting.online_payment_event` (allowlisted fields, no contact details). The invoice payment line's reference is the Razorpay payment id.
+> - **Who sees it.** Anyone who can see the order sees its online payments on the order page and in the invoice drawer; `payments:audit` (agency admin, accountant) opens the gateway log from the payment id.
+
 ## 4. Path B — Cash on Delivery (COD)
 
 1. At the Delivery Confirmation step (`workflows/delivery-flow.md` step 9f), driver records payment method and amount collected.

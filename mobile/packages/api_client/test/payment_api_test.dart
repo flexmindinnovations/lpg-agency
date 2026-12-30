@@ -64,6 +64,60 @@ void main() {
       expect(items.single.paymentMethod, 'upi');
     });
 
+    test(
+      'listOrderPayments keeps the gateway details when the server sends them',
+      () async {
+        final client = ApiClient(baseUrl: 'https://api.test');
+        client.dio.httpClientAdapter = FakeHttpClientAdapter(
+          (options) => jsonResponse({
+            'items': [
+              {
+                ..._payment(status: 'paid'),
+                'provider_payment_id': 'pay_ok',
+                'method_detail': 'Visa credit card ending 4242',
+                'failure_reason': 'Card declined by the bank',
+                'failed_attempts': 2,
+                'last_failed_at': '2026-10-17T12:02:00Z',
+              },
+            ],
+          }, 200),
+        );
+
+        final result = await PaymentApi(
+          client.dio,
+        ).listOrderPayments('order-1');
+
+        final payment = result
+            .when(onSuccess: (p) => p, onFailure: (_) => null)!
+            .single;
+        expect(payment.providerPaymentId, 'pay_ok');
+        expect(payment.methodDetail, 'Visa credit card ending 4242');
+        expect(payment.failureReason, 'Card declined by the bank');
+        expect(payment.failedAttempts, 2);
+        expect(payment.lastFailedAt, DateTime.utc(2026, 10, 17, 12, 2));
+      },
+    );
+
+    test('an older server without the new fields still reads', () async {
+      final client = ApiClient(baseUrl: 'https://api.test');
+      client.dio.httpClientAdapter = FakeHttpClientAdapter(
+        (options) => jsonResponse({
+          'items': [_payment(status: 'paid')],
+        }, 200),
+      );
+
+      final result = await PaymentApi(client.dio).listOrderPayments('order-1');
+
+      final payment = result
+          .when(onSuccess: (p) => p, onFailure: (_) => null)!
+          .single;
+      expect(payment.providerPaymentId, isNull);
+      expect(payment.methodDetail, isNull);
+      expect(payment.failureReason, isNull);
+      expect(payment.failedAttempts, 0);
+      expect(payment.lastFailedAt, isNull);
+    });
+
     test('a 409 (nothing due) surfaces as a failure', () async {
       final client = ApiClient(baseUrl: 'https://api.test');
       client.dio.httpClientAdapter = FakeHttpClientAdapter(

@@ -48,7 +48,7 @@ Each agency adds the sizes it deals in; none are added for a new agency. The lis
 `super_admin`, `agency_admin`, `manager`, `warehouse_staff`, `dispatcher`, `accountant`, `driver`, `customer`.
 
 ## 9. Permissions (Platform-Global, Extensible — Representative Set)
-`customers:create/:read/:update`, `orders:create/:read/:cancel/:cancel_approve/:deliver`, `routes:create/:read`, `inventory:load/:adjust`, `reconciliation:approve`, `ledger:read/:write`, `invoices:read`, `payments:create`, `credit_notes:request/:approve`, `complaints:create/:read/:resolve`, `reports:read/:export`, `tenant:configure`.
+`customers:create/:read/:update`, `orders:create/:read/:cancel/:cancel_approve/:deliver`, `routes:create/:read`, `inventory:load/:adjust`, `reconciliation:approve`, `ledger:read/:write`, `invoices:read`, `payments:create`, `payments:audit` (read the payment gateway's log: agency admin and accountant), `credit_notes:request/:approve`, `complaints:create/:read/:resolve`, `reports:read/:export`, `tenant:configure`.
 Full mapping in `identity.role_permission`.
 
 ## 10. Notification Types (Platform-Global)

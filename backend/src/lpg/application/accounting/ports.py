@@ -303,6 +303,48 @@ class OnlinePaymentRepository(Protocol):
         """Every attempt for one order, newest first."""
 
 
+@dataclass(frozen=True, slots=True)
+class GatewayEventEntry:
+    """One notice the payment gateway sent, as kept in the event log.
+
+    `payload` is the minimised copy: only the fields we need, never the
+    customer's phone, email, UPI address or card holder name.
+    """
+
+    entry_id: uuid.UUID
+    tenant_id: uuid.UUID
+    online_payment_id: uuid.UUID | None
+    provider: str
+    provider_event_id: str
+    event_type: str
+    outcome: str
+    payload: dict[str, object]
+    received_at: datetime
+
+
+class OnlinePaymentEventRepository(Protocol):
+    """Append-only log of gateway notices, one row per gateway event id."""
+
+    async def record(self, entry: GatewayEventEntry) -> bool:
+        """Log the notice. Returns `False`, changing nothing, when this
+        gateway event id is already logged (a repeated delivery).
+        """
+
+    async def exists(self, provider: str, provider_event_id: str) -> bool:
+        """Whether this gateway event id is already logged for the agency."""
+
+    async def list_for_payment(self, online_payment_id: uuid.UUID) -> list[GatewayEventEntry]:
+        """Every logged notice for one online payment, oldest first."""
+
+
+class OnlinePaymentTenantResolver(Protocol):
+    """Which agency an online payment belongs to, asked before any tenant is
+    known (the public result page has no sign-in).
+    """
+
+    async def resolve(self, online_payment_id: uuid.UUID) -> uuid.UUID | None: ...
+
+
 class ProofOfDeliveryReader(Protocol):
     """Read side of the order context's proof of delivery, which holds what
     the driver collected at the door (`payment-flow.md` Path B).

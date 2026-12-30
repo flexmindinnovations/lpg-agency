@@ -50,6 +50,29 @@ class PaymentLink:
 
 
 @dataclass(frozen=True, slots=True)
+class RedirectParams:
+    """What a gateway appends to the address it sends the customer back to
+    after the hosted page. Anyone can type these into a browser, so they are
+    proof of nothing until the gateway's signature over them checks out.
+    """
+
+    payment_id: str
+    link_id: str
+    reference_id: str
+    link_status: str
+    signature: str
+
+
+@dataclass(frozen=True, slots=True)
+class GatewayFailure:
+    """One failed try at paying a link (a declined card, a UPI timeout)."""
+
+    code: str | None
+    reason: str | None
+    failed_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class PaymentLinkStatus:
     """A gateway's view of one link, normalised to our vocabulary.
 
@@ -62,6 +85,15 @@ class PaymentLinkStatus:
     payment_method: str | None = None
     paid_at: datetime | None = None
     notes: dict[str, str] = field(default_factory=dict)
+    # What a webhook adds (feature 88). All empty when the status came from
+    # asking the gateway directly (refresh), which has no event behind it.
+    provider: str = ""
+    acquirer_reference: str | None = None
+    method_detail: str | None = None
+    failure: GatewayFailure | None = None
+    event_id: str | None = None
+    event_type: str | None = None
+    event_payload: dict[str, object] = field(default_factory=dict)
 
 
 class PaymentGateway(Protocol):
@@ -84,8 +116,20 @@ class PaymentGateway(Protocol):
 
     async def fetch_payment_link(self, link_id: str) -> PaymentLinkStatus: ...
 
-    def parse_webhook(self, body: bytes, signature: str | None) -> PaymentLinkStatus | None:
+    def verify_redirect(self, params: RedirectParams) -> bool:
+        """Whether the gateway signed these return-address parameters with
+        this account's secret. Never raises: a bad signature is just `False`.
+        """
+        ...
+
+    def parse_webhook(
+        self, body: bytes, signature: str | None, event_id: str | None = None
+    ) -> PaymentLinkStatus | None:
         """Verify `signature` over the raw `body`, then normalise the event.
+
+        `event_id` is the gateway's own id for this delivery (a repeat of the
+        same event carries the same id); when it is missing, a hash of the
+        body stands in, so an identical resend is still recognised.
 
         Raises `InvalidWebhookSignatureError` if verification fails. Returns
         `None` for a verified event this integration does not act on.

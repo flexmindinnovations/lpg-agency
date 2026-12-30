@@ -7,7 +7,23 @@ export interface OnlinePaymentResponse {
   created_at: string;
   currency: string;
   expires_at: (string | null);
+
+  /**
+   * How many tries on this link failed.
+   */
+  failed_attempts?: number;
+
+  /**
+   * Why the last try failed, in the gateway's words.
+   */
+  failure_reason?: (string | null);
   invoice_id: (string | null);
+  last_failed_at?: (string | null);
+
+  /**
+   * How it was paid, masked: "Visa credit card ending 4242".
+   */
+  method_detail?: (string | null);
   online_payment_id: string;
   order_id: string;
   paid_at: (string | null);
@@ -18,5 +34,10 @@ export interface OnlinePaymentResponse {
    */
   payment_url: string;
   provider: string;
+
+  /**
+   * The gateway's payment id: what to quote to the gateway or a bank.
+   */
+  provider_payment_id?: (string | null);
   status: 'created' | 'paid' | 'expired' | 'cancelled';
 }

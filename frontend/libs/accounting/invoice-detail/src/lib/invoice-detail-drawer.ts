@@ -54,6 +54,7 @@ import {
 } from '@lpg/shared/data-access';
 import { invoiceFileName } from './invoice-file-name';
 import { invoiceStatusLabel, invoiceStatusSeverity } from './invoice-status';
+import { OnlinePaymentsSection } from './online-payments-section/online-payments-section';
 
 /** Methods that must carry a reference the accountant can match against
  * the bank statement — mirrors the backend rule. */
@@ -87,6 +88,7 @@ const REFERENCE_REQUIRED: ReadonlySet<StaffPaymentMethod> = new Set(['cheque', '
     Select,
     Message,
     FormFieldComponent,
+    OnlinePaymentsSection,
   ],
   templateUrl: './invoice-detail-drawer.html',
   styleUrl: './invoice-detail-drawer.css',

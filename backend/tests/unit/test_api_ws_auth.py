@@ -85,6 +85,19 @@ def test_access_log_lines_never_carry_a_token() -> None:
     assert "token=[REDACTED]" in record.getMessage()
 
 
+def test_the_return_address_after_paying_never_logs_the_gateway_signature() -> None:
+    line = (
+        "GET /api/v1/payments/result?razorpay_payment_id=pay_ABC123"
+        "&razorpay_payment_link_id=plink_1&razorpay_payment_link_status=paid"
+        "&razorpay_signature=9f2c HTTP/1.1"
+    )
+    redacted = redact_query_secrets(line)
+    assert "pay_ABC123" not in redacted
+    assert "9f2c" not in redacted
+    assert "razorpay_signature=[REDACTED]" in redacted
+    assert "razorpay_payment_link_id=plink_1" in redacted
+
+
 def test_outgoing_http_calls_never_log_a_map_provider_key() -> None:
     """httpx logs each call it makes, URL and query string included. LocationIQ
     takes its key as `?key=`, so without this the key landed in every log."""

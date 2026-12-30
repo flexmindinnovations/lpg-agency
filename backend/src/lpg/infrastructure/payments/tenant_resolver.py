@@ -29,3 +29,23 @@ class PaymentCredentialTenantResolver:
             return uuid.UUID(str(tenant_id)) if tenant_id is not None else None
         msg = "Unreachable"
         raise RuntimeError(msg)
+
+
+class SqlOnlinePaymentTenantResolver:
+    """Online payment id -> agency, through the SECURITY DEFINER function in
+    migration `e6c2a9f4b317`. It answers with a tenant id and nothing else.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    async def resolve(self, online_payment_id: uuid.UUID) -> uuid.UUID | None:
+        async for session in self._database.open_session():
+            result = await session.execute(
+                text("SELECT accounting.online_payment_resolve_tenant(:payment_id)"),
+                {"payment_id": online_payment_id},
+            )
+            tenant_id = result.scalar()
+            return uuid.UUID(str(tenant_id)) if tenant_id is not None else None
+        msg = "Unreachable"
+        raise RuntimeError(msg)

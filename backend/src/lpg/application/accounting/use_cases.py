@@ -94,6 +94,8 @@ def apply_online_payments_to_invoice(
             amount=amount,
             collected_by=online_payment.created_by,
             collected_at=online_payment.paid_at or online_payment.created_at,
+            # The gateway's payment id: what staff quote to Razorpay or a bank.
+            reference=online_payment.provider_payment_id,
         )
         online_payment.mark_applied(invoice_id=invoice.id, payment_id=payment_id)
         changed.append(online_payment)

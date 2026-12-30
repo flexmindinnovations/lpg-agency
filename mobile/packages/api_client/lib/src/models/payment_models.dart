@@ -20,6 +20,11 @@ class OnlinePaymentResponse {
     this.expiresAt,
     this.paidAt,
     this.paymentMethod,
+    this.providerPaymentId,
+    this.methodDetail,
+    this.failureReason,
+    this.failedAttempts = 0,
+    this.lastFailedAt,
   });
 
   factory OnlinePaymentResponse.fromJson(Map<String, dynamic> json) =>
@@ -41,6 +46,13 @@ class OnlinePaymentResponse {
         appliedToInvoice: json['applied_to_invoice'] as bool? ?? false,
         createdAt: DateTime.parse(json['created_at'] as String),
         provider: json['provider'] as String? ?? 'razorpay',
+        providerPaymentId: json['provider_payment_id'] as String?,
+        methodDetail: json['method_detail'] as String?,
+        failureReason: json['failure_reason'] as String?,
+        failedAttempts: json['failed_attempts'] as int? ?? 0,
+        lastFailedAt: json['last_failed_at'] == null
+            ? null
+            : DateTime.parse(json['last_failed_at'] as String),
       );
 
   final String onlinePaymentId;
@@ -62,6 +74,19 @@ class OnlinePaymentResponse {
 
   /// `razorpay`, or `mock` for the keyless demo gateway.
   final String provider;
+
+  /// The gateway's payment id: what to quote to the gateway or a bank.
+  final String? providerPaymentId;
+
+  /// How it was paid, masked: "Visa credit card ending 4242".
+  final String? methodDetail;
+
+  /// Why the last try failed, in the gateway's words.
+  final String? failureReason;
+
+  /// How many tries on this link failed.
+  final int failedAttempts;
+  final DateTime? lastFailedAt;
 
   bool get isPaid => status == 'paid';
   bool get isOpen => status == 'created';

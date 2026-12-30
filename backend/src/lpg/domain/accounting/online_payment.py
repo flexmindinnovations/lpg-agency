@@ -55,6 +55,7 @@ class OnlinePayment(AggregateRoot):
     """
 
     __slots__ = (
+        "_acquirer_reference",
         "_amount",
         "_applied_payment_id",
         "_created_at",
@@ -62,7 +63,12 @@ class OnlinePayment(AggregateRoot):
         "_currency",
         "_customer_id",
         "_expires_at",
+        "_failed_attempts",
+        "_failure_code",
+        "_failure_reason",
         "_invoice_id",
+        "_last_failed_at",
+        "_method_detail",
         "_order_id",
         "_paid_at",
         "_payment_method",
@@ -95,6 +101,12 @@ class OnlinePayment(AggregateRoot):
         payment_method: str | None = None,
         paid_at: datetime | None = None,
         applied_payment_id: uuid.UUID | None = None,
+        acquirer_reference: str | None = None,
+        method_detail: str | None = None,
+        failure_code: str | None = None,
+        failure_reason: str | None = None,
+        failed_attempts: int = 0,
+        last_failed_at: datetime | None = None,
         version: int = 1,
     ) -> None:
         super().__init__(online_payment_id, version=version)
@@ -125,6 +137,12 @@ class OnlinePayment(AggregateRoot):
         self._payment_method = payment_method
         self._paid_at = paid_at
         self._applied_payment_id = applied_payment_id
+        self._acquirer_reference = acquirer_reference
+        self._method_detail = method_detail
+        self._failure_code = failure_code
+        self._failure_reason = failure_reason
+        self._failed_attempts = failed_attempts
+        self._last_failed_at = last_failed_at
 
     @classmethod
     def create(
@@ -232,6 +250,33 @@ class OnlinePayment(AggregateRoot):
         return self._applied_payment_id
 
     @property
+    def acquirer_reference(self) -> str | None:
+        """The bank or UPI reference (RRN / UPI transaction id), for disputes."""
+        return self._acquirer_reference
+
+    @property
+    def method_detail(self) -> str | None:
+        """A masked, human line such as "Visa card ending 4242" or "UPI"."""
+        return self._method_detail
+
+    @property
+    def failure_code(self) -> str | None:
+        return self._failure_code
+
+    @property
+    def failure_reason(self) -> str | None:
+        """Why the latest failed try did not go through, in the gateway's words."""
+        return self._failure_reason
+
+    @property
+    def failed_attempts(self) -> int:
+        return self._failed_attempts
+
+    @property
+    def last_failed_at(self) -> datetime | None:
+        return self._last_failed_at
+
+    @property
     def is_applied(self) -> bool:
         return self._applied_payment_id is not None
 
@@ -252,6 +297,8 @@ class OnlinePayment(AggregateRoot):
         provider_payment_id: str,
         payment_method: str | None,
         paid_at: datetime,
+        acquirer_reference: str | None = None,
+        method_detail: str | None = None,
     ) -> bool:
         """Record the gateway's capture confirmation. Returns `False` (and
         changes nothing) if it was already recorded — gateways retry
@@ -263,6 +310,8 @@ class OnlinePayment(AggregateRoot):
         self._provider_payment_id = provider_payment_id
         self._payment_method = payment_method
         self._paid_at = paid_at
+        self._acquirer_reference = acquirer_reference
+        self._method_detail = method_detail
         self.record_event(
             OnlinePaymentReceived(
                 online_payment_id=self.id,
@@ -275,6 +324,22 @@ class OnlinePayment(AggregateRoot):
                 paid_at=paid_at,
             )
         )
+        return True
+
+    def record_failed_attempt(
+        self, *, code: str | None, reason: str | None, failed_at: datetime
+    ) -> bool:
+        """Note one failed try (a declined card, a UPI timeout). The link
+        stays open, so the customer can try again. Returns `False` (and
+        changes nothing) once the payment is `paid`: a paid link has nothing
+        left to fail, and a late "failed" notice must never undo it.
+        """
+        if self._status == "paid":
+            return False
+        self._failure_code = code
+        self._failure_reason = reason
+        self._failed_attempts += 1
+        self._last_failed_at = failed_at
         return True
 
     def mark_closed(self, status: str) -> bool:
