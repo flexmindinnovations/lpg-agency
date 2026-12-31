@@ -12,7 +12,7 @@ from lpg.application.printing.models import (
     PrintLineItem,
     TenantHeader,
 )
-from lpg.infrastructure.printing.engine import Xhtml2pdfPrintingEngine
+from lpg.infrastructure.printing.engine import WeasyPrintPrintingEngine
 
 
 def _make_payload() -> InvoicePrintPayload:
@@ -44,6 +44,8 @@ def _make_payload() -> InvoicePrintPayload:
                 subtotal=Decimal("1800.00"),
                 tax_amount=Decimal("324.00"),
                 total_amount=Decimal("2124.00"),
+                cgst_amount=Decimal("162.00"),
+                sgst_amount=Decimal("162.00"),
             ),
             PrintLineItem(
                 description="5 kg Commercial LPG Cylinder",
@@ -54,6 +56,8 @@ def _make_payload() -> InvoicePrintPayload:
                 subtotal=Decimal("1200.00"),
                 tax_amount=Decimal("216.00"),
                 total_amount=Decimal("1416.00"),
+                cgst_amount=Decimal("108.00"),
+                sgst_amount=Decimal("108.00"),
             ),
         ],
         subtotal=Decimal("3000.00"),
@@ -65,12 +69,11 @@ def _make_payload() -> InvoicePrintPayload:
         place_of_supply="27-Maharashtra",
         payment_status="issued",
         issued_at=datetime(2026, 8, 14, 10, 30, 0, tzinfo=UTC),
-        qr_code_data="lpg-invoice:inv-00001234",
     )
 
 
 def test_render_invoice_pdf() -> None:
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     payload = _make_payload()
     pdf_bytes = engine.render_invoice_pdf(payload)
 
@@ -80,7 +83,7 @@ def test_render_invoice_pdf() -> None:
 
 
 def test_render_invoice_thermal() -> None:
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     payload = _make_payload()
     thermal_bytes = engine.render_invoice_thermal(payload)
 
@@ -107,7 +110,7 @@ def test_thermal_inter_state_shows_igst_only() -> None:
             "igst_amount": Decimal("540.00"),
         }
     )
-    text = Xhtml2pdfPrintingEngine().render_invoice_thermal(payload).decode("utf-8")
+    text = WeasyPrintPrintingEngine().render_invoice_thermal(payload).decode("utf-8")
     assert "IGST:" in text
     assert "CGST:" not in text
 
@@ -122,7 +125,7 @@ def test_rupees_in_words_uses_indian_numbering() -> None:
 
 
 def test_render_invoice_thermal_html() -> None:
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     payload = _make_payload()
     html_bytes = engine.render_invoice_thermal_html(payload)
 
@@ -137,7 +140,7 @@ def test_render_invoice_thermal_html() -> None:
 
 
 def test_generate_qr_code() -> None:
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     qr_bytes = engine.generate_qr_code("https://example.com/verify/inv-123")
 
     assert isinstance(qr_bytes, bytes)
@@ -147,7 +150,7 @@ def test_generate_qr_code() -> None:
 
 
 def test_generate_barcode() -> None:
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     barcode_bytes = engine.generate_barcode("INV00001234")
 
     assert isinstance(barcode_bytes, bytes)
@@ -160,7 +163,7 @@ def test_render_cylinder_label_pdf() -> None:
 
     from lpg.domain.compliance.cylinder_unit import CylinderUnit
 
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     unit = CylinderUnit(
         cylinder_unit_id=uuid.uuid4(),
         tenant_id=uuid.uuid4(),
@@ -202,7 +205,7 @@ def _inclusive_payload() -> InvoicePrintPayload:
 
 
 def test_print_states_when_prices_include_gst() -> None:
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     inclusive = _inclusive_payload()
     assert inclusive.prices_include_gst is True
     assert _make_payload().prices_include_gst is False

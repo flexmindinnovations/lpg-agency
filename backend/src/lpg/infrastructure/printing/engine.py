@@ -8,6 +8,9 @@ from lpg.infrastructure.printing.renderers.barcode_generator import (
     generate_qr_png,
 )
 from lpg.infrastructure.printing.renderers.pdf_renderer import (
+    prepare_image as _prepare_image,
+)
+from lpg.infrastructure.printing.renderers.pdf_renderer import (
     render_cylinder_label_pdf as _render_cylinder_label_pdf,
 )
 from lpg.infrastructure.printing.renderers.pdf_renderer import (
@@ -25,8 +28,8 @@ if TYPE_CHECKING:
     from lpg.domain.compliance.cylinder_unit import CylinderUnit
 
 
-class Xhtml2pdfPrintingEngine(PrintingEngine):
-    """Concrete printing engine using xhtml2pdf for PDF and plain-text for thermal."""
+class WeasyPrintPrintingEngine(PrintingEngine):
+    """Concrete printing engine using WeasyPrint for PDF and plain-text for thermal."""
 
     def render_invoice_pdf(self, payload: InvoicePrintPayload) -> bytes:
         return _render_invoice_pdf(payload)
@@ -41,6 +44,9 @@ class Xhtml2pdfPrintingEngine(PrintingEngine):
         self, unit: CylinderUnit, cylinder_type_name: str | None = None
     ) -> bytes:
         return _render_cylinder_label_pdf(unit, cylinder_type_name=cylinder_type_name)
+
+    def prepare_image(self, data: bytes) -> bytes:
+        return _prepare_image(data)
 
     def generate_qr_code(self, data: str, *, size: int = 200) -> bytes:
         return generate_qr_png(data, size=size)

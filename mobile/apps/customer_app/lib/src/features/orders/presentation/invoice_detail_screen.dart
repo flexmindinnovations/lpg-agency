@@ -1,14 +1,18 @@
+import 'dart:typed_data';
+
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../providers.dart';
 import '../../payments/presentation/pay_online_section.dart';
 import '../data/cylinder_types_provider.dart';
 import '../data/invoices_provider.dart';
 import '../../../i18n/customer_strings.dart';
 import 'invoice_paper.dart';
 import 'invoice_pdf.dart';
+import 'invoice_presentation.dart';
 
 class InvoiceDetailScreen extends ConsumerWidget {
   const InvoiceDetailScreen({super.key, required this.invoiceId});
@@ -53,7 +57,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                     icon: LpgIcons.download,
                     variant: LpgButtonVariant.secondary,
                     expand: true,
-                    onPressed: () => _download(context, invoice, cylinderNames),
+                    onPressed: () => _download(context, ref, invoice),
                   ),
                 ),
                 const SizedBox(width: LpgSpacing.md),
@@ -63,7 +67,7 @@ class InvoiceDetailScreen extends ConsumerWidget {
                     icon: LpgIcons.share,
                     variant: LpgButtonVariant.secondary,
                     expand: true,
-                    onPressed: () => _share(context, invoice, cylinderNames),
+                    onPressed: () => _share(context, ref, invoice),
                   ),
                 ),
               ],
@@ -101,17 +105,26 @@ class InvoiceDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<Uint8List> _fetchPdf(WidgetRef ref, InvoiceResponse invoice) async {
+    final result = await ref
+        .read(invoiceApiProvider)
+        .getInvoicePdf(invoice.invoiceId);
+    return result.when(
+      onSuccess: (bytes) => bytes,
+      onFailure: (failure) => throw FailureException(failure),
+    );
+  }
+
   Future<void> _download(
     BuildContext context,
+    WidgetRef ref,
     InvoiceResponse invoice,
-    Map<String, String> cylinderNames,
   ) async {
     final strings = context.strings;
     try {
-      final saved = await downloadInvoicePdf(
-        invoice,
-        cylinderNames: cylinderNames,
-        s: strings,
+      final saved = await saveInvoicePdf(
+        await _fetchPdf(ref, invoice),
+        reference: invoice.reference,
       );
       if (!context.mounted) return;
       if (saved == null) return; // the system save sheet handled it
@@ -144,12 +157,15 @@ class InvoiceDetailScreen extends ConsumerWidget {
 
   Future<void> _share(
     BuildContext context,
+    WidgetRef ref,
     InvoiceResponse invoice,
-    Map<String, String> cylinderNames,
   ) async {
     final strings = context.strings;
     try {
-      await shareInvoicePdf(invoice, cylinderNames: cylinderNames, s: strings);
+      await shareInvoicePdf(
+        await _fetchPdf(ref, invoice),
+        reference: invoice.reference,
+      );
     } catch (_) {
       if (context.mounted) {
         LpgFeedback.showToast(

@@ -179,6 +179,21 @@ export const appRoutes: Route[] = [
             },
           },
           {
+            path: 'invoice-template',
+            canActivate: [permissionGuard('tenant:configure')],
+            loadComponent: () =>
+              import('./settings/invoice-template/invoice-template-settings').then(
+                (m) => m.InvoiceTemplateSettings,
+              ),
+            title: 'Invoice Template',
+            data: {
+              breadcrumbs: [
+                { label: 'Settings' },
+                { label: 'Invoice Template', routerLink: '/settings/invoice-template' },
+              ],
+            },
+          },
+          {
             path: 'online-payments',
             canActivate: [permissionGuard('tenant:configure')],
             loadComponent: () =>

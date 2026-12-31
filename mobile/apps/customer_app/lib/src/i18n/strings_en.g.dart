@@ -124,8 +124,8 @@ class CustomerStrings$invoice$en {
 	/// en: 'Order {number}'
 	String orderNumber({required Object number}) => 'Order ${number}';
 
-	/// en: 'Could not create the PDF.'
-	String get downloadFailed => 'Could not create the PDF.';
+	/// en: 'Could not get the PDF. Check your internet and try again.'
+	String get downloadFailed => 'Could not get the PDF. Check your internet and try again.';
 
 	/// en: 'Download PDF'
 	String get download => 'Download PDF';
@@ -311,7 +311,7 @@ extension on CustomerStrings {
 			'invoice.status' => ({required Object status}) => 'Status: ${status}',
 			'invoice.gstin' => ({required Object gstin}) => 'GSTIN: ${gstin}',
 			'invoice.orderNumber' => ({required Object number}) => 'Order ${number}',
-			'invoice.downloadFailed' => 'Could not create the PDF.',
+			'invoice.downloadFailed' => 'Could not get the PDF. Check your internet and try again.',
 			'invoice.download' => 'Download PDF',
 			'invoice.share' => 'Share',
 			'invoice.saved' => ({required Object file}) => 'Saved to Downloads as ${file}',
