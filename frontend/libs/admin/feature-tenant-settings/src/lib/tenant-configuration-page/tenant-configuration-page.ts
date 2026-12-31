@@ -113,7 +113,7 @@ const CONFIG_KEY_INFO: Record<string, { label: string; description: string }> = 
   whatsapp_ai_enabled: {
     label: 'WhatsApp Assistant Enabled',
     description:
-      'Tenant opt-in for the WhatsApp customer assistant (ADR-055) — defaults to off. While off, customer WhatsApp messages are logged but not answered. Uses the same daily AI token budget as the AI Command Center. Set to true to enable; set to false to disable.',
+      "For the platform's shared WhatsApp number only — defaults to off. While off, messages to that number are logged but not answered. An agency with its own number uses the switch under Settings > WhatsApp instead. Uses the same daily AI token budget as the AI Command Center. Set to true to enable; set to false to disable.",
   },
   route_cutoff_time: {
     label: 'Route Cutoff Time',

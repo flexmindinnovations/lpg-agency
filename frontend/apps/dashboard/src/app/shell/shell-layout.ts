@@ -284,6 +284,12 @@ export class ShellLayout {
           route: '/complaints',
           condition: can('complaints.manage') && this.modules.isEnabled('complaints'),
         },
+        {
+          label: 'WhatsApp',
+          icon: 'pi pi-whatsapp',
+          route: '/whatsapp',
+          condition: can('whatsapp:read'),
+        },
       ]),
       ...buildGroup('Accounting', [
         {

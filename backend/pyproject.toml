@@ -436,6 +436,11 @@ ignore_imports = [
     "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.persistence.unit_of_work",
     "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.whatsapp.credential_resolver",
     "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.whatsapp.cloud_api",
+    # ADR-087: a staff reply reads the agency's number from configuration and
+    # checks that the platform's shared number is routed to this agency.
+    "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.persistence.repositories.tenant",
+    "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.whatsapp.tenant_resolver",
+    "lpg.api.v1.dependencies.whatsapp -> lpg.infrastructure.whatsapp.inbox_events",
     # R5: dependencies/complaint.py wires the complaint repository, unwrapping
     # to the concrete SqlAlchemyUnitOfWork the same way dependencies/accounting.py
     # above does — this replaces `routers/complaint.py` reaching around the

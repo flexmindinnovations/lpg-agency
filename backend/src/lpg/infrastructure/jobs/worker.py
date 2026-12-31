@@ -187,7 +187,9 @@ async def startup(ctx: dict[str, Any]) -> None:
     redis_client.connect()
     ctx["redis"] = redis_client
     dispatcher = DomainEventDispatcher()
-    register_realtime_handlers(dispatcher, RedisRealtimePublisher(redis_client))
+    realtime_publisher = RedisRealtimePublisher(redis_client)
+    ctx["realtime_publisher"] = realtime_publisher
+    register_realtime_handlers(dispatcher, realtime_publisher)
     ctx["event_dispatcher"] = dispatcher
 
     # Lets a job enqueue further jobs (`check_compliance_expiry` enqueuing

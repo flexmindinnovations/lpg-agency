@@ -10,6 +10,7 @@ no network call is made.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -344,6 +345,135 @@ async def test_a_customer_books_a_refill_over_two_messages(
     assert list(directions) == ["inbound", "outbound", "inbound", "outbound"]
     assert [tuple(r) for r in runs] == [("whatsapp_customer", "success")] * 2
     assert quote_row is None
+
+
+async def test_an_agencys_own_switch_is_enough(
+    admin: AsyncEngine,
+    integration_settings: Settings,
+    redis_available: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An agency with its own number never sets `whatsapp_ai_enabled`."""
+    if not redis_available:
+        pytest.skip("Redis is not reachable")
+    from lpg.application.common.tenant import RequestTenantContext
+    from lpg.application.whatsapp.credentials import StoredWhatsAppCredentials
+    from lpg.infrastructure.jobs import whatsapp_jobs
+    from lpg.infrastructure.persistence.database import build_database
+    from lpg.infrastructure.persistence.repositories.whatsapp import (
+        SqlAlchemyWhatsAppCredentialRepository,
+    )
+    from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
+    from lpg.infrastructure.security.field_encryption import FernetFieldEncryptor
+
+    seed = await _seed_tenant(admin, enabled=False)
+    database = build_database(integration_settings)
+    database.connect()
+    try:
+        async for session in database.open_session(tenant_id=seed.tenant_id):
+            context = RequestTenantContext(tenant_id=seed.tenant_id)
+            async with SqlAlchemyUnitOfWork(session, context) as uow:
+                await SqlAlchemyWhatsAppCredentialRepository(
+                    uow, FernetFieldEncryptor(integration_settings)
+                ).save(
+                    StoredWhatsAppCredentials(
+                        tenant_id=seed.tenant_id,
+                        phone_number_id=seed.phone_number_id,
+                        waba_id=None,
+                        access_token="EAAGintegrationtokenvalue1234567890",
+                        app_secret=_APP_SECRET.replace("-", ""),
+                        verify_token="verify",
+                        webhook_token=uuid.uuid4().hex,
+                        enabled=True,
+                        updated_at=datetime.now(UTC),
+                    )
+                )
+                await uow.commit()
+    finally:
+        await database.disconnect()
+
+    class _AgencySender(_RecordingSender):
+        async def aclose(self) -> None:
+            return None
+
+    agency_sender = _AgencySender()
+    monkeypatch.setattr(whatsapp_jobs, "build_tenant_sender", lambda **_: agency_sender)
+    message = {**_message(seed, "hello"), "tenant_id": str(seed.tenant_id)}
+    result = await _run_job(
+        integration_settings,
+        _ScriptedGateway(turns=[[]]),
+        _RecordingSender(),
+        message,
+        monkeypatch,
+    )
+
+    assert result == "answered"
+    assert [to for _id, to, _body in agency_sender.sent] == [seed.customer_phone]
+
+
+async def test_two_quick_confirmations_book_one_order(
+    admin: AsyncEngine,
+    integration_settings: Settings,
+    redis_available: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if not redis_available:
+        pytest.skip("Redis is not reachable")
+    seed = await _seed_tenant(admin)
+    prepare = (
+        "prepare_order",
+        {"cylinder_type_id": str(seed.cylinder_type_id), "quantity": 1},
+    )
+    gateway = _ScriptedGateway(turns=[[prepare], [("place_order", {})], [("place_order", {})]])
+    sender = _RecordingSender()
+    await _run_job(integration_settings, gateway, sender, _message(seed, "one"), monkeypatch)
+
+    # "yes" then "ok": two jobs the worker runs at the same time.
+    await asyncio.gather(
+        *(
+            _run_job(integration_settings, gateway, sender, _message(seed, body), monkeypatch)
+            for body in ("yes", "ok")
+        )
+    )
+
+    async with admin.connect() as conn:
+        orders = (
+            await conn.execute(
+                text("SELECT count(*) FROM orders.order WHERE tenant_id = :t"),
+                {"t": str(seed.tenant_id)},
+            )
+        ).scalar_one()
+    assert orders == 1
+    assert sorted("placed" in result for result in gateway.results[1:]) == [False, True]
+
+
+async def test_the_cylinder_holding_cap_applies_on_whatsapp(
+    admin: AsyncEngine,
+    integration_settings: Settings,
+    redis_available: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if not redis_available:
+        pytest.skip("Redis is not reachable")
+    seed = await _seed_tenant(admin)
+    async with admin.begin() as conn:
+        await conn.execute(
+            text(
+                "INSERT INTO tenant.tenant_configuration "
+                "(id, tenant_id, config_key, config_value, effective_from) "
+                "VALUES (gen_random_uuid(), :t, 'cylinder_holding_cap', "
+                "CAST(:v AS jsonb), now())"
+            ),
+            {"t": str(seed.tenant_id), "v": json.dumps({"domestic": 1})},
+        )
+    order = {"cylinder_type_id": str(seed.cylinder_type_id), "quantity": 5}
+    gateway = _ScriptedGateway(turns=[[("prepare_order", order)]])
+
+    await _run_job(
+        integration_settings, gateway, _RecordingSender(), _message(seed, "five"), monkeypatch
+    )
+
+    assert "at most 1" in str(gateway.results[0]["error"])
 
 
 async def test_messaging_rows_are_invisible_to_other_tenants(

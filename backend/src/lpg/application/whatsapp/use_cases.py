@@ -5,8 +5,11 @@ Order of work, each step only if the one before allows it:
 
 1. Record the message (deduplicated on Meta's message id, since Meta retries
    webhook deliveries) and read the conversation so far.
-2. If the agency has not switched the assistant on (`whatsapp_ai_enabled`),
-   stop: the message is logged for staff, nothing is sent.
+2. If the assistant is not switched on, stop: the message is logged for
+   staff, nothing is sent. An agency with its own number switches it on
+   Settings > WhatsApp (ADR-080); on the platform's shared number it is the
+   `whatsapp_ai_enabled` Tenant Configuration key.
+   If staff have taken the chat over (ADR-087), stop the same way.
 3. If the number belongs to no customer, send a fixed reply. No model call.
 4. If today's AI token budget (`ai_daily_token_budget`, shared with the AI
    Command Center) is spent, send a fixed reply. No model call.
@@ -34,12 +37,13 @@ from lpg.application.tenant.tenant_configuration import (
 from lpg.application.whatsapp.tools import (
     CUSTOMER_TOOLS,
     CustomerToolContext,
+    business_date,
     execute_customer_tool,
 )
 
 if TYPE_CHECKING:
     import uuid
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
 
     from lpg.application.ai.ports import AgentRunResult, ModelGatewayPort
     from lpg.application.whatsapp.ports import (
@@ -51,8 +55,8 @@ if TYPE_CHECKING:
     )
     from lpg.application.whatsapp.tools import WhatsAppScopeFactory
 
-#: Tenant Configuration key switching the assistant on. Off by default, like
-#: `ai_gateway_enabled`: an agency opts in deliberately.
+#: Tenant Configuration key switching the assistant on for an agency on the
+#: platform's shared number. Off by default, like `ai_gateway_enabled`.
 WHATSAPP_AI_ENABLED_KEY = "whatsapp_ai_enabled"
 
 #: Meta allows free-form replies for 24 hours after the customer's last
@@ -98,11 +102,20 @@ _SYSTEM_PROMPT = (
 )
 
 
+def _system_prompt(at: datetime) -> str:
+    today = business_date(at)
+    return (
+        f"{_SYSTEM_PROMPT}\n\nToday is {today:%A}, {today.isoformat()} in India. Work out "
+        "'today', 'tomorrow' and weekday names from this date."
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class HandleInboundWhatsAppMessageResult:
     outcome: Literal[
         "duplicate",
         "assistant_disabled",
+        "with_staff",
         "unknown_customer",
         "budget_exceeded",
         "provider_error",
@@ -118,6 +131,7 @@ class _Preflight:
     actor_id: uuid.UUID | None
     budget_left: bool
     history: list[ConversationEntry]
+    with_staff: bool = False
 
 
 class HandleInboundWhatsAppMessageUseCase:
@@ -129,15 +143,23 @@ class HandleInboundWhatsAppMessageUseCase:
         sender: WhatsAppSenderPort,
         scope_factories: Callable[[uuid.UUID | None], WhatsAppScopeFactory],
         payment_links: PaymentLinkPort,
+        agency_switched_on: bool = False,
+        on_change: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         """`scope_factories(actor_id)` returns a scope factory whose writes
-        are audited as `actor_id`; `None` before the customer is known."""
+        are audited as `actor_id`; `None` before the customer is known.
+        `agency_switched_on` means the message came through the agency's own
+        setup with its switch on, so no configuration key is needed.
+        `on_change` is called after each committed message, so open inbox
+        screens can refetch."""
         self._tenant_id = tenant_id
         self._gateway = gateway
         self._sender = sender
         self._scope_factories = scope_factories
         self._scope_factory = scope_factories(None)
         self._payment_links = payment_links
+        self._agency_switched_on = agency_switched_on
+        self._on_change = on_change
 
     async def execute(self, message: InboundWhatsAppMessage) -> HandleInboundWhatsAppMessageResult:
         turn_started_at = datetime.now(UTC)
@@ -150,7 +172,10 @@ class HandleInboundWhatsAppMessageUseCase:
                 return HandleInboundWhatsAppMessageResult(outcome="duplicate", reply=None)
             preflight = await self._preflight(scope, message, history)
             await scope.unit_of_work.commit()
+        await self._changed()
 
+        if preflight.with_staff:
+            return HandleInboundWhatsAppMessageResult(outcome="with_staff", reply=None)
         if not preflight.enabled:
             return HandleInboundWhatsAppMessageResult(outcome="assistant_disabled", reply=None)
         if preflight.customer_id is None or preflight.actor_id is None:
@@ -179,7 +204,7 @@ class HandleInboundWhatsAppMessageUseCase:
 
         started = time.monotonic()
         result = await self._gateway.run_with_tools(
-            system_prompt=_SYSTEM_PROMPT,
+            system_prompt=_system_prompt(turn_started_at),
             user_prompt=message.text,
             tools=tuple(tool.declaration for tool in CUSTOMER_TOOLS),
             tool_executor=tool_executor,
@@ -222,10 +247,11 @@ class HandleInboundWhatsAppMessageUseCase:
         message: InboundWhatsAppMessage,
         history: list[ConversationEntry],
     ) -> _Preflight:
-        enabled_config = await self._config(scope, WHATSAPP_AI_ENABLED_KEY)
-        enabled = enabled_config is not None and is_truthy_config_value(enabled_config)
-        if not enabled:
+        if not await self._is_switched_on(scope):
             return _Preflight(False, None, None, budget_left=False, history=history)
+
+        if await scope.conversations.is_assistant_paused(message.from_phone):
+            return _Preflight(True, None, None, budget_left=False, history=history, with_staff=True)
 
         customer = await scope.customers.get_by_phone(message.from_phone)
         if customer is None:
@@ -246,6 +272,12 @@ class HandleInboundWhatsAppMessageUseCase:
             budget_left=used_today < budget,
             history=history,
         )
+
+    async def _is_switched_on(self, scope: WhatsAppScope) -> bool:
+        if self._agency_switched_on:
+            return True
+        value = await self._config(scope, WHATSAPP_AI_ENABLED_KEY)
+        return value is not None and is_truthy_config_value(value)
 
     async def _config(self, scope: WhatsAppScope, key: str) -> Any:
         config = await GetEffectiveTenantConfigurationUseCase(scope.tenant_configuration).execute(
@@ -302,3 +334,8 @@ class HandleInboundWhatsAppMessageUseCase:
                     )
                 )
             await scope.unit_of_work.commit()
+        await self._changed()
+
+    async def _changed(self) -> None:
+        if self._on_change is not None:
+            await self._on_change()

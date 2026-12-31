@@ -13,13 +13,17 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import aliased
 
 from lpg.application.common.errors import ValidationError
 from lpg.application.whatsapp.credentials import StoredWhatsAppCredentials
+from lpg.application.whatsapp.inbox import ChatMessage, ConversationRecord, ConversationSummary
 from lpg.application.whatsapp.ports import ConversationEntry, PendingOrderQuote
+from lpg.infrastructure.persistence.models.customer import CustomerModel
+from lpg.infrastructure.persistence.models.identity import IdentityUserModel
 from lpg.infrastructure.persistence.models.whatsapp import (
     WhatsAppConversationModel,
     WhatsAppCredentialModel,
@@ -28,6 +32,7 @@ from lpg.infrastructure.persistence.models.whatsapp import (
 
 if TYPE_CHECKING:
     from lpg.application.customer.ports import FieldEncryptor
+    from lpg.application.whatsapp.inbox import Sender
     from lpg.application.whatsapp.ports import InboundWhatsAppMessage
     from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 
@@ -56,7 +61,20 @@ class SqlAlchemyWhatsAppConversationRepository:
             .returning(WhatsAppMessageModel.id)
         )
         result = await self._uow.session.execute(stmt)
-        return result.scalar_one_or_none() is not None
+        if result.scalar_one_or_none() is None:
+            return False
+        await self._uow.session.execute(
+            pg_insert(WhatsAppConversationModel)
+            .values(tenant_id=self._tenant_id, phone_number=message.from_phone)
+            .on_conflict_do_nothing(index_elements=["tenant_id", "phone_number"])
+        )
+        return True
+
+    async def is_assistant_paused(self, phone: str) -> bool:
+        stmt = select(WhatsAppConversationModel.assistant_paused_at).where(
+            WhatsAppConversationModel.phone_number == phone
+        )
+        return (await self._uow.session.execute(stmt)).scalar_one_or_none() is not None
 
     async def record_outbound(
         self, *, to_phone: str, body: str, wa_message_id: str | None, status: str
@@ -95,9 +113,11 @@ class SqlAlchemyWhatsAppConversationRepository:
             for row in reversed(rows)
         ]
 
-    async def get_pending_quote(self, phone: str) -> PendingOrderQuote | None:
-        stmt = select(WhatsAppConversationModel.pending_quote).where(
-            WhatsAppConversationModel.phone_number == phone
+    async def lock_pending_quote(self, phone: str) -> PendingOrderQuote | None:
+        stmt = (
+            select(WhatsAppConversationModel.pending_quote)
+            .where(WhatsAppConversationModel.phone_number == phone)
+            .with_for_update()
         )
         raw = (await self._uow.session.execute(stmt)).scalar_one_or_none()
         return _quote_from_json(raw) if raw else None
@@ -153,6 +173,164 @@ def _quote_from_json(raw: dict[str, Any]) -> PendingOrderQuote:
         payment_method=raw["payment_method"],
         estimated_unit_price=Decimal(price) if price is not None else None,
         quoted_at=datetime.fromisoformat(raw["quoted_at"]),
+    )
+
+
+class SqlAlchemyWhatsAppInboxRepository:
+    """`WhatsAppInboxRepository` (ADR-087). Customer and staff names are read
+    alongside, matched by phone number and user id; RLS keeps every table to
+    the unit of work's tenant."""
+
+    def __init__(self, unit_of_work: SqlAlchemyUnitOfWork) -> None:
+        self._uow = unit_of_work
+
+    @property
+    def _tenant_id(self) -> uuid.UUID:
+        return self._uow.tenant_context.tenant_id
+
+    async def list_conversations(self, *, limit: int) -> list[ConversationSummary]:
+        latest = (
+            select(WhatsAppMessageModel)
+            .distinct(WhatsAppMessageModel.phone_number)
+            .order_by(
+                WhatsAppMessageModel.phone_number,
+                WhatsAppMessageModel.created_at.desc(),
+                WhatsAppMessageModel.id.desc(),
+            )
+            .subquery()
+        )
+        message = aliased(WhatsAppMessageModel, latest)
+        stmt = (
+            select(WhatsAppConversationModel, message)
+            .join(message, message.phone_number == WhatsAppConversationModel.phone_number)
+            .order_by(message.created_at.desc())
+            .limit(limit)
+        )
+        rows = (await self._uow.session.execute(stmt)).all()
+        customers = await self._customers_by_phone([c.phone_number for c, _ in rows])
+        summaries = []
+        for conversation, last in rows:
+            customer = customers.get(conversation.phone_number)
+            summaries.append(
+                ConversationSummary(
+                    id=conversation.id,
+                    phone_number=conversation.phone_number,
+                    customer_id=customer[0] if customer else None,
+                    customer_name=customer[1] if customer else None,
+                    last_message=last.body,
+                    last_sender=_sender_of(last),
+                    last_message_at=last.created_at,
+                    assistant_paused=conversation.assistant_paused_at is not None,
+                )
+            )
+        return summaries
+
+    async def get_conversation(self, conversation_id: uuid.UUID) -> ConversationRecord | None:
+        stmt = select(WhatsAppConversationModel).where(
+            WhatsAppConversationModel.id == conversation_id
+        )
+        row = (await self._uow.session.execute(stmt)).scalar_one_or_none()
+        if row is None:
+            return None
+        last_inbound_at = (
+            await self._uow.session.execute(
+                select(func.max(WhatsAppMessageModel.created_at)).where(
+                    WhatsAppMessageModel.phone_number == row.phone_number,
+                    WhatsAppMessageModel.direction == "inbound",
+                )
+            )
+        ).scalar_one_or_none()
+        customer = (await self._customers_by_phone([row.phone_number])).get(row.phone_number)
+        return ConversationRecord(
+            id=row.id,
+            phone_number=row.phone_number,
+            customer_id=customer[0] if customer else None,
+            customer_name=customer[1] if customer else None,
+            assistant_paused=row.assistant_paused_at is not None,
+            last_inbound_at=last_inbound_at,
+        )
+
+    async def list_messages(self, phone: str, *, limit: int) -> list[ChatMessage]:
+        stmt = (
+            select(WhatsAppMessageModel)
+            .where(WhatsAppMessageModel.phone_number == phone)
+            .order_by(WhatsAppMessageModel.created_at.desc(), WhatsAppMessageModel.id.desc())
+            .limit(limit)
+        )
+        rows = (await self._uow.session.execute(stmt)).scalars().all()
+        names = await self._staff_names({row.sent_by for row in rows if row.sent_by})
+        return [_chat_message(row, names) for row in reversed(rows)]
+
+    async def record_staff_message(
+        self,
+        *,
+        to_phone: str,
+        body: str,
+        wa_message_id: str | None,
+        status: str,
+        sent_by: uuid.UUID,
+    ) -> ChatMessage:
+        row = WhatsAppMessageModel(
+            id=uuid.uuid4(),
+            tenant_id=self._tenant_id,
+            direction="outbound",
+            phone_number=to_phone,
+            body=body,
+            wa_message_id=wa_message_id,
+            status=status,
+            sent_by=sent_by,
+            created_at=datetime.now(UTC),
+        )
+        self._uow.session.add(row)
+        await self._uow.session.flush()
+        return _chat_message(row, await self._staff_names({sent_by}))
+
+    async def set_assistant_paused(self, phone: str, *, paused_by: uuid.UUID | None) -> None:
+        await self._uow.session.execute(
+            update(WhatsAppConversationModel)
+            .where(WhatsAppConversationModel.phone_number == phone)
+            .values(
+                assistant_paused_at=datetime.now(UTC) if paused_by else None,
+                assistant_paused_by=paused_by,
+                pending_quote=None,
+                updated_at=datetime.now(UTC),
+            )
+        )
+
+    async def _customers_by_phone(self, phones: list[str]) -> dict[str, tuple[uuid.UUID, str]]:
+        if not phones:
+            return {}
+        stmt = select(CustomerModel.phone_number, CustomerModel.id, CustomerModel.full_name).where(
+            CustomerModel.phone_number.in_(phones), CustomerModel.is_deleted.is_(False)
+        )
+        rows = (await self._uow.session.execute(stmt)).all()
+        return {phone: (customer_id, name) for phone, customer_id, name in rows}
+
+    async def _staff_names(self, user_ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+        if not user_ids:
+            return {}
+        stmt = select(
+            IdentityUserModel.id, IdentityUserModel.display_name, IdentityUserModel.email
+        ).where(IdentityUserModel.id.in_(user_ids))
+        rows = (await self._uow.session.execute(stmt)).all()
+        return {user_id: name or email or "Staff" for user_id, name, email in rows}
+
+
+def _sender_of(row: WhatsAppMessageModel) -> Sender:
+    if row.direction == "inbound":
+        return "customer"
+    return "staff" if row.sent_by else "assistant"
+
+
+def _chat_message(row: WhatsAppMessageModel, names: dict[uuid.UUID, str]) -> ChatMessage:
+    sender = _sender_of(row)
+    return ChatMessage(
+        id=row.id,
+        sender=sender,
+        sender_name=names.get(row.sent_by, "Staff") if row.sent_by else None,
+        body=row.body,
+        status=row.status,
+        created_at=row.created_at,
     )
 
 

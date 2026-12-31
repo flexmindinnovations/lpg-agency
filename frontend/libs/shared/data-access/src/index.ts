@@ -65,5 +65,8 @@ export * from './lib/payment-gateway.service';
 export * from './lib/payment-result.service';
 export * from './lib/online-payment.service';
 export * from './lib/whatsapp-settings.service';
+export * from './lib/whatsapp-inbox.service';
+export type { WhatsAppConversationResponse } from './lib/generated/models/whats-app-conversation-response';
+export type { WhatsAppConversationSummaryResponse } from './lib/generated/models/whats-app-conversation-summary-response';
 export * from './lib/notification-settings.service';
 export * from './lib/billing-changes';

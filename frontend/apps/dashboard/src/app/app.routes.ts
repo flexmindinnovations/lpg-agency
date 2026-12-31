@@ -472,6 +472,13 @@ export const appRoutes: Route[] = [
           import('@lpg/complaint/feature-complaints').then((m) => m.featureComplaintsRoutes),
       },
       {
+        path: 'whatsapp',
+        canActivate: [permissionGuard('whatsapp:read')],
+        loadComponent: () => import('./whatsapp/whatsapp-inbox').then((m) => m.WhatsAppInbox),
+        title: 'WhatsApp',
+        data: { breadcrumbs: [{ label: 'WhatsApp', routerLink: '/whatsapp' }] },
+      },
+      {
         path: 'reports',
         canActivate: [permissionGuard('reports:read'), moduleGuard('reports')],
         data: { breadcrumbs: [{ label: 'Reports', routerLink: '/reports' }] },

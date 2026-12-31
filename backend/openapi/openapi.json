@@ -14220,6 +14220,21 @@
         "title": "SendReminderRequest",
         "type": "object"
       },
+      "SendWhatsAppReplyRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "SendWhatsAppReplyRequest",
+        "type": "object"
+      },
       "SetBranchActiveRequest": {
         "properties": {
           "is_active": {
@@ -14636,6 +14651,19 @@
           "is_active"
         ],
         "title": "SetWarehouseActiveRequest",
+        "type": "object"
+      },
+      "SetWhatsAppAssistantRequest": {
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "title": "SetWhatsAppAssistantRequest",
         "type": "object"
       },
       "SetWhatsAppSettingsRequest": {
@@ -17651,6 +17679,192 @@
           "recorded_at"
         ],
         "title": "WeighmentRecordResponse",
+        "type": "object"
+      },
+      "WhatsAppConversationResponse": {
+        "properties": {
+          "assistant_paused": {
+            "title": "Assistant Paused",
+            "type": "boolean"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/WhatsAppMessageResponse"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "phone_number": {
+            "title": "Phone Number",
+            "type": "string"
+          },
+          "reply_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Until"
+          }
+        },
+        "required": [
+          "id",
+          "phone_number",
+          "assistant_paused",
+          "messages"
+        ],
+        "title": "WhatsAppConversationResponse",
+        "type": "object"
+      },
+      "WhatsAppConversationSummaryResponse": {
+        "properties": {
+          "assistant_paused": {
+            "title": "Assistant Paused",
+            "type": "boolean"
+          },
+          "customer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Id"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_message": {
+            "title": "Last Message",
+            "type": "string"
+          },
+          "last_message_at": {
+            "format": "date-time",
+            "title": "Last Message At",
+            "type": "string"
+          },
+          "last_sender": {
+            "enum": [
+              "customer",
+              "assistant",
+              "staff"
+            ],
+            "title": "Last Sender",
+            "type": "string"
+          },
+          "phone_number": {
+            "title": "Phone Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "phone_number",
+          "last_message",
+          "last_sender",
+          "last_message_at",
+          "assistant_paused"
+        ],
+        "title": "WhatsAppConversationSummaryResponse",
+        "type": "object"
+      },
+      "WhatsAppMessageResponse": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sender": {
+            "enum": [
+              "customer",
+              "assistant",
+              "staff"
+            ],
+            "title": "Sender",
+            "type": "string"
+          },
+          "sender_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sender Name"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sender",
+          "body",
+          "status",
+          "created_at"
+        ],
+        "title": "WhatsAppMessageResponse",
         "type": "object"
       },
       "WhatsAppSettingsResponse": {
@@ -34255,6 +34469,166 @@
         "summary": "Check the saved token and number with Meta",
         "tags": [
           "WhatsApp Settings"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/conversations": {
+      "get": {
+        "operationId": "list_whatsapp_conversations_api_v1_whatsapp_conversations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WhatsAppConversationSummaryResponse"
+                  },
+                  "title": "Response List Whatsapp Conversations Api V1 Whatsapp Conversations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "The agency's WhatsApp chats, newest first",
+        "tags": [
+          "WhatsApp Inbox"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/conversations/{conversation_id}": {
+      "get": {
+        "operationId": "get_whatsapp_conversation_api_v1_whatsapp_conversations__conversation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppConversationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One WhatsApp chat with its latest messages",
+        "tags": [
+          "WhatsApp Inbox"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/conversations/{conversation_id}/assistant": {
+      "put": {
+        "operationId": "set_whatsapp_assistant_api_v1_whatsapp_conversations__conversation_id__assistant_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWhatsAppAssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pause the assistant for a chat, or resume it",
+        "tags": [
+          "WhatsApp Inbox"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/conversations/{conversation_id}/messages": {
+      "post": {
+        "operationId": "send_whatsapp_reply_api_v1_whatsapp_conversations__conversation_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendWhatsAppReplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppMessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Window closed, or no WhatsApp number connected."
+          }
+        },
+        "summary": "Reply to a customer (pauses the assistant for this chat)",
+        "tags": [
+          "WhatsApp Inbox"
         ]
       }
     },

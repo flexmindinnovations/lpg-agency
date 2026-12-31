@@ -43,6 +43,7 @@ from lpg.infrastructure.persistence.repositories.whatsapp import (
 from lpg.infrastructure.persistence.unit_of_work import SqlAlchemyUnitOfWork
 from lpg.infrastructure.security.field_encryption import FernetFieldEncryptor
 from lpg.infrastructure.whatsapp.cloud_api import build_tenant_sender
+from lpg.infrastructure.whatsapp.inbox_events import publish_inbox_changed
 from lpg.infrastructure.whatsapp.payment_links import (
     GatewayPaymentLinks,
     UnconfiguredPaymentLinks,
@@ -134,7 +135,17 @@ async def handle_whatsapp_message(ctx: dict[str, Any], message: dict[str, Any]) 
             inbound.phone_number_id
         )
     try:
-        return await _answer(ctx, database, tenant_id, inbound, settings, field_encryptor, sender)
+        return await _answer(
+            ctx,
+            database,
+            tenant_id,
+            inbound,
+            settings,
+            field_encryptor,
+            sender,
+            # Reached with a named tenant only when its own switch is on.
+            agency_switched_on=bool(named_tenant),
+        )
     finally:
         if sender is not ctx["whatsapp_sender"]:
             await sender.aclose()
@@ -148,6 +159,8 @@ async def _answer(
     settings: Settings,
     field_encryptor: FieldEncryptor,
     sender: WhatsAppSenderPort,
+    *,
+    agency_switched_on: bool,
 ) -> str:
     if tenant_id is None:
         _logger.warning(
@@ -179,12 +192,20 @@ async def _answer(
         else UnconfiguredPaymentLinks()
     )
 
+    publisher = ctx.get("realtime_publisher")
+
+    async def inbox_changed() -> None:
+        if publisher is not None:
+            await publish_inbox_changed(publisher, tenant_id)
+
     use_case = HandleInboundWhatsAppMessageUseCase(
         tenant_id=tenant_id,
         gateway=get_model_gateway(settings),
         sender=sender,
         scope_factories=scope_factories,
         payment_links=payment_links,
+        agency_switched_on=agency_switched_on,
+        on_change=inbox_changed,
     )
     result = await use_case.execute(inbound)
     _logger.info("job_handle_whatsapp_message_completed", outcome=result.outcome)

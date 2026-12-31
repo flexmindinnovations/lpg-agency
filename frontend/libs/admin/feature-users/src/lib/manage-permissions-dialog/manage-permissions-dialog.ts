@@ -52,6 +52,8 @@ const PERMISSION_DESCRIPTIONS: Record<string, string> = {
   'users:read': 'View staff user list and details.',
   'vehicles:manage': 'Manage fleet vehicles and assignments.',
   'vehicles:read': 'View the list of fleet vehicles.',
+  'whatsapp:read': 'Read customer chats on WhatsApp.',
+  'whatsapp:reply': 'Reply on WhatsApp and take chats over from the assistant.',
 };
 
 @Component({
