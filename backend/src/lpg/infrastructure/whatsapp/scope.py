@@ -13,10 +13,14 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
 from lpg.application.common.tenant import RequestTenantContext
+from lpg.application.order.booking_policies import LedgerCylinderCapPolicy
 from lpg.application.whatsapp.ports import WhatsAppScope
 from lpg.infrastructure.persistence.repositories.ai import SqlAlchemyAssistantRunRepository
 from lpg.infrastructure.persistence.repositories.complaint import SqlAlchemyComplaintRepository
 from lpg.infrastructure.persistence.repositories.customer import SqlAlchemyCustomerRepository
+from lpg.infrastructure.persistence.repositories.cylinder_ledger import (
+    SqlAlchemyCylinderLedgerRepository,
+)
 from lpg.infrastructure.persistence.repositories.driver import SqlAlchemyDriverRepository
 from lpg.infrastructure.persistence.repositories.employee import SqlAlchemyEmployeeRepository
 from lpg.infrastructure.persistence.repositories.inventory import (
@@ -25,6 +29,7 @@ from lpg.infrastructure.persistence.repositories.inventory import (
 from lpg.infrastructure.persistence.repositories.order import (
     SqlAlchemyBranchStockReader,
     SqlAlchemyCancellationRecordRepository,
+    SqlAlchemyCustomerOpenOrderReader,
     SqlAlchemyOrderRepository,
 )
 from lpg.infrastructure.persistence.repositories.reference_number import (
@@ -120,6 +125,11 @@ def build_scope_factory(
                     employees=SqlAlchemyEmployeeRepository(uow),
                     inventory=SqlAlchemyInventoryLocationRepository(uow),
                     branch_stock=SqlAlchemyBranchStockReader(uow),
+                    cylinder_cap=LedgerCylinderCapPolicy(
+                        SqlAlchemyTenantConfigurationRepository(uow),
+                        SqlAlchemyCylinderLedgerRepository(uow),
+                        SqlAlchemyCustomerOpenOrderReader(uow),
+                    ),
                     complaints=_ComplaintUnitOfWork(uow),
                     complaint_numbers=SqlAlchemyReferenceNumberSequence(
                         uow, tenant_id, entity_type="complaint", prefix="CMP"

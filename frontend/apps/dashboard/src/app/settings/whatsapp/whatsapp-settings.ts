@@ -66,8 +66,9 @@ const META_ID_PATTERN = /^\s*\d{5,25}\s*$/;
           }
           @case ('platform') {
             <p-message severity="info">
-              No setup saved. WhatsApp runs on the platform's shared number. Save your own below to
-              use your agency's number instead.
+              No setup saved. The platform's shared number is available; it answers only if it is
+              linked to your agency and WhatsApp Assistant Enabled is on under Settings &rarr;
+              Configuration. Save your own below to use your agency's number instead.
             </p-message>
           }
           @default {

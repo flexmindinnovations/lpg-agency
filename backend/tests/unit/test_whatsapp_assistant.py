@@ -24,6 +24,7 @@ from lpg.application.ai.ports import (
     ToolDeclaration,
     ToolExecutor,
 )
+from lpg.application.common.errors import CylinderCapExceededError
 from lpg.application.whatsapp.ports import (
     ConversationEntry,
     InboundWhatsAppMessage,
@@ -32,7 +33,12 @@ from lpg.application.whatsapp.ports import (
     PendingOrderQuote,
     WhatsAppScope,
 )
-from lpg.application.whatsapp.tools import QUOTE_TTL, CustomerToolContext, execute_customer_tool
+from lpg.application.whatsapp.tools import (
+    QUOTE_TTL,
+    CustomerToolContext,
+    business_date,
+    execute_customer_tool,
+)
 from lpg.application.whatsapp.use_cases import (
     UNAVAILABLE_REPLY,
     UNKNOWN_CUSTOMER_REPLY,
@@ -108,7 +114,7 @@ class FakeConversations:
         entries = [e for p, _s, e in self.log if p == phone and e.created_at >= since]
         return entries[-limit:]
 
-    async def get_pending_quote(self, phone: str) -> PendingOrderQuote | None:
+    async def lock_pending_quote(self, phone: str) -> PendingOrderQuote | None:
         return self.quotes.get(phone)
 
     async def set_pending_quote(self, phone: str, quote: PendingOrderQuote | None) -> None:
@@ -209,6 +215,18 @@ class FakeBranchStock:
 
 
 @dataclass
+class FakeCylinderCap:
+    max_quantity: int | None = None
+
+    async def evaluate(self, *, requested_lines: Sequence[tuple[uuid.UUID, int]], **_: Any) -> None:
+        if self.max_quantity is None:
+            return
+        if sum(quantity for _type, quantity in requested_lines) > self.max_quantity:
+            msg = "Over the cylinder holding cap."
+            raise CylinderCapExceededError(msg)
+
+
+@dataclass
 class FakeTenantConfiguration:
     values: dict[str, Any]
 
@@ -272,6 +290,7 @@ class World:
     config: FakeTenantConfiguration
     runs: FakeAssistantRuns
     stock: FakeBranchStock
+    cap: FakeCylinderCap = field(default_factory=FakeCylinderCap)
     uows: list[FakeUnitOfWork] = field(default_factory=list)
     actors: list[uuid.UUID | None] = field(default_factory=list)
 
@@ -309,6 +328,7 @@ class World:
                 employees=MagicMock(),
                 inventory=MagicMock(),
                 branch_stock=self.stock,
+                cylinder_cap=self.cap,
                 complaints=MagicMock(),
                 complaint_numbers=MagicMock(),
                 assistant_runs=self.runs,
@@ -359,11 +379,12 @@ class ScriptedGateway:
     results: list[dict[str, object]] = field(default_factory=list)
     seen_history: list[ConversationTurn] = field(default_factory=list)
     seen_tools: tuple[ToolDeclaration, ...] = ()
+    seen_system_prompt: str = ""
 
     async def run_with_tools(
         self,
         *,
-        system_prompt: str,  # noqa: ARG002
+        system_prompt: str,
         user_prompt: str,  # noqa: ARG002
         tools: tuple[ToolDeclaration, ...],
         tool_executor: ToolExecutor,
@@ -371,6 +392,7 @@ class ScriptedGateway:
     ) -> AgentRunResult | None:
         self.seen_history = list(history)
         self.seen_tools = tools
+        self.seen_system_prompt = system_prompt
         for name, args in self.calls:
             self.results.append(await tool_executor(name, args))
         if self.answer is None:
@@ -540,6 +562,59 @@ async def test_provider_failure_still_replies(world: World) -> None:
     assert world.runs.runs[0].status == "provider_error"
 
 
+async def test_an_agencys_own_switch_needs_no_configuration_key(world: World) -> None:
+    world.config.values.clear()
+    sender = FakeSender()
+    use_case = HandleInboundWhatsAppMessageUseCase(
+        tenant_id=TENANT_ID,
+        gateway=ScriptedGateway(answer="Hello"),
+        sender=sender,
+        scope_factories=world.scope_factories,
+        payment_links=FakePaymentLinks(),
+        agency_switched_on=True,
+    )
+
+    assert (await use_case.execute(_message("hi"))).outcome == "answered"
+    assert sender.sent == [(PHONE, "Hello")]
+
+
+async def test_the_model_is_told_todays_date(world: World) -> None:
+    gateway = ScriptedGateway()
+
+    await _use_case(world, gateway, FakeSender()).execute(_message("deliver tomorrow"))
+
+    assert f"{business_date(_now()).isoformat()} in India" in gateway.seen_system_prompt
+
+
+async def test_an_order_without_a_date_is_for_today_in_india(world: World) -> None:
+    # 20:00 UTC on the 1st is already 01:30 on the 2nd in India.
+    ctx = _tool_ctx(world, turn_started_at=datetime(2026, 3, 1, 20, 0, tzinfo=UTC))
+
+    result = await execute_customer_tool(
+        ctx, "prepare_order", {"cylinder_type_id": str(world.cylinder.id), "quantity": 1}
+    )
+
+    assert result["quote"]["delivery_date"] == "2026-03-02"  # type: ignore[index]
+
+
+async def test_the_cylinder_cap_stops_a_quote_and_a_booking(world: World) -> None:
+    ctx = _tool_ctx(world)
+    order = {"cylinder_type_id": str(world.cylinder.id), "quantity": 2}
+    world.cap.max_quantity = 1
+    refused = await execute_customer_tool(ctx, "prepare_order", order)
+    assert "cap" in str(refused["error"])
+    assert world.conversations.quotes == {}
+
+    # The limit can change between the quote and the customer's "yes".
+    world.cap.max_quantity = None
+    await execute_customer_tool(ctx, "prepare_order", order)
+    world.cap.max_quantity = 1
+    placed = await execute_customer_tool(_tool_ctx(world), "place_order", {})
+
+    assert "cap" in str(placed["error"])
+    assert world.orders.orders == []
+
+
 # ==========================================================================
 # Booking: prepare, then place in a later turn
 # ==========================================================================
@@ -613,7 +688,7 @@ async def test_out_of_stock_cylinder_is_neither_offered_nor_quoted(world: World)
 
     assert listed["cylinder_options"] == []
     assert "out of stock" in str(quoted["error"])
-    assert await world.conversations.get_pending_quote(PHONE) is None
+    assert await world.conversations.lock_pending_quote(PHONE) is None
 
 
 async def test_prepare_order_validates_its_arguments(world: World) -> None:

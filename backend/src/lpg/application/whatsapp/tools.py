@@ -25,6 +25,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
+from zoneinfo import ZoneInfo
 
 from lpg.application.ai.ports import ToolDeclaration
 from lpg.application.common.errors import ApplicationError
@@ -75,6 +76,14 @@ WhatsAppScopeFactory = Callable[[], "AbstractAsyncContextManager[WhatsAppScope]"
 class ToolInputError(Exception):
     """The model sent arguments a tool cannot use. The message goes back to
     the model, which can correct itself or ask the customer."""
+
+
+#: Agencies are Indian (D-06): "today" and "tomorrow" mean the IST calendar day.
+_BUSINESS_TZ = ZoneInfo("Asia/Kolkata")
+
+
+def business_date(at: datetime) -> date:
+    return at.astimezone(_BUSINESS_TZ).date()
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,7 +282,7 @@ async def _prepare_order(ctx: CustomerToolContext, args: dict[str, Any]) -> dict
     if payment_method not in _PAYMENT_METHODS:
         msg = f"payment_method must be one of {', '.join(_PAYMENT_METHODS)}."
         raise ToolInputError(msg)
-    today = datetime.now(UTC).date()
+    today = business_date(ctx.turn_started_at)
     requested_date = today
     if preferred_date_raw is not None:
         try:
@@ -319,6 +328,14 @@ async def _prepare_order(ctx: CustomerToolContext, args: dict[str, Any]) -> dict
             customer_type=customer.customer_type,
             lines=[(cylinder_type.id, quantity)],
         )
+        # Checked here too, so the customer is not asked to confirm an order
+        # the booking would then refuse.
+        await scope.cylinder_cap.evaluate(
+            tenant_id=ctx.tenant_id,
+            customer_id=customer.id,
+            customer_type=customer.customer_type,
+            requested_lines=[(cylinder_type.id, quantity)],
+        )
         unit_price = await _cylinder_prices(scope, customer, cylinder_type.id)
 
         quote = PendingOrderQuote(
@@ -357,9 +374,12 @@ async def _prepare_order(ctx: CustomerToolContext, args: dict[str, Any]) -> dict
 
 async def _place_order(ctx: CustomerToolContext, _args: dict[str, Any]) -> dict[str, object]:
     async with ctx.scope_factory() as scope:
-        quote = await scope.conversations.get_pending_quote(ctx.customer_phone)
+        quote = await scope.conversations.lock_pending_quote(ctx.customer_phone)
         if quote is None:
-            msg = "There is no pending order. Use prepare_order first."
+            msg = (
+                "There is no pending order. It may already have been booked: check "
+                "list_my_orders before using prepare_order."
+            )
             raise ToolInputError(msg)
         if quote.quoted_at >= ctx.turn_started_at:
             msg = (
@@ -384,6 +404,7 @@ async def _place_order(ctx: CustomerToolContext, _args: dict[str, Any]) -> dict[
             scope.order_numbers,
             scope.customers,
             _orderable(scope),
+            scope.cylinder_cap,
         ).execute(
             CreateOrderCommand(
                 tenant_id=ctx.tenant_id,

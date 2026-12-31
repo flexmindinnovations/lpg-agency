@@ -8,6 +8,8 @@ LPG Agency Management Platform
 
 ## Current Phase
 
+**2026-12-31 update:** WhatsApp readiness fixes (double booking, one on/off switch per agency number, India date, cylinder holding cap): [`planning/features/91-whatsapp-readiness-fixes/`](./features/91-whatsapp-readiness-fixes/STATUS.md). Still not tried against Meta.
+
 **2026-08-24 — read this note before the rest of this document.** Everything below is historical, largely unmaintained since Phase 13 (2026-08-13) — the roadmap table further down still says Phases 14–19 are "Not started," which was already wrong before this note was added. **[`planning/MODULE_STATUS.md`](./MODULE_STATUS.md) is the actively-maintained, gate-verified status doc and wins on any disagreement with this file** (this file says so itself, further down — see "Remaining documentation gaps"). As of 2026-08-24, `MODULE_STATUS.md` covers 25 modules including two not in this document's roadmap at all: a **License** module (commit `f902ced`, 2026-08-23) and a **Platform Console** / `super_admin` control plane (commit `9fdb3c9`, 2026-08-24). The same session also found and fixed a completely non-functional Complaint Management frontend (see `MODULE_STATUS.md`'s C14) that every automated gate had been reporting green — worth reading if you're about to trust a green CI run as proof a feature works.
 
 **2026-11-01 update:** the dashboard Settings area (Tenant Config, Feature Flags, License and Linked Devices consolidated under `/settings` with My Profile) was built and deployed 2026-10-16 but never recorded; it is now: [`planning/features/60-dashboard-settings-area/`](./features/60-dashboard-settings-area/STATUS.md), ADR-070, `MODULE_STATUS.md` row 34.

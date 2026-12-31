@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from lpg.application.order.ports import (
         BranchStockReader,
         CancellationRecordRepository,
+        CylinderCapPolicy,
         OrderNumberSequence,
         OrderRepository,
     )
@@ -104,7 +105,11 @@ class WhatsAppConversationRepository(Protocol):
         first."""
         ...
 
-    async def get_pending_quote(self, phone: str) -> PendingOrderQuote | None: ...
+    async def lock_pending_quote(self, phone: str) -> PendingOrderQuote | None:
+        """The pending quote, locked until the scope's transaction ends: of two
+        confirmations handled at once, the second waits and then sees what the
+        first left, so one quote is never booked twice."""
+        ...
 
     async def set_pending_quote(self, phone: str, quote: PendingOrderQuote | None) -> None: ...
 
@@ -173,6 +178,7 @@ class WhatsAppScope:
     employees: EmployeeRepository
     inventory: InventoryLocationRepository
     branch_stock: BranchStockReader
+    cylinder_cap: CylinderCapPolicy
     complaints: ComplaintUnitOfWork
     complaint_numbers: ComplaintNumberSequence
     assistant_runs: AssistantRunRepository

@@ -95,9 +95,11 @@ class SqlAlchemyWhatsAppConversationRepository:
             for row in reversed(rows)
         ]
 
-    async def get_pending_quote(self, phone: str) -> PendingOrderQuote | None:
-        stmt = select(WhatsAppConversationModel.pending_quote).where(
-            WhatsAppConversationModel.phone_number == phone
+    async def lock_pending_quote(self, phone: str) -> PendingOrderQuote | None:
+        stmt = (
+            select(WhatsAppConversationModel.pending_quote)
+            .where(WhatsAppConversationModel.phone_number == phone)
+            .with_for_update()
         )
         raw = (await self._uow.session.execute(stmt)).scalar_one_or_none()
         return _quote_from_json(raw) if raw else None

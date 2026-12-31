@@ -1925,6 +1925,8 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 - The queued job carries the tenant and replies with that agency's access token. The token-less shared routes and `LPG_WHATSAPP_*` settings remain for a platform-run number.
 - "Test connection" reads the number's display name from the Graph API with the saved token, so a wrong token or number ID is found before a customer messages.
 
+**Amendment (2026-12-31):** the "Answer customers on WhatsApp" switch is the only switch for an agency with its own number. The `whatsapp_ai_enabled` Tenant Configuration key (ADR-055) now applies to the shared platform number only. Before this, such an agency also had to set the key, and the settings page showed "Connected" while nothing was answered. An agency that had set the key to false but left the switch on is now answered.
+
 **Consequences:** Agencies onboard their own number without a deploy. Losing `LPG_KYC_ENCRYPTION_KEY` also loses saved WhatsApp tokens (agencies re-enter them). Message templates, proactive messages and Embedded Signup are not part of this change. Feature: `planning/features/72-whatsapp-settings`; security follow-ups: `planning/features/72-whatsapp-settings/SECURITY.md`.
 
 ## ADR-081: Dashboard: Calm Grain Background, Glass Only on Drawers

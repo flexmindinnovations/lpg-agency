@@ -257,7 +257,12 @@ webhooks with the providers:
 | Meta WhatsApp (App -> WhatsApp -> Configuration, verify token = `LPG_WHATSAPP_VERIFY_TOKEN`) | `https://lpg.vitessetec.com/api/v1/webhooks/whatsapp` |
 
 Each agency's WhatsApp phone number ID goes in that tenant's Tenant
-Configuration (`whatsapp_phone_number_id`), not in this file.
+Configuration (`whatsapp_phone_number_id`), not in this file, and the
+assistant stays silent until `whatsapp_ai_enabled` is set to true there too.
+
+That is the shared-number setup. An agency with its own number needs neither:
+it saves its details under Settings > WhatsApp, whose switch turns the
+assistant on (ADR-080).
 
 **After paying, the customer is sent back to the dashboard.** Razorpay returns
 the customer's browser to `https://<domain>/payment-result` (built from
