@@ -386,7 +386,7 @@ async def test_a_customer_books_by_tapping_without_any_model_call(
         return sender.sent[-1][2]
 
     def pick(prefix: str) -> str:
-        return next(c.id for c in sender.choices[-1] if c.id.startswith(prefix))
+        return str(next(c.id for c in sender.choices[-1] if c.id.startswith(prefix)))
 
     assert "1906" in await tap("Hi")
     assert "Asha" in await tap("English", "lang:en")

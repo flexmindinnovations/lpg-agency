@@ -26,6 +26,7 @@ from lpg.application.ai.ports import (
 )
 from lpg.application.common.errors import CylinderCapExceededError
 from lpg.application.whatsapp.ports import (
+    Choice,
     ConversationEntry,
     ConversationMenuState,
     InboundWhatsAppMessage,
@@ -284,6 +285,17 @@ class FakeAssistantRuns:
 class FakeSender:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
+
+    async def send_choices(
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],  # noqa: ARG002
+        button_label: str,  # noqa: ARG002
+    ) -> str | None:
+        return await self.send_text(phone_number_id=phone_number_id, to=to, body=body)
 
     async def send_text(self, *, phone_number_id: str, to: str, body: str) -> str | None:  # noqa: ARG002
         self.sent.append((to, body))

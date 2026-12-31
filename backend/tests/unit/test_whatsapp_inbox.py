@@ -23,6 +23,8 @@ from lpg.application.whatsapp.inbox import (
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+    from lpg.application.whatsapp.ports import Choice
+
 PHONE = "+919876543210"
 STAFF = uuid.uuid4()
 
@@ -79,6 +81,17 @@ class FakeSender:
     def __init__(self, message_id: str | None = "wamid.out") -> None:
         self.message_id = message_id
         self.sent: list[tuple[str, str, str]] = []
+
+    async def send_choices(
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],  # noqa: ARG002
+        button_label: str,  # noqa: ARG002
+    ) -> str | None:
+        return await self.send_text(phone_number_id=phone_number_id, to=to, body=body)
 
     async def send_text(self, *, phone_number_id: str, to: str, body: str) -> str | None:
         self.sent.append((phone_number_id, to, body))

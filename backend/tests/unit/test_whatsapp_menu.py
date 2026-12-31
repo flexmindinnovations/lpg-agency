@@ -36,7 +36,13 @@ class MenuSender(FakeSender):
         return await super().send_text(phone_number_id=phone_number_id, to=to, body=body)
 
     async def send_choices(
-        self, *, phone_number_id: str, to: str, body: str, choices: tuple[Choice, ...], **_: str
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],
+        button_label: str,  # noqa: ARG002
     ) -> str | None:
         sent = await super().send_text(phone_number_id=phone_number_id, to=to, body=body)
         self.choices.append(choices)
@@ -132,15 +138,19 @@ async def test_only_own_orders_are_listed_and_tracked(world: World) -> None:  # 
     assert "could not be done" in await chat.tap("track:ORD-2")
 
 
+def _awaiting(world: World) -> str | None:  # noqa: F811
+    return world.conversations.awaiting
+
+
 async def test_a_complaint_takes_the_next_typed_message(world: World) -> None:  # noqa: F811
     chat = Chat(world)
     await chat.tap("complaint")
     await chat.tap("complaint:LateDelivery")
-    assert world.conversations.awaiting == "complaint:LateDelivery"
+    assert _awaiting(world) == "complaint:LateDelivery"
 
     # "Hi" abandons it rather than being filed as the description.
     await chat.say("hi")
-    assert world.conversations.awaiting is None
+    assert _awaiting(world) is None
     assert await chat.say("thanks") == "from the assistant"
 
 
