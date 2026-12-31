@@ -21,7 +21,7 @@ Customer, Delivery Driver, Accountant/Cashier, Payment Gateway (external), Syste
 
 **Gap:** The exact invoice-timing relationship (is the invoice generated at booking time for prepaid orders, or only at delivery like COD orders?) is not defined in the blueprint. Recommended: invoice is always generated at delivery (to correctly reflect final delivered quantity/price), with prepayment treated as an advance/credit applied against that invoice. **Needs business confirmation.**
 
-> **Update (2026-12-30): open screens refresh.** After a payment, failed try, expiry or cancellation commits, `billing.changed` (ids only) goes to the office's sockets and open invoice and order screens refetch (`planning/features/89-live-payment-refresh/`).
+> **Update (2026-12-30): open screens refresh.** After a payment, failed try, expiry or cancellation commits, `billing.changed` (ids only) goes to the office's sockets and open invoice and order screens refetch (`planning/features/90-live-payment-refresh/`).
 
 > **Update (2026-12-29, ADR-085, BR-39): the return and the records.** The webhook (or a server-side fetch of the link) decides whether money moved; the customer's redirect only decides what they see.
 >

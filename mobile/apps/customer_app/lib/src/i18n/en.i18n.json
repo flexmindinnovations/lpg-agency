@@ -38,7 +38,7 @@
     "status": "Status: {status}",
     "gstin": "GSTIN: {gstin}",
     "orderNumber": "Order {number}",
-    "downloadFailed": "Could not create the PDF.",
+    "downloadFailed": "Could not get the PDF. Check your internet and try again.",
     "download": "Download PDF",
     "share": "Share",
     "saved": "Saved to Downloads as {file}",

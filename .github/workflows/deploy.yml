@@ -85,6 +85,9 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
+      # WeasyPrint (invoice PDFs) needs these system libraries.
+      - name: System libraries for PDF rendering
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
       - run: uv sync --frozen --python 3.13
       - name: Lint (ruff check)
         run: uv run ruff check .

@@ -2045,6 +2045,24 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 
 ---
 
+## ADR-086: Invoice PDFs Are Rendered by WeasyPrint, With Three Layouts an Agency Chooses From
+
+**Status:** Accepted (2026-12-30, owner). Amends ADR-016 (rendering library) and settles its deferred library selection; plan: [`planning/features/89-invoice-templates/PLAN.md`](../../planning/features/89-invoice-templates/PLAN.md); rule: BR-40.
+
+**Context:** xhtml2pdf, used since Phase 18, supports little CSS: amounts wrapped onto two lines and the rupee sign could not be printed. The customer app drew its own, different PDF without the statutory particulars.
+
+**Decision:**
+- **WeasyPrint** renders every PDF (invoice and cylinder label), with the Inter font bundled in the backend package. It needs Pango and HarfBuzz-Subset in the image and in CI, and is imported on first use so a machine without them can still run everything else.
+- **The renderer loads nothing external:** only `data:` URLs and the bundled fonts.
+- **One template, three layouts** (`clean`, `business`, `household`). An agency picks one for household and one for business customers, an accent colour, what optional blocks show, and a logo and signature (tenant config `invoice_template`; images re-encoded to PNG under `tenant/{id}/branding/`). No free-form editor, so a statutory particular cannot be removed.
+- **The apps fetch the server's PDF** (`POST /print-jobs/document`), so there is one invoice.
+
+**Consequences:** The customer app needs a connection to download an invoice. A reprint uses the agency's current look; the amounts and parties are still the ones snapshotted at issue. A developer on Windows needs the Pango libraries to render PDFs locally.
+
+**Alternatives Considered:** keeping xhtml2pdf (rejected: the layout limits are the problem); Playwright/Chromium (rejected: a browser in the API image); per-agency HTML templates (rejected: unsafe to render and able to break the law's required fields).
+
+---
+
 ## Deferred Decisions
 
 Decisions deliberately left open, each with a defined trigger point:
@@ -2052,7 +2070,7 @@ Decisions deliberately left open, each with a defined trigger point:
 | Item | Decide by | Reference |
 |---|---|---|
 | Azure hosting topology (Container Apps vs App Service vs other) and IaC tool (Bicep vs Terraform) | Before production deployment | ADR-022 · DW-05 |
-| PDF rendering library (WeasyPrint vs ReportLab) | Phase 17 — Printing | ADR-016 · DW-07 |
+| ~~PDF rendering library~~ — decided: WeasyPrint | Done | ADR-086 |
 | AG Grid Enterprise licence procurement (only if a future feature needs it) | As triggered — no longer a standing Phase 4 blocker | ADR-020 · ADR-028 · DW-08 |
 | Supabase production tier (lower tiers pause idle projects) | Before production | ADR-027 · DW-05 |
 | WebSocket connection/subscription authorization (Phase 3's `RealtimePublisher` was built without it — needed real Authentication first) | Immediate fast-follow after Phase 6, not tied to a later numbered phase | ADR-015 · ADR-035 |

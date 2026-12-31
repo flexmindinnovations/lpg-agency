@@ -4,12 +4,14 @@
     <meta charset="utf-8" />
     <title>Cylinder Label {{ unit.serial_number }}</title>
     <style>
+        @font-face { font-family: Inter; font-weight: 400; src: url('{{ fonts }}/Inter-Regular.ttf'); }
+        @font-face { font-family: Inter; font-weight: 700; src: url('{{ fonts }}/Inter-Bold.ttf'); }
         @page {
             size: 60mm 35mm;
             margin: 1.5mm;
         }
         body {
-            font-family: Helvetica, Arial, sans-serif;
+            font-family: Inter;
             font-size: 8px;
             color: #000000;
             line-height: 1.15;
@@ -21,8 +23,13 @@
             padding: 0;
         }
         table.label-table {
-            width: 100%;
+            width: 57mm;
+            table-layout: fixed;
             border-collapse: collapse;
+        }
+        td.qr-cell img {
+            width: 23mm;
+            height: 23mm;
         }
         td.qr-cell {
             width: 26mm;
@@ -31,7 +38,7 @@
             padding-right: 1.5mm;
         }
         td.info-cell {
-            width: 31mm;
+            width: 29mm;
             vertical-align: top;
             padding-left: 1.5mm;
         }
@@ -86,7 +93,7 @@
         <table class="label-table">
             <tr>
                 <td class="qr-cell">
-                    <img src="data:image/png;base64,{{ qr_code_b64 }}" width="74" height="74" />
+                    <img src="{{ qr_code }}" alt="QR code" />
                 </td>
                 <td class="info-cell">
                     <div class="omc-header">{{ unit.owner_omc or "LPG CYLINDER" }}</div>

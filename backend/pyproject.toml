@@ -34,7 +34,8 @@ dependencies = [
     # Printing engine (ADR-010, ADR-016, Phase 18) — server-rendered,
     # template-based document generation for invoices, receipts, reports.
     "jinja2>=3.1.0",
-    "xhtml2pdf>=0.2.16",
+    # HTML/CSS to PDF (ADR-086). Needs the Pango system libraries (Dockerfile).
+    "weasyprint>=70.0",
     "qrcode[pil]>=8.0",
     "python-barcode>=0.15.1",
     "gunicorn>=26.0.0",
@@ -60,6 +61,7 @@ dev = [
     "asgi-lifespan>=2.1.0",
     "locust>=2.46.3",
     "websocket-client>=1.9.0",
+    "pypdfium2>=5.16.1",
 ]
 
 [build-system]
@@ -164,7 +166,7 @@ module = ["tests.*"]
 disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = ["barcode", "qrcode", "qrcode.*", "xhtml2pdf"]
+module = ["barcode", "qrcode", "qrcode.*", "weasyprint", "weasyprint.*", "pypdfium2"]
 ignore_missing_imports = true
 
 # ==========================================================================

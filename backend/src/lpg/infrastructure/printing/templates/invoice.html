@@ -1,406 +1,238 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <title>{{ payload.document_name or 'Invoice ' ~ payload.invoice_number }}</title>
-    <style>
-        @page {
-            size: A4;
-            margin: 1.5cm;
-        }
-        body {
-            font-family: Helvetica, Arial, sans-serif;
-            font-size: 11px;
-            color: #1a1a2e;
-            line-height: 1.5;
-        }
-        div {
-            margin: 0;
-            padding: 0;
-            -pdf-keep-with-next: false;
-        }
-        .header {
-            display: flex;
-            margin-bottom: 20px;
-        }
-        .meta-row {
-            margin-bottom: 10px;
-        }
-        .company-info {
-            width: 60%;
-        }
-        .invoice-meta {
-            width: 40%;
-            text-align: right;
-        }
-        .company-name {
-            font-size: 18px;
-            font-weight: bold;
-            color: #162b66;
-            margin-bottom: 4px;
-        }
-        .company-detail {
-            font-size: 10px;
-            color: #555;
-        }
-        .invoice-title {
-            font-size: 22px;
-            font-weight: bold;
-            color: #162b66;
-            margin-bottom: 8px;
-        }
-        .meta-label {
-            font-size: 9px;
-            color: #888;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        .meta-value {
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .divider {
-            border-top: 2px solid #162b66;
-            margin: 8px 0;
-        }
-        .bill-to {
-            margin-bottom: 10px;
-        }
-        .section-label {
-            font-size: 9px;
-            color: #888;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 4px;
-        }
-        .customer-name {
-            font-size: 13px;
-            font-weight: bold;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 8px;
-        }
-        thead th {
-            background-color: #162b66;
-            color: white;
-            padding: 8px 10px;
-            text-align: left;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-        thead th.right {
-            text-align: right;
-        }
-        tbody td {
-            padding: 7px 10px;
-            border-bottom: 1px solid #e0e0e0;
-            font-size: 11px;
-            line-height: 1.3;
-        }
-        tbody td.right {
-            text-align: right;
-            white-space: nowrap;
-        }
-        .totals-section {
-            width: 100%;
-            margin-bottom: 12px;
-        }
-        .totals-table {
-            width: 300px;
-            float: right;
-        }
-        .totals-table td {
-            padding: 3px 8px;
-            font-size: 11px;
-            line-height: 1.1;
-        }
-        .totals-table td.label {
-            text-align: left;
-            color: #555;
-        }
-        .totals-table td.value {
-            text-align: right;
-            font-weight: bold;
-        }
-        .totals-table tr.grand-total td {
-            border-top: 2px solid #162b66;
-            font-size: 14px;
-            font-weight: bold;
-            color: #162b66;
-            padding-top: 6px;
-        }
-        .footer {
-            clear: both;
-            margin-top: 16px;
-            padding-top: 10px;
-            border-top: 1px solid #e0e0e0;
-        }
-        .pay-key {
-            width: 28%; font-size: 10px; color: #6b7280; padding: 1px 0;
-        }
-        .pay-val {
-            font-size: 11px; font-weight: bold; color: #1a1a2e; padding: 1px 0;
-        }
-        .qr-section {
-            text-align: center;
-            margin-top: 16px;
-        }
-        .qr-section img {
-            width: 120px;
-            height: 120px;
-        }
-        /* Colors mirror the app's `p-tag` severities exactly (captured from
-           the live invoice drawer/grid) so the PDF's status badge matches
-           what the user already sees on screen instead of an unrelated,
-           hardcoded Bootstrap-style palette. Sentence case (not uppercase)
-           for the same reason — see `toSentenceCase` in the frontend.
-
-           Applied to a `<td>` (a tiny single-cell table, see markup below),
-           not a `<span>` — xhtml2pdf's underlying reportlab engine renders
-           inline text runs as flat Paragraph flowables with no box model,
-           so `padding`/`background`/`border-radius` on a `<span>` are
-           silently dropped (it rendered as plain colored text, no pill).
-           Table cells are the one element xhtml2pdf reliably backgrounds
-           and pads — the same mechanic already used for `thead th` above. */
-        .status-badge-draft {
-            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
-            border: none; background: #f1f5f9; color: #475569;
-        }
-        .status-badge-issued {
-            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
-            border: none; background: #e0f2fe; color: #0369a1;
-        }
-        .status-badge-partially_paid {
-            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
-            border: none; background: #ffedd5; color: #c2410c;
-        }
-        .status-badge-paid {
-            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
-            border: none; background: #e8f6ed; color: #107535;
-        }
-        .status-badge-cancelled {
-            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
-            border: none; background: #fbe9e9; color: #9e1b1b;
-        }
-        .status-badge-refunded {
-            padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
-            border: none; background: #fbe9e9; color: #9e1b1b;
-        }
-    </style>
+<meta charset="utf-8">
+<title>{{ payload.document_name or 'Invoice ' ~ payload.invoice_number }}</title>
+{%- set h = payload.tenant_header %}
+{%- set c = payload.customer %}
+{%- set info = payload.payment_info %}
+{%- set layout = options.layout %}
+{%- set home = layout == 'household' %}
+{%- set business = layout == 'business' %}
+{%- set due = payload.balance_due %}
+{%- set title = 'Tax Invoice' if h.gstin else 'Invoice' %}
+<style>
+@font-face { font-family: Inter; font-weight: 400; src: url('{{ fonts }}/Inter-Regular.ttf'); }
+@font-face { font-family: Inter; font-weight: 600; src: url('{{ fonts }}/Inter-SemiBold.ttf'); }
+@font-face { font-family: Inter; font-weight: 700; src: url('{{ fonts }}/Inter-Bold.ttf'); }
+@page {
+  size: A4; margin: 15mm 15mm 18mm;
+  @bottom-left { content: string(docno); font: 8px Inter; color: #667085; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8px Inter; color: #667085; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 9.5px/1.5 Inter; color: #161b22; font-variant-numeric: tabular-nums; }
+.docno { string-set: docno content(); }
+.row { display: flex; justify-content: space-between; gap: 20px; }
+.grow { flex: 1; min-width: 0; }
+.right { text-align: right; }
+.muted { color: #667085; }
+.lbl { font-size: 7.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #667085; margin-bottom: 3px; }
+h1 { font-size: 15px; font-weight: 700; }
+.name { font-size: 12px; font-weight: 700; }
+.logo { max-width: 150px; max-height: 44px; margin-bottom: 7px; display: block; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 20px; border: 1px solid {{ options.accent_color }}; color: {{ options.accent_color }}; font-weight: 600; font-size: 8.5px; white-space: nowrap; }
+.sample { margin-bottom: 10px; padding: 5px 10px; border: 1px dashed #b42318; color: #b42318; font-weight: 700; text-align: center; }
+.sec { margin-top: 18px; }
+header.business { border-bottom: 2px solid {{ options.accent_color }}; padding-bottom: 12px; }
+table { width: 100%; border-collapse: collapse; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { font-size: 7.5px; letter-spacing: .06em; text-transform: uppercase; color: #667085; font-weight: 600; text-align: right; padding: 6px 4px; border-bottom: 1px solid #161b22; white-space: nowrap; }
+td { padding: 7px 4px; border-bottom: 1px solid #e8eaee; text-align: right; white-space: nowrap; vertical-align: top; }
+th.l, td.l { text-align: left; white-space: normal; }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+.small { font-size: 8.5px; }
+.summary { break-inside: avoid; break-after: avoid; }
+.totals { width: 230px; flex: none; }
+.totals div { display: flex; justify-content: space-between; padding: 3px 0; }
+.totals .total { border-top: 1px solid #161b22; margin-top: 4px; padding-top: 7px; font-size: 13px; font-weight: 700; }
+.totals .due { border: 1.5px solid {{ options.accent_color }}; color: {{ options.accent_color }}; font-weight: 700; font-size: 11px; padding: 6px 8px; margin-top: 5px; border-radius: 5px; }
+.box { border: 1px solid #e8eaee; border-radius: 8px; padding: 12px; break-inside: avoid; }
+.hero { border: 2px solid {{ options.accent_color }}; border-radius: 12px; padding: 16px 20px; margin-top: 16px; align-items: center; break-inside: avoid; }
+.hero b { font-size: 28px; font-weight: 700; color: {{ options.accent_color }}; line-height: 1.2; display: block; }
+.qr { width: 84px; height: 84px; flex: none; }
+.kv { display: flex; gap: 8px; }
+.kv span:first-child { width: 70px; flex: none; color: #667085; }
+.closing { align-items: flex-end; break-inside: avoid; break-before: avoid; margin-top: 22px; }
+.sign { flex: none; text-align: right; }
+.sign .space { height: 40px; }
+.sign img { max-width: 130px; max-height: 40px; }
+</style>
 </head>
 <body>
-    <table class="header" cellpadding="0" cellspacing="0" style="width:100%; border:none;">
-        <tr>
-            <td style="width:62%; vertical-align:top; border:none; padding:14px 16px; background-color:#162b66;">
-                <div class="company-name" style="color:#ffffff;">{{ payload.tenant_header.agency_name }}</div>
-                {% if payload.tenant_header.address_line_1 %}
-                <div class="company-detail" style="color:#d6def5;">{{ payload.tenant_header.address_line_1 }}{% if payload.tenant_header.address_line_2 %}, {{ payload.tenant_header.address_line_2 }}{% endif %}</div>
-                {% endif %}
-                {% if payload.tenant_header.city or payload.tenant_header.state %}
-                <div class="company-detail" style="color:#d6def5;">{{ payload.tenant_header.city }}{% if payload.tenant_header.state %}, {{ payload.tenant_header.state }}{% endif %} {{ payload.tenant_header.pincode }}</div>
-                {% endif %}
-                <div class="company-detail" style="color:#d6def5;"><strong>GSTIN:</strong> {{ payload.tenant_header.gstin or "Not registered" }}{% if payload.tenant_header.state_code %} &nbsp; <strong>State code:</strong> {{ payload.tenant_header.state_code }}{% endif %}</div>
-                {% if payload.tenant_header.phone %}
-                <div class="company-detail" style="color:#d6def5;"><strong>Phone:</strong> {{ payload.tenant_header.phone }}</div>
-                {% endif %}
-            </td>
-            <td style="width:38%; text-align:right; vertical-align:middle; border:none; padding:14px 16px; background-color:#0f1f4d;">
-                <div class="invoice-title" style="color:#ffffff;">{% if payload.tenant_header.gstin %}TAX INVOICE{% else %}INVOICE{% endif %}</div>
-                <div class="company-detail" style="color:#d6def5;">Original for recipient</div>
-            </td>
-        </tr>
-    </table>
-    <div style="height:18px;"></div>
+{% if payload.is_sample %}<div class="sample">SAMPLE — NOT A BILL</div>{% endif %}
 
-    <table class="meta-row" cellpadding="0" cellspacing="0" style="width:100%; border:none;">
-        <tr>
-            <td style="width:40%; vertical-align:top; border:none; padding:0;">
-                <div class="meta-label">Invoice Number</div>
-            </td>
-            <td style="width:35%; vertical-align:top; border:none; padding:0;">
-                <div class="meta-label">Date</div>
-            </td>
-            <td style="width:70pt; vertical-align:top; border:none; padding:0; white-space:nowrap;">
-                <div class="meta-label">Status</div>
-            </td>
-            <td style="border:none; padding:0;"></td>
-        </tr>
-        <tr>
-            <td style="width:40%; vertical-align:top; border:none; padding:0;">
-                <div class="meta-value">{{ payload.invoice_number }}</div>
-            </td>
-            <td style="width:35%; vertical-align:top; border:none; padding:0;">
-                <div class="meta-value">{{ payload.issued_at.strftime('%d %b %Y') }}</div>
-            </td>
-            <!-- Status is a TOP-LEVEL cell of this same table (not a nested
-                 table) so its background/padding are applied reliably. A
-                 percentage width here (the original approach) resolves to
-                 only a few points on a normal page — smaller than this
-                 badge's own CSS padding, which makes reportlab's table
-                 layout raise "negative availWidth" for every invoice
-                 regardless of status text length. A fixed point width wide
-                 enough for the longest label ("Partially paid") plus
-                 padding avoids that while still stopping the badge from
-                 stretching to fill the column. -->
-            <td class="status-badge-{{ payload.payment_status }}" style="width:70pt; vertical-align:middle; white-space:nowrap; text-align:center;">{{ payload.payment_status.replace('_', ' ') | capitalize }}</td>
-            <td style="border:none; padding:0;"></td>
-        </tr>
-    </table>
-
-    <div class="divider"></div>
-
-    <div class="bill-to">
-        <div class="section-label">Bill To</div>
-        <div class="customer-name">{{ payload.customer.name }}</div>
-        {% if payload.customer.consumer_number %}
-        <div class="company-detail">Consumer No: {{ payload.customer.consumer_number }}</div>
-        {% endif %}
-        {% if payload.customer.address %}
-        <div class="company-detail">{{ payload.customer.address }}</div>
-        {% endif %}
-        {% if payload.customer.phone %}
-        <div class="company-detail">Phone: {{ payload.customer.phone }}</div>
-        {% endif %}
-        {% if payload.customer.gstin %}
-        <div class="company-detail"><strong>GSTIN:</strong> {{ payload.customer.gstin }}</div>
-        {% endif %}
-        {% if payload.place_of_supply %}
-        <div class="company-detail"><strong>Place of supply:</strong> {{ payload.place_of_supply }}</div>
-        {% endif %}
+<header class="row{% if business %} business{% endif %}">
+  <div class="grow">
+    {% if logo %}<img class="logo" src="{{ logo }}" alt="">{% endif %}
+    <div class="name">{{ h.agency_name }}</div>
+    <div class="muted">
+      {% if h.address_line_1 %}{{ h.address_line_1 }}{% if h.address_line_2 %}, {{ h.address_line_2 }}{% endif %}<br>{% endif %}
+      {% if h.city or h.state %}{{ h.city }}{% if h.state %}, {{ h.state }}{% endif %} {{ h.pincode }}<br>{% endif %}
+      GSTIN: {{ h.gstin or "Not registered" }}{% if h.state_code %} · State code: {{ h.state_code }}{% endif %}
+      {% if h.phone %}<br>Phone: {{ h.phone }}{% endif %}
     </div>
+  </div>
+  <div class="right">
+    <h1>{{ title }}</h1>
+    <div class="muted">Original for recipient</div>
+    <div style="margin-top: 8px"><b class="docno">{{ payload.invoice_number }}</b><br><span class="muted">{{ payload.issued_at | day }}</span></div>
+    <div style="margin-top: 6px"><span class="chip">{{ payload.payment_status.replace('_', ' ') | capitalize }}</span></div>
+  </div>
+</header>
 
-    <table width="100%" style="width:100%; border-collapse:collapse;">
-        <thead>
-            <tr>
-                <th style="width:4%;">#</th>
-                <th style="width:24%;">Description</th>
-                <th style="width:10%;">HSN</th>
-                <th class="right" style="width:6%;">Qty</th>
-                <th class="right" style="width:12%;">{% if payload.prices_include_gst %}Rate (incl. GST){% else %}Rate{% endif %}</th>
-                <th class="right" style="width:13%;">Taxable value</th>
-                <th class="right" style="width:7%;">GST %</th>
-                {% if payload.is_inter_state %}
-                <th class="right" style="width:11%;">IGST</th>
-                {% else %}
-                <th class="right" style="width:11%;">CGST + SGST</th>
-                {% endif %}
-                <th class="right" style="width:13%;">Amount</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for item in payload.line_items %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ item.description }}</td>
-                <td>{{ item.hsn_code or "-" }}</td>
-                <td class="right">{{ item.quantity }}</td>
-                <td class="right">{{ currency_symbol }}{{ "{:,.2f}".format(item.unit_price) }}</td>
-                <td class="right">{{ currency_symbol }}{{ "{:,.2f}".format(item.subtotal) }}</td>
-                <td class="right">{% if item.gst_rate_percent is not none %}{{ "{:g}".format(item.gst_rate_percent) }}%{% else %}-{% endif %}</td>
-                {% if payload.is_inter_state %}
-                <td class="right">{{ currency_symbol }}{{ "{:,.2f}".format(item.igst_amount) }}</td>
-                {% else %}
-                <td class="right">{{ "{:,.2f}".format(item.cgst_amount) }} + {{ "{:,.2f}".format(item.sgst_amount) }}</td>
-                {% endif %}
-                <td class="right">{{ currency_symbol }}{{ "{:,.2f}".format(item.total_amount) }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <div class="totals-section">
-        <table class="totals-table">
-            <tr>
-                <td class="label">Taxable value</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.subtotal) }}</td>
-            </tr>
-            {% if payload.is_inter_state %}
-            <tr>
-                <td class="label">IGST</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.igst_amount) }}</td>
-            </tr>
-            {% else %}
-            <tr>
-                <td class="label">CGST</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.cgst_amount) }}</td>
-            </tr>
-            <tr>
-                <td class="label">SGST</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.sgst_amount) }}</td>
-            </tr>
-            {% endif %}
-            <tr class="grand-total">
-                <td class="label">Total</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.total_amount) }}</td>
-            </tr>
-            {% if payload.prices_include_gst %}
-            <tr>
-                <td class="label" colspan="2">Prices include GST</td>
-            </tr>
-            {% endif %}
-            {% if payload.amount_paid > 0 %}
-            <tr>
-                <td class="label">Paid</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.amount_paid) }}</td>
-            </tr>
-            <tr>
-                <td class="label">Balance due</td>
-                <td class="value">{{ currency_symbol }}{{ "{:,.2f}".format(payload.balance_due) }}</td>
-            </tr>
-            {% endif %}
-        </table>
-    </div>
-
-    {% if payload.total_in_words %}
-    <div style="clear:both; padding-top:6px;">
-        <div class="section-label">Total in words</div>
-        <div class="company-detail"><strong>{{ payload.total_in_words }}</strong></div>
-    </div>
+{% if home %}
+<div class="row hero">
+  <div>
+    {% if due > 0 %}
+      <div class="lbl">Amount due</div><b>₹{{ due | inr }}</b>
+      {% if upi_qr %}<div class="muted">Scan the code to pay with any UPI app</div>{% endif %}
+    {% elif payload.payment_status == 'paid' %}
+      <div class="lbl">Paid in full</div><b>₹{{ payload.total_amount | inr }}</b><div class="muted">Thank you.</div>
+    {% else %}
+      <div class="lbl">Invoice total</div><b>₹{{ payload.total_amount | inr }}</b>
     {% endif %}
+  </div>
+  {% if upi_qr %}<img class="qr" src="{{ upi_qr }}" alt="UPI payment code">{% endif %}
+</div>
+{% endif %}
 
-    {% set info = payload.payment_info %}
-    <table class="pay-block" cellpadding="0" cellspacing="0" style="width:100%; margin-top:14px; border:1px solid #d9deea;">
-        <tr>
-            <td style="width:62%; vertical-align:top; padding:10px 14px; background-color:#f6f8fc;">
-                <div class="section-label">How to pay</div>
-                {% if info.has_bank_details %}
-                <table cellpadding="0" cellspacing="0" style="width:100%; margin:0; border:none;">
-                    {% if info.account_holder %}<tr><td class="pay-key">Account name</td><td class="pay-val">{{ info.account_holder }}</td></tr>{% endif %}
-                    {% if info.bank_name %}<tr><td class="pay-key">Bank</td><td class="pay-val">{{ info.bank_name }}{% if info.branch %}, {{ info.branch }}{% endif %}</td></tr>{% endif %}
-                    <tr><td class="pay-key">Account no.</td><td class="pay-val">{{ info.account_number }}</td></tr>
-                    <tr><td class="pay-key">IFSC</td><td class="pay-val">{{ info.ifsc }}</td></tr>
-                    {% if info.upi_id %}<tr><td class="pay-key">UPI ID</td><td class="pay-val">{{ info.upi_id }}</td></tr>{% endif %}
-                </table>
-                {% elif info.upi_id %}
-                <div class="pay-val">UPI ID: {{ info.upi_id }}</div>
-                {% else %}
-                <div class="company-detail">Pay the agency in cash or as agreed.</div>
-                {% endif %}
-                {% if info.upi_uri %}
-                <div class="company-detail" style="margin-top:6px;">Scan the code to pay {{ currency_symbol }}{{ "{:,.2f}".format(payload.balance_due) }} with any UPI app.</div>
-                {% endif %}
-            </td>
-            <td style="width:38%; vertical-align:middle; text-align:center; padding:10px;">
-                {% if upi_qr_b64 %}
-                <img src="data:image/png;base64,{{ upi_qr_b64 }}" style="width:110px; height:110px;" />
-                <div class="company-detail"><strong>Scan to pay (UPI)</strong></div>
-                {% elif qr_code_b64 %}
-                <img src="data:image/png;base64,{{ qr_code_b64 }}" style="width:96px; height:96px;" />
-                <div class="company-detail">Scan to verify invoice</div>
-                {% endif %}
-            </td>
-        </tr>
-    </table>
-
-    <div class="footer">
-        {% if info.footer_note %}
-        <div class="company-detail"><strong>{{ info.footer_note }}</strong><br/>
-        {% endif %}
-        {% if not info.footer_note %}<div class="company-detail">{% endif %}
-        This is a computer-generated invoice. No signature required. Tax is not payable on reverse charge basis.</div>
+<div class="row sec">
+  <div class="grow">
+    <div class="lbl">Billed to</div>
+    <div class="name">{{ c.name }}</div>
+    <div class="muted">
+      {% if c.consumer_number %}Consumer no. {{ c.consumer_number }}<br>{% endif %}
+      {% if c.address %}{{ c.address }}<br>{% endif %}
+      {% if c.phone %}Phone: {{ c.phone }}<br>{% endif %}
+      {% if c.gstin %}GSTIN: {{ c.gstin }}{% endif %}
     </div>
+  </div>
+  <div class="right">
+    <div class="lbl">Supply</div>
+    <div class="muted">
+      {% if payload.order_number %}Order {{ payload.order_number }}<br>{% endif %}
+      {% if payload.place_of_supply %}Place of supply: {{ payload.place_of_supply }}<br>{% endif %}
+      Reverse charge: No
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+<table>
+  <thead>
+    <tr>
+      <th class="l">Item</th>
+      {% if business %}<th>HSN</th>{% endif %}
+      <th>Qty</th>
+      <th>Rate ₹</th>
+      <th>Taxable ₹</th>
+      {% if not business %}<th>GST ₹</th>
+      {% elif payload.is_inter_state %}<th>IGST ₹</th>
+      {% else %}<th>CGST ₹</th><th>SGST ₹</th>{% endif %}
+      <th>Amount ₹</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for item in payload.line_items %}
+    {% set rate = item.gst_rate_percent %}
+    <tr>
+      <td class="l"><b>{{ item.description }}</b>{% if not business %}<br><span class="muted">HSN {{ item.hsn_code or "-" }}</span>{% endif %}</td>
+      {% if business %}<td>{{ item.hsn_code or "-" }}</td>{% endif %}
+      <td>{{ item.quantity }}</td>
+      <td>{{ item.unit_price | inr }}{% if payload.prices_include_gst %}<br><span class="muted">incl. GST</span>{% endif %}</td>
+      <td>{{ item.subtotal | inr }}</td>
+      {% if not business %}
+        <td>{{ item.tax_amount | inr }}<br><span class="muted">{% if rate is not none %}{{ "{:g}".format(rate) }}%{% else %}-{% endif %}</span></td>
+      {% elif payload.is_inter_state %}
+        <td>{{ item.igst_amount | inr }}<br><span class="muted">{% if rate is not none %}{{ "{:g}".format(rate) }}%{% else %}-{% endif %}</span></td>
+      {% else %}
+        <td>{{ item.cgst_amount | inr }}<br><span class="muted">{% if rate is not none %}{{ "{:g}".format(rate / 2) }}%{% else %}-{% endif %}</span></td>
+        <td>{{ item.sgst_amount | inr }}<br><span class="muted">{% if rate is not none %}{{ "{:g}".format(rate / 2) }}%{% else %}-{% endif %}</span></td>
+      {% endif %}
+      <td><b>{{ item.total_amount | inr }}</b></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="row sec summary">
+  <div class="grow">
+    {% if payload.total_in_words %}<div class="lbl">Total in words</div><b>{{ payload.total_in_words }}</b>{% endif %}
+    {% if options.show_hsn_summary and not home %}
+    <table class="small" style="margin-top: 12px">
+      <thead><tr><th class="l">HSN / rate</th><th>Taxable</th>
+        {% if payload.is_inter_state %}<th>IGST</th>{% else %}<th>CGST</th><th>SGST</th>{% endif %}
+        <th>Total tax</th></tr></thead>
+      <tbody>
+      {% for row in payload.hsn_summary %}
+        <tr><td class="l">{{ row.hsn_code or "-" }}{% if row.gst_rate_percent is not none %} · {{ "{:g}".format(row.gst_rate_percent) }}%{% endif %}</td><td>{{ row.taxable | inr }}</td>
+          {% if payload.is_inter_state %}<td>{{ row.igst_amount | inr }}</td>{% else %}<td>{{ row.cgst_amount | inr }}</td><td>{{ row.sgst_amount | inr }}</td>{% endif %}
+          <td>{{ row.tax_amount | inr }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+  <div class="totals">
+    <div><span class="muted">Taxable value</span><span>₹{{ payload.subtotal | inr }}</span></div>
+    {% if payload.is_inter_state %}
+    <div><span class="muted">IGST</span><span>₹{{ payload.igst_amount | inr }}</span></div>
+    {% else %}
+    <div><span class="muted">CGST</span><span>₹{{ payload.cgst_amount | inr }}</span></div>
+    <div><span class="muted">SGST</span><span>₹{{ payload.sgst_amount | inr }}</span></div>
+    {% endif %}
+    <div class="total"><span>Total</span><span>₹{{ payload.total_amount | inr }}</span></div>
+    {% if payload.prices_include_gst %}<div class="muted">Prices include GST</div>{% endif %}
+    {% if payload.amount_paid > 0 %}<div><span class="muted">Paid</span><span>₹{{ payload.amount_paid | inr }}</span></div>{% endif %}
+    {% if due > 0 %}<div class="due"><span>Balance due</span><span>₹{{ due | inr }}</span></div>{% endif %}
+  </div>
+</div>
+
+{% if payload.payments %}
+<div class="sec">
+  <div class="lbl">Payments received</div>
+  <table class="small"><tbody>
+  {% for p in payload.payments %}
+    <tr><td class="l">{{ p.collected_at | day }} · {{ 'UPI' if p.method == 'upi' else p.method.replace('_', ' ') | capitalize }}{% if p.reference %} · Ref {{ p.reference }}{% endif %}</td><td>₹{{ p.amount | inr }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+
+{% set bank = options.show_bank_details and info.has_bank_details %}
+{% set code = upi_qr and not home %}
+{% if due > 0 and (bank or info.upi_id or code) %}
+<div class="row box sec">
+  {% if code %}<img class="qr" src="{{ upi_qr }}" alt="UPI payment code">{% endif %}
+  <div class="grow">
+    <div class="lbl">How to pay</div>
+    {% if info.upi_id %}<div class="kv"><span>UPI ID</span><span>{{ info.upi_id }}</span></div>{% endif %}
+    {% if bank %}
+      {% if info.account_holder %}<div class="kv"><span>Name</span><span>{{ info.account_holder }}</span></div>{% endif %}
+      {% if info.bank_name %}<div class="kv"><span>Bank</span><span>{{ info.bank_name }}{% if info.branch %}, {{ info.branch }}{% endif %}</span></div>{% endif %}
+      <div class="kv"><span>Account no.</span><span>{{ info.account_number }}</span></div>
+      <div class="kv"><span>IFSC</span><span>{{ info.ifsc }}</span></div>
+    {% endif %}
+    {% if code %}<div class="muted">Scan the code to pay ₹{{ due | inr }} with any UPI app.</div>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row closing">
+  <div class="grow muted">
+    {% if info.footer_note %}{{ info.footer_note }}<br>{% endif %}
+    {% if payload.emergency_helpline %}Gas leak? Call {{ payload.emergency_helpline }}.<br>{% endif %}
+    This is a computer-generated invoice.
+  </div>
+  <div class="sign">
+    For <b>{{ h.agency_name }}</b>
+    <div class="space">{% if signature %}<img src="{{ signature }}" alt="">{% endif %}</div>
+    <span class="muted">Authorised signatory</span>
+  </div>
+</div>
 </body>
 </html>

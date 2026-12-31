@@ -75,6 +75,7 @@ describe('SettingsShell', () => {
       'Agency',
       'Configuration',
       'Payments',
+      'Invoice Template',
       'Online Payments',
       'WhatsApp',
       'Notifications',
