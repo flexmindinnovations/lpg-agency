@@ -206,6 +206,10 @@ RECOGNIZED_CONFIG_KEYS = frozenset(
         # one JSON object, validated by `application.accounting.
         # payment_profile`. Printed on invoices and used to build UPI QR codes.
         "payment_profile",
+        # Invoice layout, accent colour, what is shown, logo and signature
+        # (ADR-086): one JSON object, read leniently by `application.printing.
+        # template_settings`, so a bad value only falls back to the default.
+        "invoice_template",
         # How strictly the agency controls which phones may use its Driver and
         # Admin apps (ADR-071): "observe" (default — phones are listed,
         # nobody is blocked) or "enforce" (a new phone needs approval).

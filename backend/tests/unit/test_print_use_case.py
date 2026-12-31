@@ -9,6 +9,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+import pypdfium2
 import pytest
 
 from lpg.application.printing.use_cases import (
@@ -21,7 +22,7 @@ from lpg.application.printing.use_cases import (
     document_name,
 )
 from lpg.domain.common.gst import GstSplit
-from lpg.infrastructure.printing.engine import Xhtml2pdfPrintingEngine
+from lpg.infrastructure.printing.engine import WeasyPrintPrintingEngine
 
 _STAMP = r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}"
 
@@ -50,6 +51,8 @@ def _invoice() -> SimpleNamespace:
         tax_amount=Decimal("0.00"),
         total_amount=Decimal("4000.00"),
         place_of_supply_state_code=None,
+        order_number="ORD-2026-000001",
+        payments=[],
         is_inter_state=False,
         amount_paid=Decimal("4000.00"),
         balance_due=Decimal("0.00"),
@@ -69,7 +72,7 @@ def _use_case(invoice: SimpleNamespace | None, storage: object | None) -> Genera
     tenant_repo = AsyncMock()
     tenant_repo.get.return_value = None
     return GeneratePrintJobUseCase(
-        printing_engine=Xhtml2pdfPrintingEngine(),
+        printing_engine=WeasyPrintPrintingEngine(),
         invoice_repository=invoice_repo,
         customer_repository=customer_repo,
         cylinder_type_repository=cylinder_repo,
@@ -89,7 +92,8 @@ async def test_pdf_renders_without_storage() -> None:
     assert rendered.content_type == "application/pdf"
     assert re.fullmatch(rf"INV-2026-000009_{_STAMP}\.pdf", rendered.filename)
     # The PDF's own title matches, so a viewer offers the same name.
-    assert rendered.filename.removesuffix(".pdf").encode() in rendered.content
+    title = pypdfium2.PdfDocument(rendered.content).get_metadata_dict()["Title"]
+    assert title == rendered.filename.removesuffix(".pdf")
 
 
 async def test_thermal_renders_html_without_storage() -> None:

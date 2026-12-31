@@ -20,11 +20,12 @@ from lpg.application.tenant.ports import (
     TenantConfigurationRepository,
     TenantRepository,
 )
-from lpg.infrastructure.printing.engine import Xhtml2pdfPrintingEngine
+from lpg.config.settings import get_settings
+from lpg.infrastructure.printing.engine import WeasyPrintPrintingEngine
 
 
 def get_printing_engine() -> PrintingEngine:
-    return Xhtml2pdfPrintingEngine()
+    return WeasyPrintPrintingEngine()
 
 
 async def get_printing_use_case(
@@ -39,7 +40,7 @@ async def get_printing_use_case(
     from lpg.api.app import get_app_state
 
     state = get_app_state()
-    engine = Xhtml2pdfPrintingEngine()
+    engine = WeasyPrintPrintingEngine()
     # Storage is only needed by the stored-job endpoint; rendering a document
     # for direct download works without it.
     return GeneratePrintJobUseCase(
@@ -50,4 +51,5 @@ async def get_printing_use_case(
         tenant_repository=tenant_repo,
         storage=state.storage,
         tenant_config_repository=tenant_config_repo,
+        default_emergency_helpline=get_settings().emergency_helpline_number,
     )

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 
@@ -56,6 +58,31 @@ final class InvoiceApi {
         return const FailureResult(Failure(message: 'Response data is null'));
       }
       return Success(InvoiceResponse.fromJson(response.data!));
+    } on DioException catch (e) {
+      return FailureResult(mapDioError(e));
+    } catch (e) {
+      return FailureResult(Failure(message: e.toString()));
+    }
+  }
+
+  /// The invoice as the agency's own PDF (`POST /print-jobs/document`,
+  /// ADR-086). A customer can fetch only their own.
+  Future<Result<Uint8List>> getInvoicePdf(String invoiceId) async {
+    try {
+      final response = await _dio.post<List<int>>(
+        '/api/v1/print-jobs/document',
+        data: {
+          'document_type': 'invoice',
+          'document_id': invoiceId,
+          'format': 'pdf',
+        },
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) {
+        return const FailureResult(Failure(message: 'Response data is null'));
+      }
+      return Success(Uint8List.fromList(bytes));
     } on DioException catch (e) {
       return FailureResult(mapDioError(e));
     } catch (e) {

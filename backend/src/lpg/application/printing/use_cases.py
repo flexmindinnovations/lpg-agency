@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
@@ -16,10 +18,23 @@ from lpg.application.printing.models import (
     InvoicePrintPayload,
     PaymentInfo,
     PrintLineItem,
+    PrintPayment,
+    TemplateOptions,
     TenantHeader,
+)
+from lpg.application.printing.template_settings import (
+    GetInvoiceTemplateUseCase,
+    InvoiceTemplateSettings,
+    TemplateImage,
+    load_template_image,
+)
+from lpg.application.tenant.tenant_configuration import (
+    GetSupportContactsQuery,
+    GetSupportContactsUseCase,
 )
 from lpg.config.logging import get_logger
 from lpg.domain.common.gst import GstSplit, state_name_for
+from lpg.domain.customer.customer import BUSINESS_CUSTOMER_TYPES
 
 if TYPE_CHECKING:
     import uuid
@@ -58,6 +73,8 @@ class PrintJobCommand:
     document_type: str
     document_id: uuid.UUID
     output_format: PrintFormat
+    #: Set for a customer: only their own documents exist for them.
+    only_customer_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -100,8 +117,10 @@ class GeneratePrintJobUseCase:
         tenant_repository: TenantRepository,
         storage: FileStorage | None,
         tenant_config_repository: TenantConfigurationRepository | None = None,
+        default_emergency_helpline: str = "1906",
     ) -> None:
         self._tenant_config_repo = tenant_config_repository
+        self._default_emergency_helpline = default_emergency_helpline
         self._engine = printing_engine
         self._invoice_repo = invoice_repository
         self._customer_repo = customer_repository
@@ -140,7 +159,10 @@ class GeneratePrintJobUseCase:
 
     async def _render_invoice(self, command: PrintJobCommand) -> RenderedDocument:
         invoice = await self._invoice_repo.get_by_id(command.document_id)
-        if invoice is None:
+        if invoice is None or (
+            command.only_customer_id is not None and invoice.customer_id != command.only_customer_id
+        ):
+            # The same answer either way, so another's invoice is not revealed.
             msg = "Invoice not found"
             raise DocumentNotFoundError(msg)
 
@@ -171,12 +193,23 @@ class GeneratePrintJobUseCase:
             balance_due=invoice.balance_due,
             payment_status=invoice.status,
             issued_at=invoice.issued_at,
-            qr_code_data=f"lpg-invoice:{invoice.id}",
+            order_number=invoice.order_number or "",
+            payments=[
+                PrintPayment(
+                    method=payment.method,
+                    amount=payment.amount,
+                    collected_at=payment.collected_at,
+                    reference=payment.reference or "",
+                )
+                for payment in invoice.payments
+            ],
+            emergency_helpline=await self._emergency_helpline(invoice.tenant_id),
+            template=await self._template_for(invoice.tenant_id, customer),
         )
 
         if command.output_format == PrintFormat.PDF:
             return RenderedDocument(
-                content=self._engine.render_invoice_pdf(payload),
+                content=await asyncio.to_thread(self._engine.render_invoice_pdf, payload),
                 content_type="application/pdf",
                 filename=f"{name}.pdf",
                 key=f"print-jobs/{invoice.id}.pdf",
@@ -195,6 +228,75 @@ class GeneratePrintJobUseCase:
             )
         msg = f"Unsupported format: {command.output_format}"  # type: ignore[unreachable]
         raise UnsupportedDocumentError(msg)
+
+    async def preview(
+        self, tenant_id: uuid.UUID, settings: InvoiceTemplateSettings, *, business: bool
+    ) -> bytes:
+        """A sample invoice with the agency's own details and these choices.
+        Images are the saved ones; nothing is stored."""
+        if self._tenant_config_repo is not None:
+            saved = await GetInvoiceTemplateUseCase(self._tenant_config_repo).execute(tenant_id)
+            for image in TemplateImage:
+                settings = settings.with_image(image, saved.image_ref(image))
+        tenant = await self._tenant_repo.get(tenant_id)
+        header = self._build_tenant_header(tenant)
+        payload = _sample_payload(header, business=business).model_copy(
+            update={
+                "payment_info": await self._sample_payment_info(tenant_id),
+                "emergency_helpline": await self._emergency_helpline(tenant_id),
+                "template": await self._template_options(tenant_id, settings, business=business),
+            }
+        )
+        return await asyncio.to_thread(self._engine.render_invoice_pdf, payload)
+
+    async def _template_for(
+        self, tenant_id: uuid.UUID, customer: Customer | None
+    ) -> TemplateOptions:
+        if self._tenant_config_repo is None:
+            return TemplateOptions()
+        settings = await GetInvoiceTemplateUseCase(self._tenant_config_repo).execute(tenant_id)
+        business = customer is not None and customer.customer_type in BUSINESS_CUSTOMER_TYPES
+        return await self._template_options(tenant_id, settings, business=business)
+
+    async def _template_options(
+        self, tenant_id: uuid.UUID, settings: InvoiceTemplateSettings, *, business: bool
+    ) -> TemplateOptions:
+        return TemplateOptions(
+            layout=settings.layout_for(business=business).value,
+            accent_color=settings.accent_color,
+            show_bank_details=settings.show_bank_details,
+            show_upi_qr=settings.show_upi_qr,
+            show_hsn_summary=settings.show_hsn_summary,
+            logo_png=await load_template_image(self._storage, tenant_id, settings.logo_ref),
+            signature_png=await load_template_image(
+                self._storage, tenant_id, settings.signature_ref
+            ),
+        )
+
+    async def _emergency_helpline(self, tenant_id: uuid.UUID) -> str:
+        if self._tenant_config_repo is None:
+            return self._default_emergency_helpline
+        contacts = await GetSupportContactsUseCase(
+            self._tenant_config_repo,
+            default_emergency_helpline=self._default_emergency_helpline,
+        ).execute(GetSupportContactsQuery(tenant_id))
+        return contacts.emergency_helpline
+
+    async def _sample_payment_info(self, tenant_id: uuid.UUID) -> PaymentInfo:
+        """The agency's bank details with a UPI code that pays nobody."""
+        if self._tenant_config_repo is None:
+            return PaymentInfo()
+        profile = await GetPaymentProfileUseCase(self._tenant_config_repo).execute(tenant_id)
+        return PaymentInfo(
+            account_holder=profile.account_holder,
+            bank_name=profile.bank_name,
+            account_number=profile.account_number,
+            ifsc=profile.ifsc,
+            branch=profile.branch,
+            upi_id=profile.upi_id,
+            upi_uri="upi://pay?pa=sample@invalid&pn=Sample",
+            footer_note=profile.invoice_footer_note,
+        )
 
     async def _build_payment_info(self, invoice: Invoice) -> PaymentInfo:
         if self._tenant_config_repo is None:
@@ -306,3 +408,51 @@ class GeneratePrintJobUseCase:
             phone=customer.phone_number,
             gstin=gstin or "",
         )
+
+
+def _sample_payload(header: TenantHeader, *, business: bool) -> InvoicePrintPayload:
+    rate = Decimal("18") if business else Decimal("5")
+    quantity = 4 if business else 1
+    unit_price = Decimal("1650.00") if business else Decimal("850.00")
+    subtotal = unit_price * quantity
+    tax = (subtotal * rate / 100).quantize(Decimal("0.01"))
+    split = GstSplit.of(tax, inter_state=False)
+    total = subtotal + tax
+    now = datetime.now(UTC)
+    return InvoicePrintPayload(
+        invoice_number="SAMPLE-0001",
+        document_name="Sample invoice",
+        tenant_header=header,
+        customer=CustomerInfo(
+            name="Sample Hotel" if business else "Sample Household",
+            consumer_number="CN-000001",
+            address="12 Sample Road, Sample City",
+            phone="+910000000000",
+        ),
+        line_items=[
+            PrintLineItem(
+                description="19 kg commercial refill" if business else "14.2 kg domestic refill",
+                hsn_code="27111900",
+                gst_rate_percent=rate,
+                quantity=quantity,
+                unit_price=unit_price,
+                subtotal=subtotal,
+                cgst_amount=split.cgst,
+                sgst_amount=split.sgst,
+                tax_amount=tax,
+                total_amount=total,
+            )
+        ],
+        subtotal=subtotal,
+        cgst_amount=split.cgst,
+        sgst_amount=split.sgst,
+        tax_amount=tax,
+        total_amount=total,
+        total_in_words=rupees_in_words(total),
+        place_of_supply=f"{header.state_code}-{header.state}" if header.state_code else "",
+        balance_due=total,
+        payment_status="issued",
+        issued_at=now,
+        order_number="ORD-SAMPLE",
+        is_sample=True,
+    )

@@ -30,9 +30,13 @@ FROM python:3.13-slim-bookworm@sha256:b4409e44a3e971621ee4bc2f3dc7a53859980685d2
 
 # libgl1 / libglib2.0-0: opencv-python (a transitive dependency of rapidocr,
 # used for server-side OCR) fails to import without them on Debian slim.
+# libpango*, libharfbuzz-subset0: WeasyPrint, which renders invoice PDFs.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1 \
         libglib2.0-0 \
+        libharfbuzz-subset0 \
+        libpango-1.0-0 \
+        libpangoft2-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN groupadd --system app && useradd --system --gid app --home-dir /app app \
