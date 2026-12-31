@@ -1,0 +1,322 @@
+<ng-template lpgHeaderTitlePortal>
+  <lpg-page-header
+    title="WhatsApp"
+    subtitle="Customer chats, with the assistant's answers. Reply to take a chat over."
+  />
+</ng-template>
+
+<div class="messenger" [class.messenger--open]="selectedId()">
+  <aside class="sidebar" aria-label="Chats">
+    <div class="sidebar__tools">
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          type="search"
+          aria-label="Search chats by name or phone number"
+          placeholder="Search name or number"
+          [formControl]="search"
+          [fluid]="true"
+        />
+      </p-iconfield>
+      <lpg-toggle-group
+        ariaLabel="Show chats"
+        [options]="filters"
+        [value]="filter()"
+        (valueChange)="filter.set($event)"
+      />
+    </div>
+
+    @if (!loaded()) {
+    <div class="sidebar__loading" aria-busy="true" aria-label="Loading chats">
+      @for (row of [1, 2, 3, 4, 5]; track row) {
+      <div class="sidebar__ghost">
+        <lpg-skeleton variant="circle" width="2.75rem" height="2.75rem" />
+        <lpg-skeleton variant="text" class="sidebar__ghost-text" />
+      </div>
+      }
+    </div>
+    } @else if (listError()) {
+    <lpg-empty-state
+      tone="error"
+      icon="pi pi-exclamation-triangle"
+      title="Chats did not load"
+      [description]="listError() ?? ''"
+      [compact]="true"
+    >
+      <button actions pButton type="button" severity="secondary" (click)="refresh()">
+        <i class="pi pi-refresh" aria-hidden="true"></i> Try again
+      </button>
+    </lpg-empty-state>
+    } @else if (visibleChats().length) {
+    <ul class="chats">
+      @for (item of visibleChats(); track item.id) {
+      <li>
+        <button
+          type="button"
+          class="chat-row"
+          [class.chat-row--active]="item.id === selectedId()"
+          [class.chat-row--unanswered]="item.last_sender === 'customer'"
+          [attr.aria-current]="item.id === selectedId() ? 'true' : null"
+          (click)="open(item.id)"
+        >
+          <span class="avatar" aria-hidden="true">
+            @if (initials(item.customer_name); as letters) { {{ letters }} } @else {
+            <i class="pi pi-user"></i>
+            }
+          </span>
+          <span class="chat-row__main">
+            <span class="chat-row__line">
+              <span class="chat-row__name">{{ item.customer_name || item.phone_number }}</span>
+              <span class="chat-row__time">{{ listTime(item.last_message_at) }}</span>
+            </span>
+            <span class="chat-row__line">
+              <span class="chat-row__last">
+                @if (item.last_sender === 'assistant') {
+                <i class="pi pi-sparkles" role="img" aria-label="AI assistant:"></i>
+                } @else if (item.last_sender === 'staff') {
+                <i class="pi pi-reply" role="img" aria-label="Staff:"></i>
+                } {{ item.last_message }}
+              </span>
+              @if (item.assistant_paused) {
+              <span class="chip chip--staff">
+                <i class="pi pi-user" aria-hidden="true"></i> Staff
+              </span>
+              } @if (item.last_sender === 'customer') {
+              <span class="dot" role="img" aria-label="Not answered"></span>
+              }
+            </span>
+          </span>
+        </button>
+      </li>
+      }
+    </ul>
+    } @else {
+    <lpg-empty-state
+      icon="pi pi-comments"
+      [title]="chats().length ? 'No chat matches' : 'No messages yet'"
+      [description]="
+          chats().length
+            ? 'Try another name, number or filter.'
+            : 'Chats appear here when customers message your WhatsApp number.'
+        "
+      [compact]="true"
+    />
+    }
+  </aside>
+
+  <section class="conversation" aria-label="Open chat">
+    @if (chat(); as current) {
+    <header class="conversation__header">
+      <button
+        pButton
+        type="button"
+        class="back"
+        severity="secondary"
+        [text]="true"
+        [rounded]="true"
+        aria-label="Back to chats"
+        (click)="close()"
+      >
+        <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      </button>
+      <span class="avatar" aria-hidden="true">
+        @if (initials(current.customer_name); as letters) { {{ letters }} } @else {
+        <i class="pi pi-user"></i>
+        }
+      </span>
+      <div class="conversation__who">
+        <p class="conversation__name">{{ current.customer_name || current.phone_number }}</p>
+        <p class="conversation__status">
+          @if (current.customer_id) {
+          <span class="conversation__number">{{ current.phone_number }} · </span>
+          } @else { No customer account · } @if (current.assistant_paused) {
+          <span class="status status--staff">Staff replying</span>
+          } @else {
+          <span class="status status--assistant">AI assistant on</span>
+          }
+        </p>
+      </div>
+      @if (current.customer_id) {
+      <a
+        pButton
+        severity="secondary"
+        [text]="true"
+        [rounded]="true"
+        [routerLink]="['/customers', current.customer_id]"
+        aria-label="Open customer record"
+        pTooltip="Open customer record"
+        tooltipPosition="bottom"
+      >
+        <i class="pi pi-id-card" aria-hidden="true"></i>
+      </a>
+      }
+      <a
+        pButton
+        severity="secondary"
+        [text]="true"
+        [rounded]="true"
+        [href]="'tel:' + current.phone_number"
+        aria-label="Call customer"
+        pTooltip="Call customer"
+        tooltipPosition="bottom"
+      >
+        <i class="pi pi-phone" aria-hidden="true"></i>
+      </a>
+      @if (canReply()) {
+      <button
+        pButton
+        type="button"
+        class="handover"
+        [severity]="current.assistant_paused ? 'primary' : 'secondary'"
+        [outlined]="!current.assistant_paused"
+        [disabled]="switching()"
+        [pTooltip]="
+              current.assistant_paused
+                ? 'Let the AI assistant answer again'
+                : 'Stop the AI assistant for this chat'
+            "
+        tooltipPosition="bottom"
+        (click)="togglePaused(current)"
+      >
+        <i
+          class="pi"
+          [class.pi-spinner]="switching()"
+          [class.pi-spin]="switching()"
+          [class.pi-sparkles]="!switching() && current.assistant_paused"
+          [class.pi-user]="!switching() && !current.assistant_paused"
+          aria-hidden="true"
+        ></i>
+        <span class="handover__label"
+          >{{ current.assistant_paused ? 'Resume assistant' : 'Take over' }}</span
+        >
+      </button>
+      }
+    </header>
+
+    <ol #thread class="thread" role="log" aria-label="Messages" tabindex="0">
+      @for (item of items(); track item.message.id) { @if (item.day) {
+      <li class="day">
+        <span>{{ item.day }}</span>
+      </li>
+      }
+      <li
+        class="bubble"
+        [class.bubble--first]="item.first"
+        [class.bubble--ours]="item.message.sender !== 'customer'"
+        [class.bubble--assistant]="item.message.sender === 'assistant'"
+        [class.bubble--failed]="item.message.status === 'failed'"
+      >
+        @if (item.first && item.message.sender === 'assistant') {
+        <span class="bubble__who">
+          <i class="pi pi-sparkles" aria-hidden="true"></i> AI assistant
+        </span>
+        } @else if (item.first && item.message.sender === 'staff') {
+        <span class="bubble__who">{{ item.message.sender_name }}</span>
+        }
+        <span class="bubble__body">
+          @for (part of item.segments; track $index) { @switch (part.style) { @case ('bold') {
+          <strong>{{ part.text }}</strong>
+          } @case ('italic') {
+          <em>{{ part.text }}</em>
+          } @case ('strike') {
+          <s>{{ part.text }}</s>
+          } @default {
+          <span>{{ part.text }}</span>
+          } } }
+        </span>
+        <span class="bubble__meta">
+          <time [attr.datetime]="item.message.created_at"
+            >{{ item.message.created_at | date: 'h:mm a' }}</time
+          >
+          @if (item.message.status === 'failed') {
+          <i class="pi pi-exclamation-circle" aria-hidden="true"></i> Not delivered } @else if
+          (item.message.sender !== 'customer') {
+          <i class="pi pi-check" role="img" aria-label="Sent"></i>
+          }
+        </span>
+      </li>
+      }
+    </ol>
+
+    <footer class="conversation__footer">
+      @if (!canReply()) {
+      <p class="note">
+        <i class="pi pi-eye" aria-hidden="true"></i> You can read this chat but not reply.
+      </p>
+      } @else if (current.reply_until) {
+      <div class="composer">
+        <textarea
+          pTextarea
+          rows="1"
+          maxlength="4096"
+          [autoResize]="true"
+          aria-label="Reply to the customer"
+          placeholder="Type a message"
+          [formControl]="draft"
+          (keydown.enter)="onEnter($event)"
+        ></textarea>
+        <button
+          pButton
+          type="button"
+          class="send"
+          [rounded]="true"
+          [disabled]="sending() || !draft.value.trim()"
+          aria-label="Send"
+          (click)="send()"
+        >
+          <i
+            class="pi"
+            [class.pi-send]="!sending()"
+            [class.pi-spinner]="sending()"
+            [class.pi-spin]="sending()"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+      <p class="hint">
+        @if (current.assistant_paused) { The assistant stays quiet until you resume it. } @else {
+        Sending a reply pauses the AI assistant. } Reply by {{ current.reply_until | date: 'd MMM,
+        h:mm a' }}.
+      </p>
+      } @else {
+      <p class="note">
+        <i class="pi pi-lock" aria-hidden="true"></i>
+        WhatsApp only allows a reply within 24 hours of the customer's last message. Call the
+        customer instead.
+      </p>
+      }
+    </footer>
+    } @else if (chatError(); as error) {
+    <div class="conversation__blank">
+      <lpg-empty-state
+        tone="error"
+        icon="pi pi-exclamation-triangle"
+        title="This chat did not load"
+        [description]="error"
+      >
+        <button actions pButton type="button" severity="secondary" (click)="close()">
+          Back to chats
+        </button>
+        <button actions pButton type="button" (click)="open(selectedId() ?? '')">
+          <i class="pi pi-refresh" aria-hidden="true"></i> Try again
+        </button>
+      </lpg-empty-state>
+    </div>
+    } @else if (selectedId()) {
+    <div class="conversation__loading" aria-busy="true" aria-label="Loading chat">
+      <lpg-skeleton width="45%" height="3.5rem" />
+      <lpg-skeleton width="60%" height="4.5rem" class="conversation__loading-ours" />
+      <lpg-skeleton width="35%" height="3.5rem" />
+    </div>
+    } @else {
+    <div class="conversation__blank">
+      <lpg-empty-state
+        icon="pi pi-whatsapp"
+        title="Choose a chat"
+        description="Pick a customer on the left to read and reply."
+      />
+    </div>
+    }
+  </section>
+</div>

@@ -4,6 +4,7 @@
 - [x] Assistant stays silent on a chat staff took over
 - [x] Dashboard screen, route, sidebar item, permission descriptions
 - [x] Unit, integration and component tests
+- [x] Messenger layout: avatars, filters, day lines, bubbles, loading, empty and error states, one pane on phones
 - [ ] Verify with a real WhatsApp number after deployment
 
 ## Found, not done

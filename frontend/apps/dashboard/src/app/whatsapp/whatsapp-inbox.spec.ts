@@ -77,7 +77,7 @@ describe('WhatsAppInbox', () => {
     expect(element.textContent).toContain('Meena Rao');
     openChat();
     const who = [...element.querySelectorAll('.bubble__who')].map((e) => e.textContent?.trim());
-    expect(who).toEqual(['Customer', 'AI assistant']);
+    expect(who).toEqual(['AI assistant']);
   });
 
   it('sends a reply and clears the box', () => {
@@ -127,6 +127,40 @@ describe('WhatsAppInbox', () => {
     expect(service.list).toHaveBeenCalledTimes(1);
     messages$.next({ type: 'whatsapp.changed' });
     expect(service.list).toHaveBeenCalledTimes(2);
+    expect(service.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('filters to the chats with staff, and says when none match', () => {
+    const { fixture, element, button } = create();
+    button('With staff')?.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.chat-row')).toBeNull();
+    expect(element.textContent).toContain('No chat matches');
+  });
+
+  it('groups messages under one day line and one name', () => {
+    const { element, openChat } = create({
+      chat: { ...chat, messages: [...chat.messages, { ...chat.messages[1], id: 'm3' }] },
+    });
+    openChat();
+    expect(element.querySelectorAll('.day')).toHaveLength(1);
+    expect(element.querySelectorAll('.bubble__who')).toHaveLength(1);
+  });
+
+  it('goes back to the list from an open chat', () => {
+    const { fixture, element, openChat } = create();
+    openChat();
+    element.querySelector<HTMLButtonElement>('[aria-label="Back to chats"]')?.click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Choose a chat');
+  });
+
+  it('offers to try again when a chat does not load', () => {
+    const { element, service, openChat, button } = create();
+    service.get.mockReturnValueOnce(throwError(() => new Error('nope')));
+    openChat();
+    expect(element.textContent).toContain('This chat did not load');
+    button('Try again')?.click();
     expect(service.get).toHaveBeenCalledTimes(2);
   });
 });
