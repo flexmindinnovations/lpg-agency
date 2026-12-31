@@ -3,7 +3,13 @@ import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MessageService } from 'primeng/api';
-import { ApiConfiguration, PrintingService, type InvoiceResponse } from '@lpg/shared/data-access';
+import { Subject, filter } from 'rxjs';
+import {
+  ApiConfiguration,
+  PrintingService,
+  WebSocketService,
+  type InvoiceResponse,
+} from '@lpg/shared/data-access';
 import { PERMISSION_CHECKER } from '@lpg/shared/util';
 import { InvoiceDetailDrawer } from './invoice-detail-drawer';
 import { invoiceStatusLabel } from './invoice-status';
@@ -28,6 +34,19 @@ const INVOICE: InvoiceResponse = {
   version: 1,
 };
 
+/** Stands in for the realtime socket: `push` delivers a message as the server would. */
+const messages = new Subject<{ type: string; [key: string]: unknown }>();
+const realtime = {
+  subscribeTo: () => undefined,
+  on: (type: string) => messages.pipe(filter((message) => message.type === type)),
+  reconnected$: new Subject<void>(),
+};
+const push = async (orderId: string | null, invoiceId: string | null = null) => {
+  messages.next({ type: 'billing.changed', order_id: orderId, invoice_id: invoiceId });
+  // Past every screen's debounce.
+  await new Promise((resolve) => setTimeout(resolve, 600));
+};
+
 describe('InvoiceDetailDrawer', () => {
   let component: InvoiceDetailDrawer;
   let fixture: ComponentFixture<InvoiceDetailDrawer>;
@@ -43,6 +62,7 @@ describe('InvoiceDetailDrawer', () => {
         { provide: ApiConfiguration, useValue: { rootUrl: 'http://test' } },
         { provide: PERMISSION_CHECKER, useValue: signal({ permissions }) },
         MessageService,
+        { provide: WebSocketService, useValue: realtime },
       ],
     }).compileComponents();
 
@@ -50,6 +70,25 @@ describe('InvoiceDetailDrawer', () => {
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
     await fixture.whenStable();
+  });
+
+  it('reloads the open invoice when its order is paid online', async () => {
+    const updated: InvoiceResponse[] = [];
+    component.invoiceUpdated.subscribe((invoice) => updated.push(invoice));
+    component.invoice.set(INVOICE);
+    await fixture.whenStable();
+    http.expectOne((req) => req.url.endsWith('/credit-notes')).flush([]);
+
+    await push('another-order', 'another-invoice');
+    http.expectNone((req) => req.url.endsWith('/api/v1/invoices/inv-1'));
+
+    await push('o');
+    const paid = { ...INVOICE, status: 'paid' as const, balance_due: '0.00' };
+    http.expectOne((req) => req.url.endsWith('/api/v1/invoices/inv-1')).flush(paid);
+    http.expectOne((req) => req.url.endsWith('/credit-notes')).flush([]);
+
+    expect(component.invoice()).toEqual(paid);
+    expect(updated).toEqual([paid]);
   });
 
   it('loads the credit notes of the invoice it opens', async () => {

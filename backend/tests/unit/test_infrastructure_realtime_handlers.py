@@ -5,10 +5,13 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
 
+from lpg.domain.accounting.online_payment import OnlinePayment
 from lpg.domain.notification.in_app_notification import InAppNotification
 from lpg.domain.order.order import OrderStatusChanged
 from lpg.infrastructure.events.dispatcher import DomainEventDispatcher
@@ -111,3 +114,46 @@ async def test_a_second_subscribe_adds_channels_without_dropping_the_first() -> 
 
     await manager.disconnect(socket)
     assert manager.get_subscribed_channels() == []
+
+
+def _open_payment() -> OnlinePayment:
+    return OnlinePayment.create(
+        online_payment_id=uuid.uuid4(),
+        tenant_id=uuid.uuid4(),
+        order_id=uuid.uuid4(),
+        customer_id=uuid.uuid4(),
+        invoice_id=None,
+        amount=Decimal("905.00"),
+        currency="INR",
+        provider="razorpay",
+        provider_link_id="plink_1",
+        short_url="https://rzp.io/i/x",
+        created_by=uuid.uuid4(),
+        created_at=datetime.now(UTC),
+        expires_at=None,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["paid", "failed", "expired"])
+async def test_an_online_payment_change_reaches_the_billing_feed(change: str) -> None:
+    publisher = _FakePublisher()
+    dispatcher = DomainEventDispatcher()
+    register_realtime_handlers(dispatcher, publisher)
+    payment = _open_payment()
+    now = datetime.now(UTC)
+
+    if change == "paid":
+        payment.mark_paid(provider_payment_id="pay_1", payment_method="upi", paid_at=now)
+    elif change == "failed":
+        payment.record_failed_attempt(code=None, reason="Declined", failed_at=now)
+    else:
+        payment.mark_closed("expired")
+    await dispatcher.dispatch(list(payment.events))
+
+    assert publisher.published == [
+        (
+            f"tenant:{payment.tenant_id}:billing",
+            {"type": "billing.changed", "order_id": str(payment.order_id), "invoice_id": None},
+        )
+    ]

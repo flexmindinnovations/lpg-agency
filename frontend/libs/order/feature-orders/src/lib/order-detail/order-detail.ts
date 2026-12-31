@@ -65,6 +65,7 @@ import {
   OrderService,
   WebSocketService,
   type AmendOrderRequest,
+  type BillingChange,
   type AppError,
   type CustomerAddressResponse,
   type CylinderTypeResponse,
@@ -249,6 +250,24 @@ export class OrderDetail implements OnInit {
           const ref = message.order_number ?? shortId(message.order_id);
           this.notify.info(`${ref} is now ${statusLabel(message.status)}.`, 'Order updated');
         }
+      });
+    // Its invoice was issued or paid while the page is open. A reconnect is
+    // covered by the full reload below.
+    this.wsService.subscribeTo('billing');
+    this.wsService
+      .on<BillingChange>('billing.changed')
+      .pipe(
+        filter(
+          (change) =>
+            change.order_id === this.order()?.id ||
+            this.invoices().some((invoice) => invoice.invoice_id === change.invoice_id),
+        ),
+        debounceTime(300),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        const id = this.order()?.id;
+        if (id) this.loadInvoices(id);
       });
     // The driver's position moves; ask again while the order is out.
     const poll = setInterval(() => {
@@ -867,12 +886,15 @@ export class OrderDetail implements OnInit {
       next: (pod) => this.proofOfDelivery.set(pod),
       error: () => this.proofOfDelivery.set(null),
     });
-    if (this.canSeeInvoices()) {
-      this.invoiceService.list({ page: 1, pageSize: 10, orderId }).subscribe({
-        next: (page) => this.invoices.set(page.items),
-        error: () => this.invoices.set([]),
-      });
-    }
+    this.loadInvoices(orderId);
+  }
+
+  private loadInvoices(orderId: string): void {
+    if (!this.canSeeInvoices()) return;
+    this.invoiceService.list({ page: 1, pageSize: 10, orderId }).subscribe({
+      next: (page) => this.invoices.set(page.items),
+      error: () => this.invoices.set([]),
+    });
   }
 
   protected refresh(): void {

@@ -35,6 +35,8 @@ import {
 import { HeaderTitlePortalDirective } from '@lpg/shared/ui/app-shell';
 import {
   InvoiceService,
+  WebSocketService,
+  billingChanges$,
   errorMessageFor,
   type InvoiceResponse,
   type UninvoicedOrderResponse,
@@ -83,6 +85,8 @@ export class FeatureInvoices implements OnInit {
   protected readonly issuedFrom = signal('');
   protected readonly issuedTo = signal('');
   private readonly searchChanges = new Subject<string>();
+  /** Only the newest list request may fill the grid. */
+  private listRequest = 0;
 
   protected readonly statusOptions = [
     { label: 'Unpaid', value: 'issued' },
@@ -156,6 +160,12 @@ export class FeatureInvoices implements OnInit {
       this.searchQuery.set(query);
       this.loadInvoices();
     });
+    billingChanges$(inject(WebSocketService))
+      .pipe(debounceTime(500), takeUntilDestroyed())
+      .subscribe(() => {
+        this.loadInvoices({ silent: true });
+        this.loadHeldOrders();
+      });
   }
 
   ngOnInit(): void {
@@ -173,9 +183,13 @@ export class FeatureInvoices implements OnInit {
     });
   }
 
-  loadInvoices(): void {
-    this.isLoading.set(true);
-    this.loadError.set(null);
+  /** `silent` keeps the grid on screen: no spinner, and a failure leaves it as it was. */
+  loadInvoices({ silent = false } = {}): void {
+    const request = ++this.listRequest;
+    if (!silent) {
+      this.isLoading.set(true);
+      this.loadError.set(null);
+    }
     this.invoiceService
       .list({
         page: 1,
@@ -187,11 +201,16 @@ export class FeatureInvoices implements OnInit {
       })
       .subscribe({
         next: (res) => {
+          if (request !== this.listRequest) return;
           this.invoices.set(res.items);
           this.total.set(res.total);
+          this.loadError.set(null);
           this.isLoading.set(false);
         },
         error: (error: unknown) => {
+          if (request !== this.listRequest) return;
+          // A silent refresh that replaced a first load must still report it.
+          if (silent && !this.isLoading()) return;
           this.loadError.set(errorMessageFor(error));
           this.isLoading.set(false);
         },

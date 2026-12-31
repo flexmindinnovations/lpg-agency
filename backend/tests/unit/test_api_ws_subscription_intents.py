@@ -55,7 +55,7 @@ async def test_tenant_wide_feeds_are_staff_only(role: str) -> None:
     # Customers and drivers hold `orders:read` for their own orders; that
     # must not open the whole tenant's order and dispatch feeds.
     claims = _claims(scope="orders:read routes:read reports:read", role=role)
-    for intent in ("orders", "dispatch", "dashboard"):
+    for intent in ("orders", "dispatch", "dashboard", "billing"):
         assert await _resolve_subscription_intent(intent, claims) is None
 
 
@@ -102,6 +102,16 @@ async def test_driver_intent_uses_the_driver_record_not_the_login() -> None:
     assert await _resolve_subscription_intent("driver", _claims(), _FakeOwnership()) is None
 
 
+async def test_billing_intent_needs_invoices_or_orders_read() -> None:
+    for scope in ("invoices:read", "orders:read"):
+        assert (
+            await _resolve_subscription_intent("billing", _claims(scope=scope))
+            == f"tenant:{_TENANT}:billing"
+        )
+    assert await _resolve_subscription_intent("billing", _claims()) is None
+
+
+@pytest.mark.asyncio
 async def test_unknown_intent_is_denied() -> None:
     assert await _resolve_subscription_intent("everything", _claims(scope="orders:read")) is None
 

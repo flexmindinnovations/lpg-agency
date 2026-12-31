@@ -16,6 +16,7 @@ import { CurrencyPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
+import { debounceTime, filter } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Drawer } from 'primeng/drawer';
@@ -44,6 +45,8 @@ import {
   OrderService,
   PaymentProfileService,
   PrintingService,
+  WebSocketService,
+  billingChanges$,
   type CreditNoteResponse,
   type CustomerResponse,
   type CylinderTypeResponse,
@@ -105,6 +108,7 @@ export class InvoiceDetailDrawer implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly messageService = inject(MessageService);
+  private readonly ws = inject(WebSocketService);
 
   /** The open invoice; null keeps the drawer closed. */
   readonly invoice = model<InvoiceResponse | null>(null);
@@ -210,6 +214,20 @@ export class InvoiceDetailDrawer implements OnInit {
     this.paymentForm.controls.method.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((method) => this.applyReferenceRule(method));
+    // Paid online, or changed by someone else, while the drawer is open.
+    billingChanges$(this.ws)
+      .pipe(
+        filter((change) => {
+          const inv = this.invoice();
+          if (!inv) return false;
+          return (
+            !change || change.invoice_id === inv.invoice_id || change.order_id === inv.order_id
+          );
+        }),
+        debounceTime(300),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.refreshInvoice());
     // A different invoice opened: start from a clean slate and load its
     // credit notes. Payments on the same invoice keep the link/notes shown.
     let openId: string | null = null;
@@ -246,6 +264,26 @@ export class InvoiceDetailDrawer implements OnInit {
       next: (notes) => this.creditNotes.set(notes),
       error: () => this.creditNotes.set([]),
     });
+  }
+
+  /** Fetch the open invoice again after a change made elsewhere. */
+  private refreshInvoice(): void {
+    const id = this.invoice()?.invoice_id;
+    if (!id) return;
+    this.invoiceService.get(id).subscribe({
+      next: (fresh) => {
+        // The drawer may have been closed or moved on while we waited.
+        if (this.invoice()?.invoice_id !== id) return;
+        this.replaceInvoice(fresh);
+        // Nothing left to pay: the link on screen is used up.
+        if (Number(fresh.balance_due ?? 0) <= 0) {
+          this.paymentLink.set(null);
+          this.paymentLinkUrl.set(null);
+        }
+      },
+      error: () => undefined,
+    });
+    this.loadCreditNotes(id);
   }
 
   /** Refresh the open invoice and tell the host after a payment or refund. */
