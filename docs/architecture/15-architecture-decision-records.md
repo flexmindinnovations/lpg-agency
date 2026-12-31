@@ -2039,7 +2039,7 @@ The owner found Linked Devices empty after phones had signed in: the default mod
 - **Key fields live on the payment** (`acquirer_reference`, `method_detail`, `failure_code`, `failure_reason`, `failed_attempts`, `last_failed_at`); the API returns the payment id, method, failure reason and failed-try count but not the acquirer reference. The invoice payment line takes the Razorpay payment id as its reference.
 - **`payments:audit`** is a new permission (super admin, agency admin, accountant, on roles and on existing users) for the gateway log endpoint.
 - **The callback address defaults** to `<DASHBOARD_URL>/payment-result` when `LPG_PAYMENT_LINK_CALLBACK_URL` is blank and the dashboard is on https.
-- **Customer app (phase B):** the result page offers "Open the app" through Android App Links; iOS Universal Links are out of scope for now.
+- **Customer app (phase B):** the result page offers "Open the app" through Android App Links (`/app/orders/<id>`, verified by `/.well-known/assetlinks.json` on the dashboard host, which names the app's signing key); the order screen derives the open payment from the server's list and re-checks it, storing nothing on the phone. iOS Universal Links are out of scope for now. The public result answer names the order id only when the redirect signature verified.
 
 **Consequences:** Failures are recorded only once an agency ticks `payment.failed` in its Razorpay webhook (the settings page now lists four events and says so). The public endpoint is the one new unauthenticated read; it is rate limited, reveals nothing without a valid signature, and its query string is redacted from logs. The log grows without a purge, like the audit log.
 

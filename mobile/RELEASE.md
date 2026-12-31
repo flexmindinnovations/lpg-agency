@@ -78,6 +78,33 @@ The first upload of each app is manual: Play Console -> Create app -> Testing
 rating, data-safety form and privacy policy URL before promoting to
 production.
 
+### Android App Links (Customer app)
+
+`https://<site>/app/orders/<order id>` opens that order in the Customer app
+(feature 88; payment links and messages can point at it). Three things must
+agree, or Android falls back to the browser page:
+
+1. **The app's intent filter** (`AndroidManifest.xml`, `autoVerify="true"`) names the site. The host
+   is `lpg.vitessetec.com`, the same site as `API_BASE_URL`; build for another one
+   with the environment variable `ORG_GRADLE_PROJECT_appLinkHost=<host>` (or `appLinkHost=<host>`
+   in `android/gradle.properties`), or change the default in `android/app/build.gradle.kts`.
+2. **The site serves `/.well-known/assetlinks.json`** (the dashboard's
+   `frontend/apps/dashboard/public/.well-known/assetlinks.json`), as a plain 200 with no redirect,
+   listing the package `com.lpgagency.customer_app` and the **SHA-256 fingerprint of the key that
+   signed the installed app**. Android checks it when the app is installed.
+3. **The fingerprint is the right key.** Today the file lists only the shared internal test key
+   (`mobile/signing/internal-test.keystore`, the key CI test APKs use). **When the app goes on Google
+   Play, add Play's *app signing key* fingerprint** (Play Console, Setup, App signing), and the upload
+   key's if you also install builds signed with it; a build signed with a key that is not listed
+   opens the links in the browser instead. Keep a key listed only while builds signed with it are
+   in use: the test key's password is public, so anyone could sign an app with it.
+
+Check on a phone with the app installed:
+`adb shell pm get-app-links com.lpgagency.customer_app` should show `lpg.vitessetec.com: verified`
+(`adb shell pm verify-app-links --re-verify com.lpgagency.customer_app` asks Android to check again).
+Where the app is not installed, the link shows the dashboard's "Open this in the LPG Customer app" page.
+iOS Universal Links are not set up (they need the Apple team id and a Mac build).
+
 ## iOS
 
 iOS builds need a Mac with Xcode (or a macOS CI runner) and an Apple

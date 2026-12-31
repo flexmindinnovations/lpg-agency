@@ -386,6 +386,7 @@ def _result_response(result: PaymentResult) -> PaymentResultResponse:
     return PaymentResultResponse(
         state=result.state,
         order_number=result.order_number,
+        order_id=result.order_id,
         amount=result.amount,
         currency=result.currency,
         payment_id=result.payment_id,

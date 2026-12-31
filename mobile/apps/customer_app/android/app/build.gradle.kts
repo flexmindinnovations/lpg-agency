@@ -44,6 +44,10 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The site whose /app/orders/<id> links open this app (Android App Links).
+        // Same site as API_BASE_URL; override with -PappLinkHost=<host> for another one.
+        manifestPlaceholders["appLinkHost"] =
+            (project.findProperty("appLinkHost") as String?) ?: "lpg.vitessetec.com"
     }
 
     signingConfigs {

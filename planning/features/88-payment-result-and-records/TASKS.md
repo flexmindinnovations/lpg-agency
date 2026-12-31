@@ -15,10 +15,11 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - [ ] 10. **Test-mode spike with the owner (after Phase A is deployed):** a successful test payment, a failed test card, and a closed tab. Record the real redirect parameters, whether a failure redirects, and what `payment.failed` carries. Adjust tasks 2 and 4 if it differs.
 
 **Phase B: customer app**
-- [ ] 11. Customer app: remember a started payment across a restart, re-check on open and return, order detail payment card (paid details, failure reason, Try again).
-- [ ] 12. App Links: Android intent filter with auto verify, router mapping `/app/orders/:id` and the return after sign-in, `/.well-known/assetlinks.json` in the dashboard site (check it ships in the build), the "Open or install the app" fallback page.
-- [ ] 13. Enable "Open the app" on the result page; check on a phone (`adb shell pm get-app-links`). iOS Universal Links recorded as a follow-up.
-- [ ] 14. Phase B full run (Flutter analyze and test for the customer app and the API package, i18n checks, dashboard checks) and docs.
+- [x] 11. Customer app: remember a started payment across a restart (from the server's record, nothing stored on the phone), re-check on open and return, order detail payment card (paid details, failure reason, Try again).
+- [x] 12. App Links: Android intent filter with auto verify, router mapping `/app/orders/:id` and the return after sign-in, `/.well-known/assetlinks.json` in the dashboard site (check it ships in the build), the "Open or install the app" fallback page.
+- [x] 13. Enable "Open the app" on the result page (Android; the public result names the order id only when the gateway's signature verified).
+- [ ] 13b. **Check on a phone with the owner:** deploy, install a customer APK on an Android phone, and confirm `adb shell pm get-app-links com.lpgagency.customer_app` shows `lpg.vitessetec.com: verified`, that a plain order link opens the app, and that "Open the app" on the result page opens the order. iOS Universal Links are a recorded follow-up (they need the Apple team id and a Mac build).
+- [x] 14. Phase B full run (Flutter analyze and test for the customer app and the API package, i18n checks, dashboard checks) and docs.
 
 ## Found while planning, not in this feature
 - The `payment.failed` and `payment_link.paid` payloads carry customer contact details; the minimiser (task 1) is an allowlist, so a new field Razorpay adds later is dropped by default.
@@ -28,4 +29,4 @@ Rules, decisions and risks are in `PLAN.md`. One task at a time; tick only when 
 - **Tasks 5 and 7 are now both in; deploy them together.** (Task 5 alone would send customers to a page that did not exist.) Original note: **Do not deploy task 5 without task 7.** From the first deploy of task 5, every new payment link sends the customer to `<PUBLIC_ORIGIN>/payment-result`; until task 7 builds that page, the dashboard has no such route. Merge tasks 5 and 7 together (or set `LPG_PAYMENT_LINK_CALLBACK_URL` to an address that exists until then).
 - Task 6 added a permission, `payments:audit` (migration `f7d3b0a5c428`): the gateway log is for agency admin and accountant only. Customer-app screens for the new fields are tasks 11 to 13; the dashboard sections are task 8.
 - Task 7 leaves out the "Open the app" button on purpose: it comes with Android App Links in tasks 12 and 13.
-
+- Task 13 added `order_id` to the public `GET /payments/result` answer (empty unless the signature verified, like the order number). The app-link button is Chrome-on-Android only; an in-app browser (a UPI app's or WhatsApp's) may ignore the `intent:` address.

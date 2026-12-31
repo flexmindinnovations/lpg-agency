@@ -804,6 +804,7 @@ class TestPaymentResult:
         result = await use_case.execute(payment.id, self._params(payment))
 
         assert result.state == "paid"
+        assert result.order_id == payment.order_id
         assert (result.order_number, result.amount, result.currency) == (
             "ORD-2026-0042",
             Decimal("500.00"),
@@ -822,7 +823,12 @@ class TestPaymentResult:
         result = await use_case.execute(payment.id, self._params(payment))
 
         assert result.state == "unverified"
-        assert (result.order_number, result.amount, result.payment_id) == (None, None, None)
+        assert (result.order_number, result.order_id, result.amount, result.payment_id) == (
+            None,
+            None,
+            None,
+            None,
+        )
 
     async def test_ids_that_do_not_belong_together_show_nothing(self) -> None:
         payment = _payment(status="paid")
