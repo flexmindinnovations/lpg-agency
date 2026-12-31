@@ -54,6 +54,25 @@ class InboundWhatsAppMessage:
     from_phone: str
     profile_name: str | None
     text: str
+    #: Set when the customer tapped a button or list row: its id (ADR-088).
+    reply_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """One button or list row of an interactive message."""
+
+    id: str
+    title: str
+    description: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ConversationMenuState:
+    #: `None` until the customer has picked one.
+    language: str | None = None
+    #: A typed answer the menu is waiting for, e.g. `complaint:Other`.
+    awaiting: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +121,16 @@ class WhatsAppConversationRepository(Protocol):
         """Staff have taken this chat over (ADR-087)."""
         ...
 
+    async def menu_state(self, phone: str) -> ConversationMenuState: ...
+
+    async def set_language(self, phone: str, language: str) -> None: ...
+
+    async def set_awaiting(self, phone: str, awaiting: str | None) -> None: ...
+
+    async def hand_to_staff(self, phone: str) -> None:
+        """Pauses the assistant at the customer's request (ADR-088)."""
+        ...
+
     async def list_recent(
         self, phone: str, *, since: datetime, limit: int
     ) -> list[ConversationEntry]:
@@ -123,6 +152,19 @@ class WhatsAppSenderPort(Protocol):
     async def send_text(self, *, phone_number_id: str, to: str, body: str) -> str | None:
         """Sends a free-form text reply. Returns Meta's message id, or `None`
         when sending failed (already logged); never raises."""
+        ...
+
+    async def send_choices(
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],
+        button_label: str,
+    ) -> str | None:
+        """Sends reply buttons (up to three short choices) or a list. Same
+        return and failure behaviour as `send_text`."""
         ...
 
 

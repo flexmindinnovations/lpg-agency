@@ -27,7 +27,11 @@ from lpg.application.whatsapp.inbox import (
     LatestUnread,
     UnreadSummary,
 )
-from lpg.application.whatsapp.ports import ConversationEntry, PendingOrderQuote
+from lpg.application.whatsapp.ports import (
+    ConversationEntry,
+    ConversationMenuState,
+    PendingOrderQuote,
+)
 from lpg.infrastructure.persistence.models.customer import CustomerModel
 from lpg.infrastructure.persistence.models.identity import IdentityUserModel
 from lpg.infrastructure.persistence.models.whatsapp import (
@@ -83,6 +87,31 @@ class SqlAlchemyWhatsAppConversationRepository:
             WhatsAppConversationModel.phone_number == phone
         )
         return (await self._uow.session.execute(stmt)).scalar_one_or_none() is not None
+
+    async def menu_state(self, phone: str) -> ConversationMenuState:
+        stmt = select(WhatsAppConversationModel.language, WhatsAppConversationModel.awaiting).where(
+            WhatsAppConversationModel.phone_number == phone
+        )
+        row = (await self._uow.session.execute(stmt)).one_or_none()
+        if row is None:
+            return ConversationMenuState()
+        return ConversationMenuState(language=row.language, awaiting=row.awaiting)
+
+    async def set_language(self, phone: str, language: str) -> None:
+        await self._set_conversation(phone, language=language)
+
+    async def set_awaiting(self, phone: str, awaiting: str | None) -> None:
+        await self._set_conversation(phone, awaiting=awaiting)
+
+    async def hand_to_staff(self, phone: str) -> None:
+        await self._set_conversation(phone, assistant_paused_at=datetime.now(UTC))
+
+    async def _set_conversation(self, phone: str, **values: Any) -> None:
+        await self._uow.session.execute(
+            update(WhatsAppConversationModel)
+            .where(WhatsAppConversationModel.phone_number == phone)
+            .values(**values)
+        )
 
     async def record_outbound(
         self, *, to_phone: str, body: str, wa_message_id: str | None, status: str

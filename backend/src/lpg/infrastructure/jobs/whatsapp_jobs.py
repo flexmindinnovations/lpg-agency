@@ -102,6 +102,7 @@ async def handle_whatsapp_message(ctx: dict[str, Any], message: dict[str, Any]) 
         from_phone=str(message["from_phone"]),
         profile_name=message.get("profile_name"),
         text=str(message["text"]),
+        reply_id=message.get("reply_id"),
     )
     structlog.contextvars.bind_contextvars(
         correlation_id=str(uuid.uuid4()),

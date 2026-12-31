@@ -8,7 +8,7 @@ messages outside that window need approved templates and are not sent here.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
@@ -16,6 +16,7 @@ from lpg.application.whatsapp.credentials import WhatsAppApiError, WhatsAppNumbe
 from lpg.config.logging import get_logger
 
 if TYPE_CHECKING:
+    from lpg.application.whatsapp.ports import Choice
     from lpg.config.settings import Settings
 
 _logger = get_logger(__name__)
@@ -24,6 +25,48 @@ _GRAPH_BASE_URL = "https://graph.facebook.com"
 
 #: WhatsApp's limit on a text message body.
 MAX_BODY_LENGTH = 4096
+
+
+#: Meta's limits on an interactive message.
+_MAX_INTERACTIVE_BODY = 1024
+_MAX_BUTTONS = 3
+_MAX_BUTTON_TITLE = 20
+_MAX_ROW_TITLE = 24
+_MAX_ROW_DESCRIPTION = 72
+_MAX_ROWS = 10
+
+
+def interactive_message(
+    body: str, choices: tuple[Choice, ...], button_label: str
+) -> dict[str, Any]:
+    """Reply buttons when up to three choices fit on buttons, else a list."""
+    buttons = len(choices) <= _MAX_BUTTONS and all(
+        not c.description and len(c.title) <= _MAX_BUTTON_TITLE for c in choices
+    )
+    if buttons:
+        kind = "button"
+        action: dict[str, Any] = {
+            "buttons": [{"type": "reply", "reply": {"id": c.id, "title": c.title}} for c in choices]
+        }
+    else:
+        kind = "list"
+        rows = [
+            {
+                "id": c.id,
+                "title": c.title[:_MAX_ROW_TITLE],
+                **({"description": c.description[:_MAX_ROW_DESCRIPTION]} if c.description else {}),
+            }
+            for c in choices[:_MAX_ROWS]
+        ]
+        action = {"button": button_label[:_MAX_BUTTON_TITLE], "sections": [{"rows": rows}]}
+    return {
+        "type": "interactive",
+        "interactive": {
+            "type": kind,
+            "body": {"text": body[:_MAX_INTERACTIVE_BODY]},
+            "action": action,
+        },
+    }
 
 
 class MetaWhatsAppCloudSender:
@@ -39,13 +82,32 @@ class MetaWhatsAppCloudSender:
         self._client = client or httpx.AsyncClient(timeout=15.0)
 
     async def send_text(self, *, phone_number_id: str, to: str, body: str) -> str | None:
+        return await self._send(
+            phone_number_id,
+            to,
+            {"type": "text", "text": {"preview_url": False, "body": body[:MAX_BODY_LENGTH]}},
+        )
+
+    async def send_choices(
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],
+        button_label: str,
+    ) -> str | None:
+        return await self._send(
+            phone_number_id, to, interactive_message(body, choices, button_label)
+        )
+
+    async def _send(self, phone_number_id: str, to: str, message: dict[str, Any]) -> str | None:
         url = f"{_GRAPH_BASE_URL}/{self._api_version}/{phone_number_id}/messages"
         payload = {
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
             "to": to.lstrip("+"),
-            "type": "text",
-            "text": {"preview_url": False, "body": body[:MAX_BODY_LENGTH]},
+            **message,
         }
         try:
             response = await self._client.post(
@@ -125,6 +187,24 @@ class StubWhatsAppSender:
             phone_number_id=phone_number_id,
             to_suffix=to[-4:],
             body_length=len(body),
+        )
+        return None
+
+    async def send_choices(
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],
+        button_label: str,  # noqa: ARG002
+    ) -> str | None:
+        _logger.info(
+            "stub_whatsapp_send",
+            phone_number_id=phone_number_id,
+            to_suffix=to[-4:],
+            body_length=len(body),
+            choices=len(choices),
         )
         return None
 

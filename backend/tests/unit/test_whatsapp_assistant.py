@@ -27,6 +27,7 @@ from lpg.application.ai.ports import (
 from lpg.application.common.errors import CylinderCapExceededError
 from lpg.application.whatsapp.ports import (
     ConversationEntry,
+    ConversationMenuState,
     InboundWhatsAppMessage,
     PaymentLink,
     PaymentLinkRequest,
@@ -89,6 +90,21 @@ class FakeConversations:
     log: list[tuple[str, str, ConversationEntry]] = field(default_factory=list)
     quotes: dict[str, PendingOrderQuote] = field(default_factory=dict)
     paused: set[str] = field(default_factory=set)
+    #: English already chosen, so these tests reach the assistant.
+    language: str | None = "en"
+    awaiting: str | None = None
+
+    async def menu_state(self, phone: str) -> ConversationMenuState:  # noqa: ARG002
+        return ConversationMenuState(language=self.language, awaiting=self.awaiting)
+
+    async def set_language(self, phone: str, language: str) -> None:  # noqa: ARG002
+        self.language = language
+
+    async def set_awaiting(self, phone: str, awaiting: str | None) -> None:  # noqa: ARG002
+        self.awaiting = awaiting
+
+    async def hand_to_staff(self, phone: str) -> None:
+        self.paused.add(phone)
 
     async def is_assistant_paused(self, phone: str) -> bool:
         return phone in self.paused
@@ -475,7 +491,7 @@ async def test_answers_a_registered_customer_and_logs_the_run(world: World) -> N
     sender = FakeSender()
     gateway = ScriptedGateway(calls=[("get_my_account", {})], answer="Hi Asha!")
 
-    result = await _use_case(world, gateway, sender).execute(_message("hi"))
+    result = await _use_case(world, gateway, sender).execute(_message("need help"))
 
     assert result.outcome == "answered"
     assert sender.sent == [(PHONE, "Hi Asha!")]
@@ -497,8 +513,8 @@ async def test_a_redelivered_message_is_answered_once(world: World) -> None:
     sender = FakeSender()
     use_case = _use_case(world, ScriptedGateway(answer="Hello"), sender)
 
-    first = await use_case.execute(_message("hi"))
-    second = await use_case.execute(_message("hi"))
+    first = await use_case.execute(_message("need help"))
+    second = await use_case.execute(_message("need help"))
 
     assert first.outcome == "answered"
     assert second.outcome == "duplicate"
@@ -524,7 +540,7 @@ async def test_disabled_assistant_records_but_does_not_reply(world: World) -> No
     sender = FakeSender()
     gateway = ScriptedGateway()
 
-    result = await _use_case(world, gateway, sender).execute(_message("hi"))
+    result = await _use_case(world, gateway, sender).execute(_message("need help"))
 
     assert result.outcome == "assistant_disabled"
     assert sender.sent == []
@@ -536,7 +552,7 @@ async def test_a_chat_staff_took_over_is_recorded_but_not_answered(world: World)
     world.conversations.paused.add(PHONE)
     sender = FakeSender()
 
-    result = await _use_case(world, ScriptedGateway(), sender).execute(_message("hi"))
+    result = await _use_case(world, ScriptedGateway(), sender).execute(_message("need help"))
 
     assert result.outcome == "with_staff"
     assert sender.sent == []
@@ -548,7 +564,9 @@ async def test_unknown_number_gets_a_fixed_reply_without_a_model_call(world: Wor
     sender = FakeSender()
     gateway = ScriptedGateway(calls=[("get_my_account", {})])
 
-    result = await _use_case(world, gateway, sender).execute(_message("hi", phone="+911234567890"))
+    result = await _use_case(world, gateway, sender).execute(
+        _message("need help", phone="+911234567890")
+    )
 
     assert result.outcome == "unknown_customer"
     assert sender.sent == [("+911234567890", UNKNOWN_CUSTOMER_REPLY)]
@@ -560,7 +578,7 @@ async def test_spent_budget_gets_a_fixed_reply_without_a_model_call(world: World
     sender = FakeSender()
     gateway = ScriptedGateway(calls=[("get_my_account", {})])
 
-    result = await _use_case(world, gateway, sender).execute(_message("hi"))
+    result = await _use_case(world, gateway, sender).execute(_message("need help"))
 
     assert result.outcome == "budget_exceeded"
     assert sender.sent == [(PHONE, UNAVAILABLE_REPLY)]
@@ -571,7 +589,9 @@ async def test_spent_budget_gets_a_fixed_reply_without_a_model_call(world: World
 async def test_provider_failure_still_replies(world: World) -> None:
     sender = FakeSender()
 
-    result = await _use_case(world, ScriptedGateway(answer=None), sender).execute(_message("hi"))
+    result = await _use_case(world, ScriptedGateway(answer=None), sender).execute(
+        _message("need help")
+    )
 
     assert result.outcome == "provider_error"
     assert sender.sent == [(PHONE, UNAVAILABLE_REPLY)]
@@ -590,7 +610,7 @@ async def test_an_agencys_own_switch_needs_no_configuration_key(world: World) ->
         agency_switched_on=True,
     )
 
-    assert (await use_case.execute(_message("hi"))).outcome == "answered"
+    assert (await use_case.execute(_message("need help"))).outcome == "answered"
     assert sender.sent == [(PHONE, "Hello")]
 
 
@@ -812,7 +832,7 @@ async def test_unknown_tool_is_rejected(world: World) -> None:
 
 async def test_no_tool_accepts_a_customer_or_phone_argument(world: World) -> None:
     gateway = ScriptedGateway()
-    await _use_case(world, gateway, FakeSender()).execute(_message("hi"))
+    await _use_case(world, gateway, FakeSender()).execute(_message("need help"))
 
     for tool in gateway.seen_tools:
         properties = tool.parameters_schema["properties"]

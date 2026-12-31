@@ -151,6 +151,14 @@ async def _seed_tenant(engine: AsyncEngine, *, enabled: bool = True) -> _Seed:
                 ),
                 {"t": str(tenant_id), "k": key, "v": value},
             )
+        # English already chosen, so typed messages reach the assistant.
+        await conn.execute(
+            text(
+                "INSERT INTO messaging.whatsapp_conversation (tenant_id, phone_number, language) "
+                "VALUES (:t, :p, 'en')"
+            ),
+            {"t": str(tenant_id), "p": customer_phone},
+        )
     return _Seed(tenant_id, phone_number_id, customer_id, customer_phone, cylinder_type_id)
 
 
@@ -233,6 +241,13 @@ class _ScriptedGateway:
 class _RecordingSender:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
+        self.choices: list[tuple[Any, ...]] = []
+
+    async def send_choices(
+        self, *, phone_number_id: str, to: str, body: str, choices: tuple[Any, ...], **_: Any
+    ) -> str | None:
+        self.choices.append(choices)
+        return await self.send_text(phone_number_id=phone_number_id, to=to, body=body)
 
     async def send_text(self, *, phone_number_id: str, to: str, body: str) -> str | None:
         self.sent.append((phone_number_id, to, body))
@@ -347,6 +362,57 @@ async def test_a_customer_books_a_refill_over_two_messages(
     assert quote_row is None
 
 
+async def test_a_customer_books_by_tapping_without_any_model_call(
+    admin: AsyncEngine,
+    integration_settings: Settings,
+    redis_available: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if not redis_available:
+        pytest.skip("Redis is not reachable")
+    seed = await _seed_tenant(admin)
+    async with admin.begin() as conn:
+        await conn.execute(
+            text("UPDATE messaging.whatsapp_conversation SET language = NULL WHERE tenant_id = :t"),
+            {"t": str(seed.tenant_id)},
+        )
+    sender = _RecordingSender()
+    # No scripted turns: any model call would fail the test.
+    gateway = _ScriptedGateway(turns=[])
+
+    async def tap(typed: str, reply_id: str | None = None) -> str:
+        message = {**_message(seed, typed), "reply_id": reply_id}
+        assert await _run_job(integration_settings, gateway, sender, message, monkeypatch) == "menu"
+        return sender.sent[-1][2]
+
+    def pick(prefix: str) -> str:
+        return next(c.id for c in sender.choices[-1] if c.id.startswith(prefix))
+
+    assert "1906" in await tap("Hi")
+    assert "Asha" in await tap("English", "lang:en")
+    await tap("Book a refill", "book")
+    await tap("14.2 kg Domestic", pick("cyl:"))
+    await tap("1", pick("qty:"))
+    summary = await tap("Tomorrow", [c.id for c in sender.choices[-1]][1])
+    assert "₹903.00" in summary
+    assert "booked" in await tap("Confirm", pick("confirm:"))
+
+    async with admin.connect() as conn:
+        order = (
+            await conn.execute(
+                text("SELECT booking_source, status FROM orders.order WHERE tenant_id = :t"),
+                {"t": str(seed.tenant_id)},
+            )
+        ).one()
+        language = (
+            await conn.execute(
+                text("SELECT language FROM messaging.whatsapp_conversation WHERE tenant_id = :t"),
+                {"t": str(seed.tenant_id)},
+            )
+        ).scalar_one()
+    assert (order.booking_source, order.status, language) == ("whatsapp", "booked", "en")
+
+
 async def test_an_agencys_own_switch_is_enough(
     admin: AsyncEngine,
     integration_settings: Settings,
@@ -398,7 +464,7 @@ async def test_an_agencys_own_switch_is_enough(
 
     agency_sender = _AgencySender()
     monkeypatch.setattr(whatsapp_jobs, "build_tenant_sender", lambda **_: agency_sender)
-    message = {**_message(seed, "hello"), "tenant_id": str(seed.tenant_id)}
+    message = {**_message(seed, "I need a cylinder"), "tenant_id": str(seed.tenant_id)}
     result = await _run_job(
         integration_settings,
         _ScriptedGateway(turns=[[]]),

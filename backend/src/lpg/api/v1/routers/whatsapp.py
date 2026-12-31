@@ -133,6 +133,7 @@ async def _enqueue(
             "from_phone": message.from_phone,
             "profile_name": message.profile_name,
             "text": message.text,
+            "reply_id": message.reply_id,
         }
         if tenant_id is not None:
             job["tenant_id"] = tenant_id

@@ -87,7 +87,18 @@ def _parse_message(
         from_phone=f"+{sender}",
         profile_name=name if isinstance(name, str) else None,
         text=text[:MAX_TEXT_LENGTH],
+        reply_id=_reply_id(message),
     )
+
+
+def _reply_id(message: dict[str, Any]) -> str | None:
+    """The id of the button or list row the customer tapped (ADR-088)."""
+    if message.get("type") != "interactive":
+        return None
+    interactive = message.get("interactive") or {}
+    reply = interactive.get("button_reply") or interactive.get("list_reply") or {}
+    reply_id = reply.get("id")
+    return reply_id[:200] if isinstance(reply_id, str) else None
 
 
 def _message_text(message: dict[str, Any]) -> str | None:
