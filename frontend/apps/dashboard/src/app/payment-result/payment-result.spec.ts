@@ -192,3 +192,91 @@ describe('PaymentResultPage', () => {
     expect(get).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PaymentResultPage "Open the app"', () => {
+  const ORDER_ID = 'b2f3c9e0-0000-4000-8000-000000000001';
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/126.0 Mobile Safari/537.36';
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(ANDROID);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const appLink = (fixture: { nativeElement: HTMLElement }) =>
+    Array.from(fixture.nativeElement.querySelectorAll('a')).find((a) =>
+      a.textContent?.includes('Open the app'),
+    );
+
+  it('offers it on a paid payment, opening that order, with the page that explains as the fallback', async () => {
+    const fixture = await open(
+      RETURNED,
+      jest.fn().mockReturnValue(of({ ...PAID, order_id: ORDER_ID })),
+    );
+
+    const href = appLink(fixture)?.getAttribute('href') ?? '';
+    expect(href).toContain(`intent://${window.location.host}/app/orders/${ORDER_ID}#Intent;`);
+    expect(href).toContain('package=com.lpgagency.customer_app');
+    expect(href).toContain(
+      `S.browser_fallback_url=${encodeURIComponent(`https://${window.location.host}/app/orders/${ORDER_ID}`)}`,
+    );
+  });
+
+  it('offers it beside "Try again" when a payment did not complete, and alone when the link is closed', async () => {
+    const withRetry = await open(
+      RETURNED,
+      jest.fn().mockReturnValue(
+        of({
+          state: 'not_completed',
+          order_id: ORDER_ID,
+          retry_url: 'https://rzp.io/i/abc',
+        }),
+      ),
+    );
+    expect(text(withRetry)).toContain('Try again');
+    expect(appLink(withRetry)).toBeDefined();
+
+    TestBed.resetTestingModule();
+    const closed = await open(
+      RETURNED,
+      jest.fn().mockReturnValue(of({ state: 'not_completed', order_id: ORDER_ID })),
+    );
+    expect(text(closed)).not.toContain('Try again');
+    expect(appLink(closed)).toBeDefined();
+  });
+
+  it('offers it when the payment is taking longer to confirm, but not while it is still being confirmed', async () => {
+    const confirming = await open(
+      RETURNED,
+      jest.fn().mockReturnValue(of({ state: 'confirming', order_id: ORDER_ID })),
+    );
+    expect(appLink(confirming)).toBeUndefined();
+
+    jest.advanceTimersByTime(CONFIRM_POLL_MS * CONFIRM_MAX_CHECKS);
+    confirming.detectChanges();
+    expect(text(confirming)).toContain('Still confirming');
+    expect(appLink(confirming)).toBeDefined();
+  });
+
+  it('is not offered when the server did not name the order (an address it could not verify)', async () => {
+    const fixture = await open(RETURNED, jest.fn().mockReturnValue(of({ state: 'unverified' })));
+
+    expect(appLink(fixture)).toBeUndefined();
+  });
+
+  it('is not offered on a computer or iPhone, where it could not work', async () => {
+    jest
+      .spyOn(window.navigator, 'userAgent', 'get')
+      .mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari/604.1');
+    const fixture = await open(
+      RETURNED,
+      jest.fn().mockReturnValue(of({ ...PAID, order_id: ORDER_ID })),
+    );
+
+    expect(text(fixture)).toContain('Payment received');
+    expect(appLink(fixture)).toBeUndefined();
+  });
+});

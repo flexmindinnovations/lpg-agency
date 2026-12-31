@@ -1,6 +1,7 @@
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,9 +13,11 @@ import '../data/order_payments_provider.dart';
 /// detail screens.
 ///
 /// Payment happens on Razorpay's hosted page in the browser, so there is no
-/// card or UPI form in the app. When the customer returns to the app the
-/// pending payment is re-checked with the backend automatically; the
-/// "Check payment status" button does the same on demand. Built only from
+/// card or UPI form in the app. The server remembers every try (and reuses the
+/// payment link that is still open), so nothing is kept on the phone: when this
+/// section opens, and when the customer returns to the app, an open payment is
+/// re-checked with the backend automatically. A try that failed shows why, with
+/// "Try again"; the "Check payment status" button re-checks on demand. Built only from
 /// design-system components (`LpgCard`, `LpgListTile`, `LpgButton`,
 /// `LpgFeedback`) so it follows the app's theme.
 class PayOnlineSection extends ConsumerStatefulWidget {
@@ -42,7 +45,19 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
   /// Which action is running ('pay' or 'check'); only its button spins.
   String? _action;
   bool get _busy => _action != null;
-  String? _pendingPaymentId;
+
+  /// The open payment was re-checked once when this section appeared.
+  bool _autoChecked = false;
+
+  /// The payment link still waiting to be paid, if any. It comes from the
+  /// server's list, so it survives the app being closed (and shows on another
+  /// device); it is `null` until that list has loaded.
+  OnlinePaymentResponse? get _openPayment => ref
+      .read(orderPaymentsProvider(widget.orderId))
+      .asData
+      ?.value
+      .where((p) => p.isOpen)
+      .firstOrNull;
 
   /// Why the last attempt to start a payment failed, shown under the
   /// button until the next attempt — a toast alone was gone before most
@@ -63,7 +78,7 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _pendingPaymentId != null) {
+    if (state == AppLifecycleState.resumed && _openPayment != null) {
       _checkStatus(quiet: true);
     }
   }
@@ -81,7 +96,8 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
 
     await result.when(
       onSuccess: (payment) async {
-        _pendingPaymentId = payment.onlinePaymentId;
+        // The new (or reused) link is the open payment from now on.
+        ref.invalidate(orderPaymentsProvider(widget.orderId));
         final opened = await launchUrl(
           Uri.parse(payment.paymentUrl),
           mode: LaunchMode.externalApplication,
@@ -177,25 +193,27 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
   }
 
   Future<void> _checkStatus({bool quiet = false}) async {
-    final paymentId = _pendingPaymentId;
-    if (paymentId == null || _busy) return;
+    final open = _openPayment;
+    if (open == null || _busy) return;
     setState(() => _action = 'check');
-    final result = await ref.read(paymentApiProvider).refreshPayment(paymentId);
+    final result = await ref
+        .read(paymentApiProvider)
+        .refreshPayment(open.onlinePaymentId);
     if (!mounted) return;
     setState(() => _action = null);
 
     result.when(
       onSuccess: (payment) {
         ref.invalidate(orderPaymentsProvider(widget.orderId));
+        final text = context.strings.payments.onlineSection;
         if (payment.isPaid) {
-          _pendingPaymentId = null;
           widget.onPaid?.call();
-          _showMessage('Payment received. Thank you!', tone: LpgTone.success);
+          _showMessage(text.received, tone: LpgTone.success);
         } else if (!quiet) {
           _showMessage(
             payment.isOpen
-                ? 'We have not received this payment yet.'
-                : 'This payment link has ${payment.status}. Please try again.',
+                ? text.notReceivedYet
+                : text.linkClosed(status: payment.status),
             tone: LpgTone.warning,
           );
         }
@@ -203,7 +221,9 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
       onFailure: (failure) {
         if (!quiet) {
           _showMessage(
-            'Could not check payment: ${failure.message}',
+            context.strings.payments.onlineSection.checkFailed(
+              message: failure.message,
+            ),
             tone: LpgTone.danger,
           );
         }
@@ -222,7 +242,11 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
     final payments =
         ref.watch(orderPaymentsProvider(widget.orderId)).asData?.value ??
         const <OnlinePaymentResponse>[];
+    final strings = context.strings.payments.onlineSection;
     final paid = payments.where((p) => p.isPaid).toList();
+    final open = payments.where((p) => p.isOpen).firstOrNull;
+    final failed = open != null && open.failedAttempts > 0;
+    final failureReason = failed ? open.failureReason : null;
     final available =
         ref.watch(onlinePaymentAvailableProvider).asData?.value ?? false;
     final showPayButton = widget.canPay && available && paid.isEmpty;
@@ -233,6 +257,16 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
       return const SizedBox.shrink();
     }
 
+    // Re-check a payment left open (the app was closed, or the customer left
+    // this screen) once, as soon as it is known.
+    if (!_autoChecked && widget.canPay && open != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _autoChecked || _busy) return;
+        _autoChecked = true;
+        _checkStatus(quiet: true);
+      });
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -241,23 +275,48 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
             padding: const EdgeInsets.only(bottom: LpgSpacing.smd),
             child: LpgCard(
               padding: const EdgeInsets.symmetric(vertical: LpgSpacing.xs),
-              child: LpgListTile(
-                leadingIcon: LpgIcons.verified,
-                leadingTone: LpgTone.success,
-                title: 'Paid online',
-                subtitle: payment.paymentMethod != null
-                    ? 'via ${payment.paymentMethod!.toUpperCase()}'
-                    : null,
-                trailing: Text(
-                  LpgFormat.currency(payment.amount),
-                  style: text.titleSmall?.copyWith(color: colors.statusSuccess),
-                ),
+              child: Column(
+                children: [
+                  LpgListTile(
+                    leadingIcon: LpgIcons.verified,
+                    leadingTone: LpgTone.success,
+                    title: strings.paidTitle,
+                    subtitle: _paidSubtitle(context, payment),
+                    trailing: Text(
+                      LpgFormat.currency(payment.amount),
+                      style: text.titleSmall?.copyWith(
+                        color: colors.statusSuccess,
+                      ),
+                    ),
+                  ),
+                  if (payment.providerPaymentId case final id?)
+                    _PaymentIdRow(
+                      paymentId: id,
+                      onCopied: () => _showMessage(strings.paymentIdCopied),
+                    ),
+                ],
               ),
             ),
           ),
+        if (open != null && widget.canPay && paid.isEmpty) ...[
+          LpgBanner(
+            tone: failed ? LpgTone.danger : LpgTone.info,
+            title: failed ? strings.failedTitle : strings.waitingTitle,
+            message: failed ? strings.failedBody : strings.waitingBody,
+          ),
+          if (failureReason case final reason?)
+            Padding(
+              padding: const EdgeInsets.only(top: LpgSpacing.xs),
+              child: Text(
+                strings.failedReason(reason: reason),
+                style: text.bodySmall?.copyWith(color: colors.textSecondary),
+              ),
+            ),
+          const SizedBox(height: LpgSpacing.smd),
+        ],
         if (showPayButton) ...[
           LpgButton(
-            label: 'Pay Online',
+            label: failed ? strings.tryAgain : strings.payOnline,
             icon: LpgIcons.wallet,
             expand: true,
             isLoading: _action == 'pay',
@@ -267,10 +326,10 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
             const SizedBox(height: LpgSpacing.smd),
             LpgBanner(tone: LpgTone.danger, message: error),
           ],
-          if (_pendingPaymentId != null) ...[
+          if (open != null) ...[
             const SizedBox(height: LpgSpacing.smd),
             LpgButton(
-              label: 'Check Payment Status',
+              label: strings.checkStatus,
               icon: LpgIcons.sync,
               variant: LpgButtonVariant.secondary,
               expand: true,
@@ -310,6 +369,66 @@ class _PayOnlineSectionState extends ConsumerState<PayOnlineSection>
         ],
         const SizedBox(height: LpgSpacing.md),
       ],
+    );
+  }
+}
+
+/// "Visa credit card ending 4242" (or the bare method), and when it was paid.
+String? _paidSubtitle(BuildContext context, OnlinePaymentResponse payment) {
+  final strings = context.strings.payments.onlineSection;
+  final method = payment.paymentMethod;
+  final how =
+      payment.methodDetail ??
+      (method == null ? null : strings.paidVia(method: method.toUpperCase()));
+  final paidAt = payment.paidAt;
+  final when = paidAt == null
+      ? null
+      : strings.paidOn(when: LpgFormat.dateTime(paidAt.toLocal()));
+  final parts = [how, when].whereType<String>();
+  return parts.isEmpty ? null : parts.join('\n');
+}
+
+/// The gateway's payment id, with a tap to copy it: what to quote to the
+/// agency or a bank about this payment.
+class _PaymentIdRow extends StatelessWidget {
+  const _PaymentIdRow({required this.paymentId, required this.onCopied});
+
+  final String paymentId;
+  final VoidCallback onCopied;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.lpgColors;
+    return InkWell(
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: paymentId));
+        onCopied();
+      },
+      borderRadius: BorderRadius.circular(LpgRadius.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: LpgSpacing.md,
+          vertical: LpgSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.strings.payments.onlineSection.paymentId(id: paymentId),
+                style: context.lpgText.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+            const SizedBox(width: LpgSpacing.xs),
+            Icon(
+              LpgIcons.copy,
+              size: LpgSizes.iconSm,
+              color: colors.textSecondary,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

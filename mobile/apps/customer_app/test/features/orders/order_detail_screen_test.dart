@@ -3,6 +3,7 @@ import 'package:customer_app/src/features/orders/data/cylinder_types_provider.da
 import 'package:customer_app/src/features/orders/data/invoices_provider.dart';
 import 'package:customer_app/src/features/orders/data/orders_provider.dart';
 import 'package:customer_app/src/features/orders/presentation/order_detail_screen.dart';
+import 'package:customer_app/src/i18n/customer_strings.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,6 +84,7 @@ Widget _screen({
   ],
   child: MaterialApp(
     theme: LpgTheme.light,
+    localizationsDelegates: customerLocalizationsDelegates,
     home: const OrderDetailScreen(orderId: 'abcdef01aaaabbbb'),
   ),
 );

@@ -444,6 +444,7 @@ class TestPaymentResultPage:
         assert Decimal(body["amount"]) == Decimal("945.00")
         assert (body["currency"], body["payment_id"]) == ("INR", "pay_refresh")
         assert body["order_number"] == "ORD-TEST-7"
+        assert body["order_id"] == str(order_id)
         assert body["retry_url"] is None
         # Ours now says paid too: the page caught our record up.
         listed = await client.get(f"/api/v1/orders/{order_id}/online-payments", headers=headers)
@@ -553,6 +554,7 @@ class TestPaymentResultPage:
         empty = {
             "state": "unverified",
             "order_number": None,
+            "order_id": None,
             "amount": None,
             "currency": None,
             "payment_id": None,

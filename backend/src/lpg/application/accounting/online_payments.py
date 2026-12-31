@@ -441,6 +441,7 @@ class PaymentResult:
 
     state: str
     order_number: str | None = None
+    order_id: uuid.UUID | None = None
     amount: Decimal | None = None
     currency: str | None = None
     payment_id: str | None = None
@@ -527,6 +528,7 @@ class GetPaymentResultUseCase:
         base = PaymentResult(
             state="not_completed",
             order_number=order_number,
+            order_id=online_payment.order_id,
             amount=online_payment.amount,
             currency=online_payment.currency,
         )

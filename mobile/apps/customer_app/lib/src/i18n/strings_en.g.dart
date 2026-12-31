@@ -183,6 +183,57 @@ class CustomerStrings$payments$onlineSection$en {
 
 	/// en: 'Or pay by bank transfer'
 	String get bankTransferTitle => 'Or pay by bank transfer';
+
+	/// en: 'Pay Online'
+	String get payOnline => 'Pay Online';
+
+	/// en: 'Try again'
+	String get tryAgain => 'Try again';
+
+	/// en: 'Check Payment Status'
+	String get checkStatus => 'Check Payment Status';
+
+	/// en: 'Paid online'
+	String get paidTitle => 'Paid online';
+
+	/// en: 'via {method: String}'
+	String paidVia({required String method}) => 'via ${method}';
+
+	/// en: 'Paid {when: String}'
+	String paidOn({required String when}) => 'Paid ${when}';
+
+	/// en: 'Payment ID {id: String}'
+	String paymentId({required String id}) => 'Payment ID ${id}';
+
+	/// en: 'Payment ID copied'
+	String get paymentIdCopied => 'Payment ID copied';
+
+	/// en: 'Waiting for your payment'
+	String get waitingTitle => 'Waiting for your payment';
+
+	/// en: 'If you have already paid, check the status below. It can take a moment to show.'
+	String get waitingBody => 'If you have already paid, check the status below. It can take a moment to show.';
+
+	/// en: 'Your payment did not go through'
+	String get failedTitle => 'Your payment did not go through';
+
+	/// en: 'Please try again, or pay the driver on delivery.'
+	String get failedBody => 'Please try again, or pay the driver on delivery.';
+
+	/// en: 'Reason: {reason: String}'
+	String failedReason({required String reason}) => 'Reason: ${reason}';
+
+	/// en: 'Payment received. Thank you!'
+	String get received => 'Payment received. Thank you!';
+
+	/// en: 'We have not received this payment yet.'
+	String get notReceivedYet => 'We have not received this payment yet.';
+
+	/// en: 'This payment link has {status: String}. Please try again.'
+	String linkClosed({required String status}) => 'This payment link has ${status}. Please try again.';
+
+	/// en: 'Could not check payment: {message: String}'
+	String checkFailed({required String message}) => 'Could not check payment: ${message}';
 }
 
 // Path: orders.search
@@ -229,6 +280,23 @@ extension on CustomerStrings {
 			'dashboard.liveOrder.title' => 'On its way',
 			'dashboard.liveOrder.action' => 'Track',
 			'payments.onlineSection.bankTransferTitle' => 'Or pay by bank transfer',
+			'payments.onlineSection.payOnline' => 'Pay Online',
+			'payments.onlineSection.tryAgain' => 'Try again',
+			'payments.onlineSection.checkStatus' => 'Check Payment Status',
+			'payments.onlineSection.paidTitle' => 'Paid online',
+			'payments.onlineSection.paidVia' => ({required String method}) => 'via ${method}',
+			'payments.onlineSection.paidOn' => ({required String when}) => 'Paid ${when}',
+			'payments.onlineSection.paymentId' => ({required String id}) => 'Payment ID ${id}',
+			'payments.onlineSection.paymentIdCopied' => 'Payment ID copied',
+			'payments.onlineSection.waitingTitle' => 'Waiting for your payment',
+			'payments.onlineSection.waitingBody' => 'If you have already paid, check the status below. It can take a moment to show.',
+			'payments.onlineSection.failedTitle' => 'Your payment did not go through',
+			'payments.onlineSection.failedBody' => 'Please try again, or pay the driver on delivery.',
+			'payments.onlineSection.failedReason' => ({required String reason}) => 'Reason: ${reason}',
+			'payments.onlineSection.received' => 'Payment received. Thank you!',
+			'payments.onlineSection.notReceivedYet' => 'We have not received this payment yet.',
+			'payments.onlineSection.linkClosed' => ({required String status}) => 'This payment link has ${status}. Please try again.',
+			'payments.onlineSection.checkFailed' => ({required String message}) => 'Could not check payment: ${message}',
 			'orders.search.hint' => 'Search by order number, status or date',
 			'orders.search.clear' => 'Clear search',
 			'orders.search.noMatch' => 'No orders match your search.',

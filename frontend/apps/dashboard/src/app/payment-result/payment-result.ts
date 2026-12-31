@@ -17,6 +17,7 @@ import {
 } from '@lpg/shared/data-access';
 import { DetailItemComponent, DetailListComponent, formatCurrencyInr } from '@lpg/shared/ui';
 import { formatDisplayDateTime } from '@lpg/shared/util';
+import { CustomerAppLinkService } from '../open-app/customer-app-link.service';
 
 /** While our record has not caught up with the gateway, ask again this often... */
 export const CONFIRM_POLL_MS = 3000;
@@ -79,6 +80,11 @@ export const CONFIRM_MAX_CHECKS = 10;
                 <lpg-detail-item label="Payment ID">{{ paymentId }}</lpg-detail-item>
               }
             </lpg-detail-list>
+            @if (openAppUrl(); as appUrl) {
+              <div class="payment-result__actions">
+                <a pButton [href]="appUrl">Open the app</a>
+              </div>
+            }
           }
           @case ('confirming') {
             <i class="pi pi-spin pi-spinner payment-result__icon" aria-hidden="true"></i>
@@ -102,6 +108,9 @@ export const CONFIRM_MAX_CHECKS = 10;
               <button pButton type="button" severity="secondary" (click)="checkAgain()">
                 Check again
               </button>
+              @if (openAppUrl(); as appUrl) {
+                <a pButton severity="secondary" [href]="appUrl">Open the app</a>
+              }
             </div>
           }
           @case ('not_completed') {
@@ -117,11 +126,27 @@ export const CONFIRM_MAX_CHECKS = 10;
               If any money was taken from your account, the bank returns it automatically, usually
               within 5 to 7 working days.
             </p>
-            @if (result()?.retry_url; as retryUrl) {
+            @if (result()?.retry_url || openAppUrl()) {
               <div class="payment-result__actions">
-                <a pButton [href]="retryUrl" rel="noopener noreferrer" referrerpolicy="no-referrer">
-                  Try again
-                </a>
+                @if (result()?.retry_url; as retryUrl) {
+                  <a
+                    pButton
+                    [href]="retryUrl"
+                    rel="noopener noreferrer"
+                    referrerpolicy="no-referrer"
+                  >
+                    Try again
+                  </a>
+                }
+                @if (openAppUrl(); as appUrl) {
+                  <a
+                    pButton
+                    [severity]="result()?.retry_url ? 'secondary' : undefined"
+                    [href]="appUrl"
+                  >
+                    Open the app
+                  </a>
+                }
               </div>
             }
           }
@@ -232,6 +257,7 @@ export class PaymentResultPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(PaymentResultService);
   private readonly meta = inject(Meta);
+  private readonly appLink = inject(CustomerAppLinkService);
 
   private params: PaymentReturnParams = {};
   private checks = 0;
@@ -255,6 +281,14 @@ export class PaymentResultPage implements OnInit, OnDestroy {
       ? result.state
       : 'unverified';
   });
+
+  /**
+   * "Open the app" on this order: Android only, and only once the server has
+   * verified the return address (that is when it names the order).
+   */
+  protected readonly openAppUrl = computed(() =>
+    this.appLink.intentUrlFor(this.result()?.order_id, { fallbackToPage: true }),
+  );
 
   protected readonly amountText = computed(() => {
     const result = this.result();

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'app_links.dart';
 import 'auth_provider.dart';
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/dashboard/presentation/notifications_screen.dart';
@@ -48,15 +49,32 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loggingIn = state.matchedLocation == '/login';
       final splashing = state.matchedLocation == '/splash';
 
+      // Where an outside link was taking this person: carried through the
+      // start-up screen and sign-in, so a link opened before the session is
+      // restored (or before signing in) still ends on its order. Only a link
+      // is remembered; ordinary navigation is not, so signing in as someone
+      // else never lands on the last person's order.
+      final fromParam = safeReturnPath(state.uri.queryParameters['from']);
+      final wanted =
+          fromParam ??
+          (isAppLink(state.uri) ? canonicalLocation(state.uri) : null);
+
       // Still resolving the startup session restore — stay on splash screen.
       if (status == AuthStatus.unknown) {
-        if (!splashing) return '/splash';
+        if (!splashing) return _withFrom('/splash', wanted);
         return null;
       }
 
-      if (status != AuthStatus.authenticated && !loggingIn) return '/login';
+      if (status != AuthStatus.authenticated && !loggingIn) {
+        return _withFrom('/login', wanted);
+      }
       if (status == AuthStatus.authenticated && (loggingIn || splashing)) {
-        return '/';
+        return fromParam ?? '/';
+      }
+      // A signed-in person opened a link: go to the screen it stands for.
+      if (isAppLink(state.uri)) {
+        final target = canonicalLocation(state.uri);
+        if (target != state.uri.toString()) return target;
       }
       return null;
     },
@@ -229,3 +247,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         Scaffold(body: Center(child: Text('Route not found: ${state.uri}'))),
   );
 });
+
+/// [path] with the place to go afterwards, when there is one.
+String _withFrom(String path, String? wanted) => wanted == null || wanted == '/'
+    ? path
+    : '$path?from=${Uri.encodeQueryComponent(wanted)}';
