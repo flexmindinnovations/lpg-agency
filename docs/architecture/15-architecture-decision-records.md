@@ -2081,3 +2081,23 @@ Decisions deliberately left open, each with a defined trigger point:
 
 ## Review Cadence
 ADRs are reviewed at each major phase gate and annually thereafter in production. Superseded decisions are marked **Superseded**, with a link to the new ADR, never deleted — preserving the historical reasoning trail this document exists to provide. The Phase 0 supersessions above are the first application of that policy; the superseded architecture documents themselves were removed on 2026-12-03 and remain in git history (commit `9a46a307`); see the amendment to ADR-012.
+
+---
+
+## ADR-087: WhatsApp Inbox: Staff Reply From the Dashboard and Take Chats Over
+
+**Status:** Accepted (2026-12-31). Extends ADR-055 and ADR-080.
+
+**Context:** The assistant's chats were stored but nobody could read them or
+step in.
+
+**Decision:** The dashboard shows the chats and lets staff with
+`whatsapp:reply` answer. A staff reply pauses the assistant for that chat until
+someone resumes it, so a customer never gets two answers. Free-form replies are
+refused more than 24 hours after the customer's last message, as Meta requires.
+Staff send from the agency's own number, or from the platform's shared number
+only when that number is routed to the agency.
+
+**Consequences:** A paused chat gets no automatic answer until it is resumed;
+the screen says so and the list marks it. Writing after 24 hours would need
+approved message templates, which are not built.

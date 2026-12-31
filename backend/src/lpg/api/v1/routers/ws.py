@@ -99,6 +99,12 @@ async def _resolve_subscription_intent(
             return f"tenant:{tenant_id}:billing"
         return None
 
+    if intent == "whatsapp":
+        # "A chat changed" (no content), for the WhatsApp inbox.
+        if is_staff and "whatsapp:read" in permissions:
+            return f"tenant:{tenant_id}:whatsapp"
+        return None
+
     if intent == "dispatch":
         if is_staff and ("orders:read" in permissions or "routes:read" in permissions):
             return f"tenant:{tenant_id}:dispatch"

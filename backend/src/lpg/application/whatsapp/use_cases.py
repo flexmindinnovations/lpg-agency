@@ -9,6 +9,7 @@ Order of work, each step only if the one before allows it:
    staff, nothing is sent. An agency with its own number switches it on
    Settings > WhatsApp (ADR-080); on the platform's shared number it is the
    `whatsapp_ai_enabled` Tenant Configuration key.
+   If staff have taken the chat over (ADR-087), stop the same way.
 3. If the number belongs to no customer, send a fixed reply. No model call.
 4. If today's AI token budget (`ai_daily_token_budget`, shared with the AI
    Command Center) is spent, send a fixed reply. No model call.
@@ -42,7 +43,7 @@ from lpg.application.whatsapp.tools import (
 
 if TYPE_CHECKING:
     import uuid
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
 
     from lpg.application.ai.ports import AgentRunResult, ModelGatewayPort
     from lpg.application.whatsapp.ports import (
@@ -114,6 +115,7 @@ class HandleInboundWhatsAppMessageResult:
     outcome: Literal[
         "duplicate",
         "assistant_disabled",
+        "with_staff",
         "unknown_customer",
         "budget_exceeded",
         "provider_error",
@@ -129,6 +131,7 @@ class _Preflight:
     actor_id: uuid.UUID | None
     budget_left: bool
     history: list[ConversationEntry]
+    with_staff: bool = False
 
 
 class HandleInboundWhatsAppMessageUseCase:
@@ -141,11 +144,14 @@ class HandleInboundWhatsAppMessageUseCase:
         scope_factories: Callable[[uuid.UUID | None], WhatsAppScopeFactory],
         payment_links: PaymentLinkPort,
         agency_switched_on: bool = False,
+        on_change: Callable[[], Awaitable[None]] | None = None,
     ) -> None:
         """`scope_factories(actor_id)` returns a scope factory whose writes
         are audited as `actor_id`; `None` before the customer is known.
         `agency_switched_on` means the message came through the agency's own
-        setup with its switch on, so no configuration key is needed."""
+        setup with its switch on, so no configuration key is needed.
+        `on_change` is called after each committed message, so open inbox
+        screens can refetch."""
         self._tenant_id = tenant_id
         self._gateway = gateway
         self._sender = sender
@@ -153,6 +159,7 @@ class HandleInboundWhatsAppMessageUseCase:
         self._scope_factory = scope_factories(None)
         self._payment_links = payment_links
         self._agency_switched_on = agency_switched_on
+        self._on_change = on_change
 
     async def execute(self, message: InboundWhatsAppMessage) -> HandleInboundWhatsAppMessageResult:
         turn_started_at = datetime.now(UTC)
@@ -165,7 +172,10 @@ class HandleInboundWhatsAppMessageUseCase:
                 return HandleInboundWhatsAppMessageResult(outcome="duplicate", reply=None)
             preflight = await self._preflight(scope, message, history)
             await scope.unit_of_work.commit()
+        await self._changed()
 
+        if preflight.with_staff:
+            return HandleInboundWhatsAppMessageResult(outcome="with_staff", reply=None)
         if not preflight.enabled:
             return HandleInboundWhatsAppMessageResult(outcome="assistant_disabled", reply=None)
         if preflight.customer_id is None or preflight.actor_id is None:
@@ -239,6 +249,9 @@ class HandleInboundWhatsAppMessageUseCase:
     ) -> _Preflight:
         if not await self._is_switched_on(scope):
             return _Preflight(False, None, None, budget_left=False, history=history)
+
+        if await scope.conversations.is_assistant_paused(message.from_phone):
+            return _Preflight(True, None, None, budget_left=False, history=history, with_staff=True)
 
         customer = await scope.customers.get_by_phone(message.from_phone)
         if customer is None:
@@ -321,3 +334,8 @@ class HandleInboundWhatsAppMessageUseCase:
                     )
                 )
             await scope.unit_of_work.commit()
+        await self._changed()
+
+    async def _changed(self) -> None:
+        if self._on_change is not None:
+            await self._on_change()

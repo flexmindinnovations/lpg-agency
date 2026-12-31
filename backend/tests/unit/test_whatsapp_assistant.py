@@ -88,6 +88,10 @@ class FakeConversations:
     seen_ids: set[str] = field(default_factory=set)
     log: list[tuple[str, str, ConversationEntry]] = field(default_factory=list)
     quotes: dict[str, PendingOrderQuote] = field(default_factory=dict)
+    paused: set[str] = field(default_factory=set)
+
+    async def is_assistant_paused(self, phone: str) -> bool:
+        return phone in self.paused
 
     async def record_inbound(self, message: InboundWhatsAppMessage) -> bool:
         if message.wa_message_id in self.seen_ids:
@@ -523,6 +527,18 @@ async def test_disabled_assistant_records_but_does_not_reply(world: World) -> No
     result = await _use_case(world, gateway, sender).execute(_message("hi"))
 
     assert result.outcome == "assistant_disabled"
+    assert sender.sent == []
+    assert world.conversations.seen_ids == {"wamid.1"}
+    assert world.runs.runs == []
+
+
+async def test_a_chat_staff_took_over_is_recorded_but_not_answered(world: World) -> None:
+    world.conversations.paused.add(PHONE)
+    sender = FakeSender()
+
+    result = await _use_case(world, ScriptedGateway(), sender).execute(_message("hi"))
+
+    assert result.outcome == "with_staff"
     assert sender.sent == []
     assert world.conversations.seen_ids == {"wamid.1"}
     assert world.runs.runs == []

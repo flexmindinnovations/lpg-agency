@@ -98,6 +98,10 @@ class WhatsAppConversationRepository(Protocol):
         self, *, to_phone: str, body: str, wa_message_id: str | None, status: str
     ) -> None: ...
 
+    async def is_assistant_paused(self, phone: str) -> bool:
+        """Staff have taken this chat over (ADR-087)."""
+        ...
+
     async def list_recent(
         self, phone: str, *, since: datetime, limit: int
     ) -> list[ConversationEntry]:

@@ -32,6 +32,8 @@ class WhatsAppMessageModel(Base):
     body: Mapped[str] = mapped_column(Text())
     wa_message_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     status: Mapped[str] = mapped_column(String(20))
+    #: The staff member who wrote an outbound message (ADR-087).
+    sent_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
@@ -45,6 +47,14 @@ class WhatsAppConversationModel(Base):
         Uuid(), ForeignKey("tenant.tenant.id", ondelete="CASCADE"), primary_key=True
     )
     phone_number: Mapped[str] = mapped_column(String(20), primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(), unique=True, server_default=text("gen_random_uuid()")
+    )
+    #: Set while staff have taken the chat over (ADR-087).
+    assistant_paused_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    assistant_paused_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
     pending_quote: Mapped[dict[str, Any] | None] = mapped_column(JSONB(), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
