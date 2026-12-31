@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterOutlet } from '@angular/router';
+import { RouterOutlet, Router } from '@angular/router';
 import { interval, startWith } from 'rxjs';
 import { AppShellComponent, type NavGroup, type NavItem } from '@lpg/shared/ui/app-shell';
 import {
@@ -10,6 +10,7 @@ import {
   LicenseStatusStore,
   ModuleAccessStore,
   PendingDevicesStore,
+  WhatsAppUnreadStore,
   WebSocketService,
 } from '@lpg/shared/data-access';
 import { MessageService } from 'primeng/api';
@@ -20,6 +21,9 @@ import { NotificationDrawer } from '@lpg/notification/ui-drawer';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { visibleSettingsGroups } from '../settings/settings-sections';
+
+/** How often the WhatsApp badge re-counts when no live update arrives. */
+const WHATSAPP_REFRESH_MS = 60_000;
 
 /** How often the Settings badge re-counts phones waiting for approval, as a
  * fallback for a missed live message. */
@@ -156,6 +160,8 @@ export class ShellLayout {
   private readonly modules = inject(ModuleAccessStore);
   private readonly pendingDevices = inject(PendingDevicesStore);
   private readonly realtime = inject(WebSocketService);
+  private readonly whatsappUnread = inject(WhatsAppUnreadStore);
+  private readonly router = inject(Router);
   private readonly messageService = inject(MessageService);
   protected readonly commandPalette = inject(CommandPaletteService);
 
@@ -164,6 +170,7 @@ export class ShellLayout {
 
   constructor() {
     this.watchPendingDevices();
+    this.watchWhatsApp();
     // Nags every 5 minutes while the license is in its 1-day grace window
     // — full access continues, this is a reminder to renew, not a block.
     // Keeps nav usable throughout, unlike the hard `licenseGuard` gate.
@@ -201,6 +208,31 @@ export class ShellLayout {
     });
   }
 
+  /** Keeps the WhatsApp badge current and announces new messages. */
+  private watchWhatsApp(): void {
+    const canRead = () => this.tokenStore.principal()?.permissions.has('whatsapp:read') ?? false;
+    const refresh = () => {
+      if (canRead()) this.whatsappUnread.refresh();
+    };
+    if (canRead()) this.realtime.subscribeTo('whatsapp');
+    // The timer covers a socket that is down.
+    interval(WHATSAPP_REFRESH_MS).pipe(startWith(0), takeUntilDestroyed()).subscribe(refresh);
+    this.realtime.messages$.pipe(takeUntilDestroyed()).subscribe((message) => {
+      if (message.type === 'whatsapp.changed') refresh();
+    });
+    this.realtime.reconnected$.pipe(takeUntilDestroyed()).subscribe(refresh);
+    this.whatsappUnread.arrived$.pipe(takeUntilDestroyed()).subscribe(({ name }) => {
+      // The inbox itself already shows it.
+      if (this.router.url.startsWith('/whatsapp')) return;
+      this.messageService.add({
+        severity: 'info',
+        summary: 'New WhatsApp message',
+        detail: `From ${name}`,
+        life: 6000,
+      });
+    });
+  }
+
   /** True from the click until the page is replaced by the login page. */
   protected readonly signingOut = signal(false);
 
@@ -216,6 +248,7 @@ export class ShellLayout {
     const principal = this.tokenStore.principal();
     const can = (code: string) => principal?.permissions.has(code) ?? false;
     const pendingPhones = this.pendingDevices.count();
+    const unreadMessages = this.whatsappUnread.count();
     // `driver` holds these permission codes only for narrow, single-record
     // API calls tied to their own delivery workflow, not to browse the
     // full staff-facing list/planning page — same reasoning and role list
@@ -289,6 +322,7 @@ export class ShellLayout {
           icon: 'pi pi-whatsapp',
           route: '/whatsapp',
           condition: can('whatsapp:read'),
+          badge: unreadMessages > 99 ? '99+' : unreadMessages || undefined,
         },
       ]),
       ...buildGroup('Accounting', [

@@ -273,3 +273,38 @@ class TestWhatsAppInbox:
         refused = await client.post(f"{path}/messages", headers=headers, json={"body": "Hello"})
         assert refused.status_code == 422, refused.text
         assert "Connect your WhatsApp number" in refused.json()["detail"]
+
+    async def test_unread_is_counted_until_the_chat_is_seen(
+        self, client: AsyncClient, admin: AsyncEngine, integration_settings: Settings
+    ) -> None:
+        tenant_id, email = await _seed_agency_admin(admin, integration_settings)
+        headers = await _headers(client, email)
+        phone = "+919800000002"
+        empty = (await client.get("/api/v1/whatsapp/unread", headers=headers)).json()
+        assert empty == {"messages": 0, "latest": None}
+
+        await _inbound(tenant_id, integration_settings, phone, "one")
+        await _inbound(tenant_id, integration_settings, phone, "two")
+        unread = (await client.get("/api/v1/whatsapp/unread", headers=headers)).json()
+        assert unread["messages"] == 2
+        assert unread["latest"]["name"] == phone
+        chats = (await client.get("/api/v1/whatsapp/conversations", headers=headers)).json()
+        assert chats[0]["unread_count"] == 2
+
+        path = f"/api/v1/whatsapp/conversations/{chats[0]['id']}"
+        messages = (await client.get(path, headers=headers)).json()["messages"]
+        seen = await client.post(
+            f"{path}/read", headers=headers, json={"up_to": messages[0]["created_at"]}
+        )
+        assert seen.status_code == 204, seen.text
+        # Only what the screen showed is read; an older mark never wins.
+        assert (await client.get("/api/v1/whatsapp/unread", headers=headers)).json()[
+            "messages"
+        ] == 1
+        for message in (messages[1], messages[0]):
+            await client.post(
+                f"{path}/read", headers=headers, json={"up_to": message["created_at"]}
+            )
+        assert (await client.get("/api/v1/whatsapp/unread", headers=headers)).json()[
+            "messages"
+        ] == 0

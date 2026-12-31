@@ -20,6 +20,23 @@ class WhatsAppConversationSummaryResponse(BaseModel):
     last_sender: Sender
     last_message_at: datetime
     assistant_paused: bool
+    unread_count: int = 0
+
+
+class WhatsAppLatestUnreadResponse(BaseModel):
+    conversation_id: uuid.UUID
+    name: str
+    at: datetime
+
+
+class WhatsAppUnreadResponse(BaseModel):
+    messages: int
+    latest: WhatsAppLatestUnreadResponse | None = None
+
+
+class MarkWhatsAppReadRequest(BaseModel):
+    #: Time of the newest message the screen showed.
+    up_to: datetime
 
 
 class WhatsAppMessageResponse(BaseModel):

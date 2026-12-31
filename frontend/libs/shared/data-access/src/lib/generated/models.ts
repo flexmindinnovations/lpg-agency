@@ -174,6 +174,7 @@ export type { LoginRequest } from './models/login-request';
 export type { LogoutRequest } from './models/logout-request';
 export type { LpgApiV1SchemasOrderAssignOrderRequest } from './models/lpg-api-v-1-schemas-order-assign-order-request';
 export type { LpgApiV1SchemasRouteAssignOrderRequest } from './models/lpg-api-v-1-schemas-route-assign-order-request';
+export type { MarkWhatsAppReadRequest } from './models/mark-whats-app-read-request';
 export type { MasterRouteActiveRequest } from './models/master-route-active-request';
 export type { MasterRouteDetailResponse } from './models/master-route-detail-response';
 export type { MasterRouteListResponse } from './models/master-route-list-response';
@@ -386,6 +387,8 @@ export type { WeighmentRecordListResponse } from './models/weighment-record-list
 export type { WeighmentRecordResponse } from './models/weighment-record-response';
 export type { WhatsAppConversationResponse } from './models/whats-app-conversation-response';
 export type { WhatsAppConversationSummaryResponse } from './models/whats-app-conversation-summary-response';
+export type { WhatsAppLatestUnreadResponse } from './models/whats-app-latest-unread-response';
 export type { WhatsAppMessageResponse } from './models/whats-app-message-response';
 export type { WhatsAppSettingsResponse } from './models/whats-app-settings-response';
 export type { WhatsAppTestResponse } from './models/whats-app-test-response';
+export type { WhatsAppUnreadResponse } from './models/whats-app-unread-response';

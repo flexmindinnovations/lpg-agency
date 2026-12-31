@@ -709,6 +709,10 @@ export type { SetWhatsappAssistantApiV1WhatsappConversationsConversationIdAssist
 export { setWhatsappAssistantApiV1WhatsappConversationsConversationIdAssistantPut as setWhatsappAssistantApiV1WhatsappConversationsConversationIdAssistantPut } from './fn/whats-app-inbox/set-whatsapp-assistant-api-v-1-whatsapp-conversations-conversation-id-assistant-put';
 export type { SendWhatsappReplyApiV1WhatsappConversationsConversationIdMessagesPost$Params as SendWhatsappReplyApiV1WhatsappConversationsConversationIdMessagesPost$Params } from './fn/whats-app-inbox/send-whatsapp-reply-api-v-1-whatsapp-conversations-conversation-id-messages-post';
 export { sendWhatsappReplyApiV1WhatsappConversationsConversationIdMessagesPost as sendWhatsappReplyApiV1WhatsappConversationsConversationIdMessagesPost } from './fn/whats-app-inbox/send-whatsapp-reply-api-v-1-whatsapp-conversations-conversation-id-messages-post';
+export type { MarkWhatsappReadApiV1WhatsappConversationsConversationIdReadPost$Params as MarkWhatsappReadApiV1WhatsappConversationsConversationIdReadPost$Params } from './fn/whats-app-inbox/mark-whatsapp-read-api-v-1-whatsapp-conversations-conversation-id-read-post';
+export { markWhatsappReadApiV1WhatsappConversationsConversationIdReadPost as markWhatsappReadApiV1WhatsappConversationsConversationIdReadPost } from './fn/whats-app-inbox/mark-whatsapp-read-api-v-1-whatsapp-conversations-conversation-id-read-post';
+export type { GetWhatsappUnreadApiV1WhatsappUnreadGet$Params as GetWhatsappUnreadApiV1WhatsappUnreadGet$Params } from './fn/whats-app-inbox/get-whatsapp-unread-api-v-1-whatsapp-unread-get';
+export { getWhatsappUnreadApiV1WhatsappUnreadGet as getWhatsappUnreadApiV1WhatsappUnreadGet } from './fn/whats-app-inbox/get-whatsapp-unread-api-v-1-whatsapp-unread-get';
 export type { LivenessHealthLiveGet$Params as LivenessHealthLiveGet$Params } from './fn/health/liveness-health-live-get';
 export { livenessHealthLiveGet as livenessHealthLiveGet } from './fn/health/liveness-health-live-get';
 export type { ReadinessHealthReadyGet$Params as ReadinessHealthReadyGet$Params } from './fn/health/readiness-health-ready-get';

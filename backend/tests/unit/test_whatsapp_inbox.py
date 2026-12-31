@@ -15,6 +15,7 @@ from lpg.application.whatsapp.inbox import (
     ChatMessage,
     ConversationRecord,
     GetConversationUseCase,
+    MarkConversationReadUseCase,
     SendStaffReplyUseCase,
     SetAssistantPausedUseCase,
 )
@@ -38,6 +39,10 @@ class FakeInbox:
         )
         self.sent: list[ChatMessage] = []
         self.paused_by: list[uuid.UUID | None] = []
+        self.read_up_to: list[datetime] = []
+
+    async def mark_read(self, conversation_id: uuid.UUID, *, up_to: datetime) -> None:  # noqa: ARG002
+        self.read_up_to.append(up_to)
 
     async def get_conversation(self, conversation_id: uuid.UUID) -> ConversationRecord | None:
         return self.record if conversation_id == self.record.id else None
@@ -102,6 +107,7 @@ async def test_a_reply_is_sent_logged_and_pauses_the_assistant() -> None:
     assert sender.sent == [("12345", PHONE, "On its way")]
     assert message.status == "sent"
     assert inbox.paused_by == [STAFF]
+    assert inbox.read_up_to == [message.created_at]
     assert uow.commits == 1
 
 
@@ -149,6 +155,16 @@ async def test_the_chat_says_until_when_it_can_be_answered() -> None:
     assert chat.reply_until == last + timedelta(hours=24)
     with pytest.raises(NotFoundError):
         await GetConversationUseCase(inbox).execute(uuid.uuid4())  # type: ignore[arg-type]
+
+
+async def test_marking_read_never_reaches_into_the_future() -> None:
+    inbox = FakeInbox(last_inbound_at=_recent())
+
+    await MarkConversationReadUseCase(inbox, FakeUnitOfWork()).execute(  # type: ignore[arg-type]
+        inbox.record.id, up_to=datetime.now(UTC) + timedelta(days=1)
+    )
+
+    assert inbox.read_up_to[0] <= datetime.now(UTC)
 
 
 async def test_hand_over_and_back() -> None:

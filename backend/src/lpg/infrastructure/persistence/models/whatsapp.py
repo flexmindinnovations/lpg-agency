@@ -55,6 +55,8 @@ class WhatsAppConversationModel(Base):
         DateTime(timezone=True), nullable=True
     )
     assistant_paused_by: Mapped[uuid.UUID | None] = mapped_column(Uuid(), nullable=True)
+    #: How far staff have read the chat; later inbound messages are unread.
+    staff_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     pending_quote: Mapped[dict[str, Any] | None] = mapped_column(JSONB(), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")

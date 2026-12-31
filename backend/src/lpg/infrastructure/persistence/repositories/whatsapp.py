@@ -13,14 +13,20 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import aliased
 
 from lpg.application.common.errors import ValidationError
 from lpg.application.whatsapp.credentials import StoredWhatsAppCredentials
-from lpg.application.whatsapp.inbox import ChatMessage, ConversationRecord, ConversationSummary
+from lpg.application.whatsapp.inbox import (
+    ChatMessage,
+    ConversationRecord,
+    ConversationSummary,
+    LatestUnread,
+    UnreadSummary,
+)
 from lpg.application.whatsapp.ports import ConversationEntry, PendingOrderQuote
 from lpg.infrastructure.persistence.models.customer import CustomerModel
 from lpg.infrastructure.persistence.models.identity import IdentityUserModel
@@ -31,6 +37,8 @@ from lpg.infrastructure.persistence.models.whatsapp import (
 )
 
 if TYPE_CHECKING:
+    from sqlalchemy import Select
+
     from lpg.application.customer.ports import FieldEncryptor
     from lpg.application.whatsapp.inbox import Sender
     from lpg.application.whatsapp.ports import InboundWhatsAppMessage
@@ -208,6 +216,12 @@ class SqlAlchemyWhatsAppInboxRepository:
         )
         rows = (await self._uow.session.execute(stmt)).all()
         customers = await self._customers_by_phone([c.phone_number for c, _ in rows])
+        unread = {
+            conversation_id: count
+            for conversation_id, _, count, _ in (
+                await self._uow.session.execute(self._unread_by_chat())
+            ).all()
+        }
         summaries = []
         for conversation, last in rows:
             customer = customers.get(conversation.phone_number)
@@ -221,9 +235,51 @@ class SqlAlchemyWhatsAppInboxRepository:
                     last_sender=_sender_of(last),
                     last_message_at=last.created_at,
                     assistant_paused=conversation.assistant_paused_at is not None,
+                    unread_count=unread.get(conversation.id, 0),
                 )
             )
         return summaries
+
+    def _unread_by_chat(self) -> Select[tuple[uuid.UUID, str, int, datetime]]:
+        """Per chat with unread customer messages: id, phone, count, newest."""
+        conversation = WhatsAppConversationModel
+        message = WhatsAppMessageModel
+        return (
+            select(
+                conversation.id,
+                conversation.phone_number,
+                func.count(message.id),
+                func.max(message.created_at),
+            )
+            .join(message, message.phone_number == conversation.phone_number)
+            .where(
+                message.direction == "inbound",
+                or_(
+                    conversation.staff_read_at.is_(None),
+                    message.created_at > conversation.staff_read_at,
+                ),
+            )
+            .group_by(conversation.id, conversation.phone_number)
+        )
+
+    async def unread_summary(self) -> UnreadSummary:
+        rows = (await self._uow.session.execute(self._unread_by_chat())).all()
+        if not rows:
+            return UnreadSummary(messages=0, latest=None)
+        conversation_id, phone, _, at = max(rows, key=lambda row: row[3])
+        customer = (await self._customers_by_phone([phone])).get(phone)
+        return UnreadSummary(
+            messages=sum(row[2] for row in rows),
+            latest=LatestUnread(conversation_id, customer[1] if customer else phone, at),
+        )
+
+    async def mark_read(self, conversation_id: uuid.UUID, *, up_to: datetime) -> None:
+        await self._uow.session.execute(
+            update(WhatsAppConversationModel)
+            .where(WhatsAppConversationModel.id == conversation_id)
+            # GREATEST ignores NULL, so a first read just takes `up_to`.
+            .values(staff_read_at=func.greatest(WhatsAppConversationModel.staff_read_at, up_to))
+        )
 
     async def get_conversation(self, conversation_id: uuid.UUID) -> ConversationRecord | None:
         stmt = select(WhatsAppConversationModel).where(

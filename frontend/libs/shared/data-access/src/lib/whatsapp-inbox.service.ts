@@ -6,6 +6,9 @@ import { getWhatsappConversationApiV1WhatsappConversationsConversationIdGet } fr
 import { listWhatsappConversationsApiV1WhatsappConversationsGet } from './generated/fn/whats-app-inbox/list-whatsapp-conversations-api-v-1-whatsapp-conversations-get';
 import { sendWhatsappReplyApiV1WhatsappConversationsConversationIdMessagesPost } from './generated/fn/whats-app-inbox/send-whatsapp-reply-api-v-1-whatsapp-conversations-conversation-id-messages-post';
 import { setWhatsappAssistantApiV1WhatsappConversationsConversationIdAssistantPut } from './generated/fn/whats-app-inbox/set-whatsapp-assistant-api-v-1-whatsapp-conversations-conversation-id-assistant-put';
+import { getWhatsappUnreadApiV1WhatsappUnreadGet } from './generated/fn/whats-app-inbox/get-whatsapp-unread-api-v-1-whatsapp-unread-get';
+import { markWhatsappReadApiV1WhatsappConversationsConversationIdReadPost } from './generated/fn/whats-app-inbox/mark-whatsapp-read-api-v-1-whatsapp-conversations-conversation-id-read-post';
+import type { WhatsAppUnreadResponse } from './generated/models/whats-app-unread-response';
 import type { WhatsAppConversationResponse } from './generated/models/whats-app-conversation-response';
 import type { WhatsAppConversationSummaryResponse } from './generated/models/whats-app-conversation-summary-response';
 import type { WhatsAppMessageResponse } from './generated/models/whats-app-message-response';
@@ -30,6 +33,21 @@ export class WhatsAppInboxService {
       this.config.rootUrl,
       { conversation_id: conversationId },
     ).pipe(map((res) => res.body));
+  }
+
+  unread(): Observable<WhatsAppUnreadResponse> {
+    return getWhatsappUnreadApiV1WhatsappUnreadGet(this.http, this.config.rootUrl).pipe(
+      map((res) => res.body),
+    );
+  }
+
+  /** `upTo` is the time of the newest message shown, so a later one stays unread. */
+  markRead(conversationId: string, upTo: string): Observable<void> {
+    return markWhatsappReadApiV1WhatsappConversationsConversationIdReadPost(
+      this.http,
+      this.config.rootUrl,
+      { conversation_id: conversationId, body: { up_to: upTo } },
+    ).pipe(map(() => undefined));
   }
 
   reply(conversationId: string, body: string): Observable<WhatsAppMessageResponse> {

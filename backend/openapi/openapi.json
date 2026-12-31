@@ -8134,6 +8134,20 @@
         "title": "LogoutRequest",
         "type": "object"
       },
+      "MarkWhatsAppReadRequest": {
+        "properties": {
+          "up_to": {
+            "format": "date-time",
+            "title": "Up To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "up_to"
+        ],
+        "title": "MarkWhatsAppReadRequest",
+        "type": "object"
+      },
       "MasterRouteActiveRequest": {
         "properties": {
           "is_active": {
@@ -17803,6 +17817,11 @@
           "phone_number": {
             "title": "Phone Number",
             "type": "string"
+          },
+          "unread_count": {
+            "default": 0,
+            "title": "Unread Count",
+            "type": "integer"
           }
         },
         "required": [
@@ -17814,6 +17833,31 @@
           "assistant_paused"
         ],
         "title": "WhatsAppConversationSummaryResponse",
+        "type": "object"
+      },
+      "WhatsAppLatestUnreadResponse": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "name",
+          "at"
+        ],
+        "title": "WhatsAppLatestUnreadResponse",
         "type": "object"
       },
       "WhatsAppMessageResponse": {
@@ -17964,6 +18008,29 @@
           "message"
         ],
         "title": "WhatsAppTestResponse",
+        "type": "object"
+      },
+      "WhatsAppUnreadResponse": {
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhatsAppLatestUnreadResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "WhatsAppUnreadResponse",
         "type": "object"
       },
       "lpg__api__v1__schemas__order__AssignOrderRequest": {
@@ -34627,6 +34694,73 @@
           }
         },
         "summary": "Reply to a customer (pauses the assistant for this chat)",
+        "tags": [
+          "WhatsApp Inbox"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/conversations/{conversation_id}/read": {
+      "post": {
+        "operationId": "mark_whatsapp_read_api_v1_whatsapp_conversations__conversation_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkWhatsAppReadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mark a chat as seen",
+        "tags": [
+          "WhatsApp Inbox"
+        ]
+      }
+    },
+    "/api/v1/whatsapp/unread": {
+      "get": {
+        "operationId": "get_whatsapp_unread_api_v1_whatsapp_unread_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppUnreadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Customer messages staff have not seen",
         "tags": [
           "WhatsApp Inbox"
         ]

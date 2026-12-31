@@ -56,7 +56,7 @@
           type="button"
           class="chat-row"
           [class.chat-row--active]="item.id === selectedId()"
-          [class.chat-row--unanswered]="item.last_sender === 'customer'"
+          [class.chat-row--unread]="item.unread_count"
           [attr.aria-current]="item.id === selectedId() ? 'true' : null"
           (click)="open(item.id)"
         >
@@ -82,8 +82,10 @@
               <span class="chip chip--staff">
                 <i class="pi pi-user" aria-hidden="true"></i> Staff
               </span>
-              } @if (item.last_sender === 'customer') {
-              <span class="dot" role="img" aria-label="Not answered"></span>
+              } @if (item.unread_count) {
+              <span class="count" [attr.aria-label]="item.unread_count + ' unread'"
+                >{{ item.unread_count > 99 ? '99+' : item.unread_count }}</span
+              >
               }
             </span>
           </span>

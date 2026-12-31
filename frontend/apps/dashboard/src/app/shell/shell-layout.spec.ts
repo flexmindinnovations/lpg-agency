@@ -1,8 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NEVER, of } from 'rxjs';
+import { NEVER, Subject, of } from 'rxjs';
+import { signal } from '@angular/core';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { AuthService, HARD_NAVIGATE } from '@lpg/shared/data-access';
+import {
+  AuthService,
+  AuthTokenStore,
+  HARD_NAVIGATE,
+  WhatsAppUnreadStore,
+} from '@lpg/shared/data-access';
 import { ShellLayout } from './shell-layout';
 
 describe('ShellLayout', () => {
@@ -11,6 +17,30 @@ describe('ShellLayout', () => {
       imports: [ShellLayout],
       providers: [provideRouter([]), MessageService, ConfirmationService],
     }).compileComponents();
+  });
+
+  it('badges WhatsApp with unread messages and announces a new one', () => {
+    const arrived$ = new Subject<{ name: string }>();
+    const principal = { permissions: new Set(['whatsapp:read']), role: 'agency_admin' };
+    TestBed.overrideProvider(AuthTokenStore, {
+      useValue: { principal: () => principal, accessToken: () => null },
+    });
+    TestBed.overrideProvider(WhatsAppUnreadStore, {
+      useValue: { count: signal(3), refresh: jest.fn(), arrived$ },
+    });
+    const add = jest.spyOn(TestBed.inject(MessageService), 'add');
+    const fixture = TestBed.createComponent(ShellLayout);
+    const shell = fixture.componentInstance as unknown as {
+      navGroups: () => readonly { items: readonly { label: string; badge?: unknown }[] }[];
+    };
+
+    const item = shell
+      .navGroups()
+      .flatMap((group) => group.items)
+      .find((i) => i.label === 'WhatsApp');
+    expect(item?.badge).toBe(3);
+    arrived$.next({ name: 'Meena' });
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ detail: 'From Meena' }));
   });
 
   it('renders', () => {
