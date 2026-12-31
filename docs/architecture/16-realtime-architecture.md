@@ -106,6 +106,7 @@ tenant:{tenant_id}:customer:{customer_id}    # a customer's own events
 tenant:{tenant_id}:driver:{user_id}          # a driver's assignments
 tenant:{tenant_id}:dispatch                  # dispatcher operational feed
 tenant:{tenant_id}:dashboard                 # KPI / live metrics
+tenant:{tenant_id}:billing                   # an invoice or online payment changed (ids only)
 ```
 
 The tenant prefix is **constructed server-side from the verified JWT claim**, never from client input. A client cannot name a channel; it names a *subscription intent* (e.g. "this order"), and the server builds the channel string. This makes cross-tenant subscription structurally impossible rather than merely rejected — the difference matters, because rejection logic can have bugs and string construction from a verified claim cannot.

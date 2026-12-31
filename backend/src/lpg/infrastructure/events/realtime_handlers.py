@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from lpg.domain.accounting.credit_note import RefundApproved
+from lpg.domain.accounting.invoice import InvoiceGenerated, PaymentCollected
+from lpg.domain.accounting.online_payment import OnlinePaymentReceived, OnlinePaymentUpdated
 from lpg.domain.delivery.driver import DriverRegistered, DriverStatusChanged
 from lpg.domain.delivery.route import (
     OrderAssignedToRoute,
@@ -61,6 +64,19 @@ def register_realtime_handlers(
         # know *an* order changed without subscribing per row.
         await publisher.publish(f"tenant:{tenant}:orders", message)
         await publish_dashboard_update(event)
+
+    async def on_billing_changed(event: Any) -> None:
+        """An invoice or online payment changed. Ids only; an event names the
+        order, the invoice, or both, and open screens match on either.
+        """
+        order_id = getattr(event, "order_id", None)
+        invoice_id = getattr(event, "invoice_id", None)
+        message = {
+            "type": "billing.changed",
+            "order_id": str(order_id) if order_id else None,
+            "invoice_id": str(invoice_id) if invoice_id else None,
+        }
+        await publisher.publish(f"tenant:{event.tenant_id}:billing", message)
 
     async def on_notification_created(event: InAppNotificationCreated) -> None:
         """Notify user of new in-app notification.
@@ -118,6 +134,16 @@ def register_realtime_handlers(
 
     # Notifications
     dispatcher.register(InAppNotificationCreated, on_notification_created)  # type: ignore[arg-type]
+
+    # Invoices and online payments
+    for billing_event in (
+        InvoiceGenerated,
+        PaymentCollected,
+        RefundApproved,
+        OnlinePaymentReceived,
+        OnlinePaymentUpdated,
+    ):
+        dispatcher.register(billing_event, on_billing_changed)
 
     # Route & Dispatch
     dispatcher.register(RoutePlanned, on_route_status_changed)  # type: ignore[arg-type]

@@ -7,12 +7,17 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, filter } from 'rxjs';
 import { Drawer } from 'primeng/drawer';
 import { Message } from 'primeng/message';
 import { Tag } from 'primeng/tag';
 import {
   OnlinePaymentService,
+  WebSocketService,
+  billingChanges$,
   type OnlinePaymentEventResponse,
   type OnlinePaymentResponse,
 } from '@lpg/shared/data-access';
@@ -332,14 +337,26 @@ export class OnlinePaymentsSection {
     effect(() => {
       const orderId = this.orderId();
       this.payments.set([]);
-      this.service.listForOrder(orderId).subscribe({
-        next: (items) => {
-          // A slower answer for an order we have since moved away from is dropped.
-          if (orderId === this.orderId()) this.payments.set(items);
-        },
-        // The section is extra detail: if it cannot load, show nothing rather than an error.
-        error: () => undefined,
-      });
+      untracked(() => this.load(orderId));
+    });
+    // A payment arrived, failed or closed while the screen is open.
+    billingChanges$(inject(WebSocketService))
+      .pipe(
+        filter((change) => !change || change.order_id === this.orderId()),
+        debounceTime(300),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.load(this.orderId()));
+  }
+
+  private load(orderId: string): void {
+    this.service.listForOrder(orderId).subscribe({
+      next: (items) => {
+        // A slower answer for an order we have since moved away from is dropped.
+        if (orderId === this.orderId()) this.payments.set(items);
+      },
+      // The section is extra detail: if it cannot load, show nothing rather than an error.
+      error: () => undefined,
     });
   }
 
