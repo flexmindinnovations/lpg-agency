@@ -19,6 +19,7 @@ describe('WhatsAppInbox', () => {
     last_sender: 'customer' as const,
     last_message_at: '2026-12-31T10:00:00Z',
     assistant_paused: false,
+    unread_count: 2,
   };
   const chat = {
     id: 'c1',
@@ -39,6 +40,8 @@ describe('WhatsAppInbox', () => {
       get: jest.fn(() => of(options.chat ?? chat)),
       reply: jest.fn(() => of({ status: 'sent' })),
       setAssistantPaused: jest.fn(() => of(undefined)),
+      markRead: jest.fn(() => of(undefined)),
+      unread: jest.fn(() => of({ messages: 0, latest: null })),
     };
     const messages$ = new Subject<{ type: string }>();
     const notify = { error: jest.fn() };
@@ -162,5 +165,15 @@ describe('WhatsAppInbox', () => {
     expect(element.textContent).toContain('This chat did not load');
     button('Try again')?.click();
     expect(service.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the unread count, and marks a chat read once when it is opened', () => {
+    const { fixture, element, service, messages$, openChat } = create();
+    expect(element.querySelector('.count')?.textContent?.trim()).toBe('2');
+    openChat();
+    messages$.next({ type: 'whatsapp.changed' });
+    fixture.detectChanges();
+    expect(service.markRead).toHaveBeenCalledTimes(1);
+    expect(service.markRead).toHaveBeenCalledWith('c1', '2026-12-31');
   });
 });

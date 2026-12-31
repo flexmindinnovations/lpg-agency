@@ -10,4 +10,5 @@ export interface WhatsAppConversationSummaryResponse {
   last_message_at: string;
   last_sender: 'customer' | 'assistant' | 'staff';
   phone_number: string;
+  unread_count?: number;
 }

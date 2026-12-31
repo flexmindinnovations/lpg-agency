@@ -14,7 +14,7 @@ import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { map, merge } from 'rxjs';
+import { fromEvent, map, merge } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { IconField } from 'primeng/iconfield';
 import { InputIcon } from 'primeng/inputicon';
@@ -34,6 +34,7 @@ import {
   NotifyService,
   WebSocketService,
   WhatsAppInboxService,
+  WhatsAppUnreadStore,
   errorMessageFor,
   type WhatsAppConversationResponse,
   type WhatsAppConversationSummaryResponse,
@@ -86,6 +87,9 @@ export class WhatsAppInbox implements OnInit {
   private readonly tokenStore = inject(AuthTokenStore);
   private readonly realtime = inject(WebSocketService);
   private readonly notify = inject(NotifyService);
+  private readonly unread = inject(WhatsAppUnreadStore);
+  /** Per chat, the newest customer message already reported as seen. */
+  private readonly seen = new Map<string, string>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly thread = viewChild<ElementRef<HTMLElement>>('thread');
 
@@ -169,6 +173,10 @@ export class WhatsAppInbox implements OnInit {
       .subscribe((changed) => {
         if (changed) this.refresh();
       });
+    // A chat left open in a background tab counts as seen when the tab returns.
+    fromEvent(document, 'visibilitychange')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.markSeen());
     this.refresh();
   }
 
@@ -250,10 +258,30 @@ export class WhatsAppInbox implements OnInit {
         if (id !== this.selectedId()) return;
         this.chat.set(chat);
         this.chatError.set(null);
+        this.markSeen();
       },
       error: (error) => {
         if (id === this.selectedId()) this.fail(this.chatError, this.chat() !== null, error);
       },
+    });
+  }
+
+  /** Reports the open chat as read, once for each new customer message. */
+  private markSeen(): void {
+    const chat = this.chat();
+    if (!chat || document.visibilityState === 'hidden') return;
+    const newest = [...chat.messages].reverse().find((m) => m.sender === 'customer')?.created_at;
+    if (!newest || this.seen.get(chat.id) === newest) return;
+    this.seen.set(chat.id, newest);
+    this.service.markRead(chat.id, newest).subscribe({
+      next: () => {
+        this.chats.update((chats) =>
+          chats.map((c) => (c.id === chat.id ? { ...c, unread_count: 0 } : c)),
+        );
+        this.unread.refresh();
+      },
+      // Tried again the next time the chat loads.
+      error: () => this.seen.delete(chat.id),
     });
   }
 

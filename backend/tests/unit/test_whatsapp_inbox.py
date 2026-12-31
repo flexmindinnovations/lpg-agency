@@ -15,12 +15,15 @@ from lpg.application.whatsapp.inbox import (
     ChatMessage,
     ConversationRecord,
     GetConversationUseCase,
+    MarkConversationReadUseCase,
     SendStaffReplyUseCase,
     SetAssistantPausedUseCase,
 )
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+
+    from lpg.application.whatsapp.ports import Choice
 
 PHONE = "+919876543210"
 STAFF = uuid.uuid4()
@@ -38,6 +41,10 @@ class FakeInbox:
         )
         self.sent: list[ChatMessage] = []
         self.paused_by: list[uuid.UUID | None] = []
+        self.read_up_to: list[datetime] = []
+
+    async def mark_read(self, conversation_id: uuid.UUID, *, up_to: datetime) -> None:  # noqa: ARG002
+        self.read_up_to.append(up_to)
 
     async def get_conversation(self, conversation_id: uuid.UUID) -> ConversationRecord | None:
         return self.record if conversation_id == self.record.id else None
@@ -75,6 +82,17 @@ class FakeSender:
         self.message_id = message_id
         self.sent: list[tuple[str, str, str]] = []
 
+    async def send_choices(
+        self,
+        *,
+        phone_number_id: str,
+        to: str,
+        body: str,
+        choices: tuple[Choice, ...],  # noqa: ARG002
+        button_label: str,  # noqa: ARG002
+    ) -> str | None:
+        return await self.send_text(phone_number_id=phone_number_id, to=to, body=body)
+
     async def send_text(self, *, phone_number_id: str, to: str, body: str) -> str | None:
         self.sent.append((phone_number_id, to, body))
         return self.message_id
@@ -102,6 +120,7 @@ async def test_a_reply_is_sent_logged_and_pauses_the_assistant() -> None:
     assert sender.sent == [("12345", PHONE, "On its way")]
     assert message.status == "sent"
     assert inbox.paused_by == [STAFF]
+    assert inbox.read_up_to == [message.created_at]
     assert uow.commits == 1
 
 
@@ -149,6 +168,16 @@ async def test_the_chat_says_until_when_it_can_be_answered() -> None:
     assert chat.reply_until == last + timedelta(hours=24)
     with pytest.raises(NotFoundError):
         await GetConversationUseCase(inbox).execute(uuid.uuid4())  # type: ignore[arg-type]
+
+
+async def test_marking_read_never_reaches_into_the_future() -> None:
+    inbox = FakeInbox(last_inbound_at=_recent())
+
+    await MarkConversationReadUseCase(inbox, FakeUnitOfWork()).execute(  # type: ignore[arg-type]
+        inbox.record.id, up_to=datetime.now(UTC) + timedelta(days=1)
+    )
+
+    assert inbox.read_up_to[0] <= datetime.now(UTC)
 
 
 async def test_hand_over_and_back() -> None:

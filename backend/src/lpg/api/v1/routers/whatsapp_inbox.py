@@ -3,6 +3,8 @@ phone number appears in a URL or an access log.
 
 - `GET  /whatsapp/conversations`                  — chats, newest first (`whatsapp:read`).
 - `GET  /whatsapp/conversations/{id}`             — one chat (`whatsapp:read`).
+- `GET  /whatsapp/unread`                         — unread count (`whatsapp:read`).
+- `POST /whatsapp/conversations/{id}/read`        — mark seen (`whatsapp:read`).
 - `POST /whatsapp/conversations/{id}/messages`    — reply (`whatsapp:reply`).
 - `PUT  /whatsapp/conversations/{id}/assistant`   — take over / hand back (`whatsapp:reply`).
 """
@@ -24,11 +26,13 @@ from lpg.api.v1.dependencies.whatsapp import (
     get_whatsapp_inbox_repository,
 )
 from lpg.api.v1.schemas.whatsapp_inbox import (
+    MarkWhatsAppReadRequest,
     SendWhatsAppReplyRequest,
     SetWhatsAppAssistantRequest,
     WhatsAppConversationResponse,
     WhatsAppConversationSummaryResponse,
     WhatsAppMessageResponse,
+    WhatsAppUnreadResponse,
 )
 from lpg.application.common.ports import UnitOfWork
 from lpg.application.identity.ports import AuthenticatedPrincipal
@@ -36,6 +40,7 @@ from lpg.application.whatsapp.inbox import (
     CONVERSATION_LIMIT,
     AgencyLineProvider,
     GetConversationUseCase,
+    MarkConversationReadUseCase,
     SendStaffReplyUseCase,
     SetAssistantPausedUseCase,
     WhatsAppInboxRepository,
@@ -83,6 +88,35 @@ async def get_whatsapp_conversation(
         reply_until=chat.reply_until,
         messages=[WhatsAppMessageResponse(**asdict(m)) for m in chat.messages],
     )
+
+
+@router.get(
+    "/whatsapp/unread",
+    response_model=WhatsAppUnreadResponse,
+    dependencies=[_READ],
+    summary="Customer messages staff have not seen",
+)
+async def get_whatsapp_unread(repository: Repository) -> WhatsAppUnreadResponse:
+    return WhatsAppUnreadResponse(**asdict(await repository.unread_summary()))
+
+
+@router.post(
+    "/whatsapp/conversations/{conversation_id}/read",
+    status_code=204,
+    dependencies=[_READ],
+    summary="Mark a chat as seen",
+)
+async def mark_whatsapp_read(
+    conversation_id: uuid.UUID,
+    body: MarkWhatsAppReadRequest,
+    repository: Repository,
+    unit_of_work: Annotated[UnitOfWork, Depends(get_unit_of_work)],
+    notify: Annotated[Callable[[], Awaitable[None]], Depends(get_whatsapp_inbox_notifier)],
+) -> None:
+    await MarkConversationReadUseCase(repository, unit_of_work).execute(
+        conversation_id, up_to=body.up_to
+    )
+    await notify()
 
 
 @router.post(

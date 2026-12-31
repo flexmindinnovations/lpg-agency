@@ -105,7 +105,7 @@
   white-space: nowrap;
 }
 .chat-row__name,
-.chat-row--unanswered .chat-row__last {
+.chat-row--unread .chat-row__last {
   font-weight: 600;
 }
 .chat-row__time {
@@ -116,7 +116,7 @@
   color: var(--color-text-secondary);
   font-size: var(--typography-body-small-font-size);
 }
-.chat-row--unanswered .chat-row__last {
+.chat-row--unread .chat-row__last {
   color: var(--color-text-primary);
 }
 
@@ -143,12 +143,18 @@
 .chip i {
   font-size: inherit;
 }
-.dot {
+.count {
+  display: inline-grid;
+  place-items: center;
   flex: none;
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-inline: var(--spacing-xs);
   border-radius: var(--radius-full);
-  background: var(--color-status-success);
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+  font-size: var(--typography-caption-font-size);
+  font-weight: 600;
 }
 
 .conversation__header {

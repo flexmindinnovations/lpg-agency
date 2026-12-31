@@ -2101,3 +2101,24 @@ only when that number is routed to the agency.
 **Consequences:** A paused chat gets no automatic answer until it is resumed;
 the screen says so and the list marks it. Writing after 24 hours would need
 approved message templates, which are not built.
+
+---
+
+## ADR-088: WhatsApp Menu: Buttons Follow Fixed Steps, Typed Questions Go to the Assistant
+
+**Status:** Accepted (2026-12-31). Extends ADR-055.
+
+**Context:** Every message went to the model, so a routine booking cost tokens,
+failed without an AI key and depended on the customer typing clearly.
+
+**Decision:** A registered customer picks a language once and gets a menu of
+WhatsApp buttons and lists. Taps follow fixed steps that call the same customer
+tools as the assistant, with no model call; typed questions still go to the
+model. A button's id carries the step, so the only stored state is the language
+and an awaited complaint description. A confirm button names its quote, so an
+old one cannot book a newer order.
+
+**Consequences:** The options are a list in code; changing them needs a
+deployment. Menu text lives in three languages in `application/whatsapp/texts.py`,
+while errors from business rules are still in English. "Talk to staff" pauses
+the assistant and the menu until staff resume the chat.

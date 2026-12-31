@@ -11,6 +11,8 @@ Order of work, each step only if the one before allows it:
    `whatsapp_ai_enabled` Tenant Configuration key.
    If staff have taken the chat over (ADR-087), stop the same way.
 3. If the number belongs to no customer, send a fixed reply. No model call.
+   A button tap, a greeting or the first ever message gets the menu (ADR-088,
+   `menu.py`). No model call, so no budget either.
 4. If today's AI token budget (`ai_daily_token_budget`, shared with the AI
    Command Center) is spent, send a fixed reply. No model call.
 5. Run the model with the conversation history and the customer tools.
@@ -23,7 +25,7 @@ assistant cannot help.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -34,6 +36,9 @@ from lpg.application.tenant.tenant_configuration import (
     GetEffectiveTenantConfigurationQuery,
     GetEffectiveTenantConfigurationUseCase,
 )
+from lpg.application.whatsapp.menu import CustomerMenu, CustomerProfile, MenuReply, readable
+from lpg.application.whatsapp.ports import ConversationMenuState
+from lpg.application.whatsapp.texts import LANGUAGES
 from lpg.application.whatsapp.tools import (
     CUSTOMER_TOOLS,
     CustomerToolContext,
@@ -102,11 +107,17 @@ _SYSTEM_PROMPT = (
 )
 
 
-def _system_prompt(at: datetime) -> str:
+def _system_prompt(at: datetime, language: str | None) -> str:
     today = business_date(at)
+    chosen = (
+        f"\n\nThe customer chose {LANGUAGES[language]} ({language}) as their language: "
+        "reply in it unless they write in another."
+        if language in LANGUAGES
+        else ""
+    )
     return (
         f"{_SYSTEM_PROMPT}\n\nToday is {today:%A}, {today.isoformat()} in India. Work out "
-        "'today', 'tomorrow' and weekday names from this date."
+        f"'today', 'tomorrow' and weekday names from this date.{chosen}"
     )
 
 
@@ -119,6 +130,7 @@ class HandleInboundWhatsAppMessageResult:
         "unknown_customer",
         "budget_exceeded",
         "provider_error",
+        "menu",
         "answered",
     ]
     reply: str | None
@@ -132,6 +144,8 @@ class _Preflight:
     budget_left: bool
     history: list[ConversationEntry]
     with_staff: bool = False
+    profile: CustomerProfile | None = None
+    menu: ConversationMenuState = field(default_factory=ConversationMenuState)
 
 
 class HandleInboundWhatsAppMessageUseCase:
@@ -183,12 +197,6 @@ class HandleInboundWhatsAppMessageUseCase:
             return HandleInboundWhatsAppMessageResult(
                 outcome="unknown_customer", reply=UNKNOWN_CUSTOMER_REPLY
             )
-        if not preflight.budget_left:
-            await self._reply(message, UNAVAILABLE_REPLY, run_status="budget_exceeded")
-            return HandleInboundWhatsAppMessageResult(
-                outcome="budget_exceeded", reply=UNAVAILABLE_REPLY
-            )
-
         ctx = CustomerToolContext(
             tenant_id=self._tenant_id,
             customer_id=preflight.customer_id,
@@ -198,13 +206,29 @@ class HandleInboundWhatsAppMessageUseCase:
             scope_factory=self._scope_factories(preflight.actor_id),
             payment_links=self._payment_links,
         )
+        assert preflight.profile is not None  # set together with the customer
+        menu = CustomerMenu(ctx, profile=preflight.profile, language=preflight.menu.language)
+        menu_reply = await menu.handle(
+            message_text=message.text,
+            reply_id=message.reply_id,
+            awaiting=preflight.menu.awaiting,
+        )
+        if menu_reply is not None:
+            body = await self._send_menu(message, menu_reply)
+            return HandleInboundWhatsAppMessageResult(outcome="menu", reply=body)
+
+        if not preflight.budget_left:
+            await self._reply(message, UNAVAILABLE_REPLY, run_status="budget_exceeded")
+            return HandleInboundWhatsAppMessageResult(
+                outcome="budget_exceeded", reply=UNAVAILABLE_REPLY
+            )
 
         async def tool_executor(name: str, arguments: dict[str, object]) -> dict[str, object]:
             return await execute_customer_tool(ctx, name, dict(arguments))
 
         started = time.monotonic()
         result = await self._gateway.run_with_tools(
-            system_prompt=_system_prompt(turn_started_at),
+            system_prompt=_system_prompt(turn_started_at, preflight.menu.language),
             user_prompt=message.text,
             tools=tuple(tool.declaration for tool in CUSTOMER_TOOLS),
             tool_executor=tool_executor,
@@ -271,6 +295,8 @@ class HandleInboundWhatsAppMessageUseCase:
             actor_id=customer.identity_user_id or customer.id,
             budget_left=used_today < budget,
             history=history,
+            profile=CustomerProfile(name=customer.full_name, active=customer.status == "active"),
+            menu=await scope.conversations.menu_state(message.from_phone),
         )
 
     async def _is_switched_on(self, scope: WhatsAppScope) -> bool:
@@ -335,6 +361,33 @@ class HandleInboundWhatsAppMessageUseCase:
                 )
             await scope.unit_of_work.commit()
         await self._changed()
+
+    async def _send_menu(self, message: InboundWhatsAppMessage, reply: MenuReply) -> str:
+        if reply.choices:
+            wa_message_id = await self._sender.send_choices(
+                phone_number_id=message.phone_number_id,
+                to=message.from_phone,
+                body=reply.body,
+                choices=reply.choices,
+                button_label=reply.button_label,
+            )
+        else:
+            wa_message_id = await self._sender.send_text(
+                phone_number_id=message.phone_number_id,
+                to=message.from_phone,
+                body=reply.body,
+            )
+        body = readable(reply)
+        async with self._scope_factory() as scope:
+            await scope.conversations.record_outbound(
+                to_phone=message.from_phone,
+                body=body,
+                wa_message_id=wa_message_id,
+                status="sent" if wa_message_id is not None else "failed",
+            )
+            await scope.unit_of_work.commit()
+        await self._changed()
+        return body
 
     async def _changed(self) -> None:
         if self._on_change is not None:

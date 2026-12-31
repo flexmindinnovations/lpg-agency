@@ -42,6 +42,23 @@ class ConversationSummary:
     last_sender: Sender
     last_message_at: datetime
     assistant_paused: bool
+    #: Customer messages staff have not seen.
+    unread_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class LatestUnread:
+    conversation_id: uuid.UUID
+    #: The customer's name, else their number.
+    name: str
+    at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class UnreadSummary:
+    messages: int
+    #: The newest unread message, so a screen can announce it.
+    latest: LatestUnread | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +101,12 @@ class WhatsAppInboxRepository(Protocol):
 
     async def list_messages(self, phone: str, *, limit: int) -> list[ChatMessage]:
         """The latest `limit` messages, oldest first."""
+        ...
+
+    async def unread_summary(self) -> UnreadSummary: ...
+
+    async def mark_read(self, conversation_id: uuid.UUID, *, up_to: datetime) -> None:
+        """Never moves the mark backwards."""
         ...
 
     async def record_staff_message(
@@ -191,8 +214,23 @@ class SendStaffReplyUseCase:
             sent_by=staff_id,
         )
         await self._repository.set_assistant_paused(record.phone_number, paused_by=staff_id)
+        # Answering a chat means it has been seen.
+        await self._repository.mark_read(record.id, up_to=message.created_at)
         await self._unit_of_work.commit()
         return message
+
+
+class MarkConversationReadUseCase:
+    def __init__(self, repository: WhatsAppInboxRepository, unit_of_work: UnitOfWork) -> None:
+        self._repository = repository
+        self._unit_of_work = unit_of_work
+
+    async def execute(self, conversation_id: uuid.UUID, *, up_to: datetime) -> None:
+        """`up_to` is the time of the newest message the screen showed, so one
+        that arrived meanwhile stays unread."""
+        record = await _require(self._repository, conversation_id)
+        await self._repository.mark_read(record.id, up_to=min(up_to, datetime.now(UTC)))
+        await self._unit_of_work.commit()
 
 
 class SetAssistantPausedUseCase:

@@ -8,6 +8,8 @@ LPG Agency Management Platform
 
 ## Current Phase
 
+**2026-12-31 update:** WhatsApp menu with buttons and a language choice (ADR-088): [`planning/features/93-whatsapp-menu/`](./features/93-whatsapp-menu/STATUS.md).
+
 **2026-12-31 update:** WhatsApp inbox: admins read chats and the assistant's answers, reply, and take a chat over (ADR-087): [`planning/features/92-whatsapp-inbox/`](./features/92-whatsapp-inbox/STATUS.md).
 
 **2026-12-31 update:** WhatsApp readiness fixes (double booking, one on/off switch per agency number, India date, cylinder holding cap): [`planning/features/91-whatsapp-readiness-fixes/`](./features/91-whatsapp-readiness-fixes/STATUS.md). Still not tried against Meta.
