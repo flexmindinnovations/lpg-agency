@@ -5,7 +5,7 @@
 
 # Pinned by digest so a new upstream push cannot silently invalidate the
 # `npm ci` layer; Dependabot proposes updates weekly.
-FROM node:24-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS build
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 WORKDIR /app
 
 ENV NX_DAEMON=false \
