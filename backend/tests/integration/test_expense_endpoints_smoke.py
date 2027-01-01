@@ -358,7 +358,8 @@ class TestWhoMayDoWhat:
 
 
 def _period() -> dict[str, str]:
-    return {"date_from": THIS_MONTH_START, "date_to": TODAY.isoformat()}
+    # Expenses are dated yesterday, which on the 1st is still last month.
+    return {"date_from": min(THIS_MONTH_START, YESTERDAY), "date_to": TODAY.isoformat()}
 
 
 class TestBillPhoto:

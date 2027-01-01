@@ -227,6 +227,27 @@
           <span>{{ part.text }}</span>
           } } }
         </span>
+        @if (item.options.length) {
+        <ul class="options" aria-label="Choices sent to the customer">
+          @for (option of item.options; track $index) {
+          <li>
+            @if (canReply() && current.reply_until) {
+            <button
+              type="button"
+              class="option option--action"
+              pTooltip="Put in your reply"
+              tooltipPosition="left"
+              (click)="useOption(option)"
+            >
+              {{ option }}
+            </button>
+            } @else {
+            <span class="option">{{ option }}</span>
+            }
+          </li>
+          }
+        </ul>
+        }
         <span class="bubble__meta">
           <time [attr.datetime]="item.message.created_at"
             >{{ item.message.created_at | date: 'h:mm a' }}</time
@@ -249,6 +270,7 @@
       } @else if (current.reply_until) {
       <div class="composer">
         <textarea
+          #composer
           pTextarea
           rows="1"
           maxlength="4096"

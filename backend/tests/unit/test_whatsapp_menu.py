@@ -82,7 +82,9 @@ async def test_language_is_asked_once_and_remembered(world: World) -> None:  # n
     assert chat.ids == ["lang:en", "lang:hi", "lang:mr"]
 
     assert "नमस्ते Asha" in await chat.tap("lang:hi")
-    assert chat.ids == [option for option, _ in MENU]
+    assert chat.ids == ["book", "track", "more:menu"]
+    await chat.tap("more:menu")
+    assert chat.ids == [option for option, _ in MENU][2:]
     assert "नमस्ते" in await chat.say("Hi!")
     assert await chat.say("when will it come?") == "from the assistant"
     assert "हिन्दी (hi)" in chat.gateway.seen_system_prompt
@@ -101,8 +103,11 @@ async def test_a_refill_is_booked_by_tapping(world: World) -> None:  # noqa: F81
     await chat.say("menu")
     await chat.tap("book")
     await chat.tap(f"cyl:{world.cylinder.id}")
-    assert len(chat.ids) == 5
-    await chat.tap(chat.ids[1])
+    assert chat.ids[2] == f"more:cyl:{world.cylinder.id}"
+    two = chat.ids[1]
+    await chat.tap(chat.ids[2])
+    assert [i.rsplit(":", 1)[1] for i in chat.ids] == ["3", "4", "5"]
+    await chat.tap(two)
     assert len(chat.ids) == 3
     summary = await chat.tap(chat.ids[0])
 
@@ -113,6 +118,13 @@ async def test_a_refill_is_booked_by_tapping(world: World) -> None:  # noqa: F81
     [order] = world.orders.orders
     assert order.booking_source == "whatsapp"
     assert chat.gateway.results == []
+
+
+async def test_button_choices_keep_their_details_in_the_message(world: World) -> None:  # noqa: F811
+    chat = Chat(world)
+    body = await chat.tap("book")
+    assert "14.2 kg Domestic: ₹903.00" in body
+    assert chat.ids == [f"cyl:{world.cylinder.id}"]
 
 
 async def test_an_old_confirm_button_books_nothing(world: World) -> None:  # noqa: F811
@@ -181,6 +193,7 @@ def test_every_sentence_is_written_in_every_language(key: str) -> None:
 
 def test_labels_fit_whatsapps_limits() -> None:
     for language in LANGUAGES:
+        assert len(texts.text("more", language)) <= 20
         for _option, label in MENU:
             assert len(texts.text(label, language)) <= 24
         for key in ("confirm", "change", "cancel", "today", "tomorrow", "day_after", "menu"):

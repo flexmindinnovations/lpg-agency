@@ -1,5 +1,19 @@
 /** Small pure helpers for how a chat reads. */
 
+/** How the assistant's menu choices are written into a message (ADR-088). */
+const OPTION_MARK = '▫️ ';
+
+/** Splits a menu message into its words and the choices the customer was given. */
+export function splitOptions(body: string): { text: string; options: string[] } {
+  const lines = body.split('\n');
+  let first = lines.length;
+  while (first > 0 && lines[first - 1].startsWith(OPTION_MARK)) first--;
+  return {
+    text: lines.slice(0, first).join('\n'),
+    options: lines.slice(first).map((line) => line.slice(OPTION_MARK.length)),
+  };
+}
+
 export interface TextSegment {
   text: string;
   style: 'plain' | 'bold' | 'italic' | 'strike';

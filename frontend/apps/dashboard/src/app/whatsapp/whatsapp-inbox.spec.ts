@@ -176,4 +176,27 @@ describe('WhatsAppInbox', () => {
     expect(service.markRead).toHaveBeenCalledTimes(1);
     expect(service.markRead).toHaveBeenCalledWith('c1', '2026-12-31');
   });
+
+  const menuChat = (reply_until: string | null) => ({
+    ...chat,
+    reply_until,
+    messages: [{ ...chat.messages[1], body: 'How can we help?\n▫️ Book a refill' }],
+  });
+
+  it('draws menu choices as buttons that start a reply', () => {
+    const { element, openChat, button, component } = create({
+      chat: menuChat('2027-01-01T10:00:00Z'),
+    });
+    openChat();
+    expect(element.querySelector('.bubble__body')?.textContent).not.toContain('▫️');
+    button('Book a refill')?.click();
+    expect(component.draft.value).toBe('Book a refill');
+  });
+
+  it('shows the choices as plain rows when no reply is possible', () => {
+    const { element, openChat, button } = create({ chat: menuChat(null) });
+    openChat();
+    expect(element.querySelector('.option')?.textContent?.trim()).toBe('Book a refill');
+    expect(button('Book a refill')).toBeUndefined();
+  });
 });

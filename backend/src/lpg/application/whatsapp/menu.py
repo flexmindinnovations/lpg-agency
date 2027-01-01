@@ -3,6 +3,10 @@
 Buttons follow fixed steps with no model call, so they cost no AI tokens and
 work without an AI key. Typed questions still go to the assistant.
 
+WhatsApp shows up to three buttons, or a list behind one button, never both.
+So a longer set of choices shows its first two as buttons and the rest behind
+"More options" (`_fit`), whose id names the step to rebuild them from.
+
 A button's id carries the whole step (`qty:<cylinder>:2`), so nothing needs
 remembering between taps. The one exception is a complaint's description,
 which is typed: the conversation's `awaiting` field holds the category.
@@ -71,6 +75,10 @@ _OPEN_STATUSES = frozenset(
 _DAYS = ("today", "tomorrow", "day_after")
 #: WhatsApp's limit on list rows.
 _MAX_ROWS = 10
+#: WhatsApp's limits on reply buttons.
+_MAX_BUTTONS = 3
+_MAX_BUTTON_TITLE = 20
+_MORE = "more:"
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,17 +115,19 @@ class CustomerMenu:
             chosen = reply_id.removeprefix("lang:")
             if chosen in LANGUAGES:
                 await self._save(language=chosen)
-                return self._main_menu()
+                return self._fit(self._main_menu(), "menu")
         if self._language is None or (reply_id is None and word in _LANGUAGE_WORDS):
             await self._await(None)
             return self._language_choice()
         if reply_id is not None:
             if awaiting is not None:
                 await self._await(None)
-            return await self._step(reply_id)
+            if reply_id.startswith(_MORE):
+                return await self._rest(reply_id.removeprefix(_MORE))
+            return self._fit(await self._step(reply_id), reply_id)
         if wants_menu:
             await self._await(None)
-            return self._main_menu()
+            return self._fit(self._main_menu(), "menu")
         if awaiting is not None and awaiting.startswith("complaint:"):
             await self._await(None)
             return await self._raise(awaiting.removeprefix("complaint:"), message_text)
@@ -149,6 +159,29 @@ class CustomerMenu:
 
     def _failed(self, result: dict[str, object]) -> MenuReply:
         return self._with_menu(f"{self._t('failed')}\n{result['error']}")
+
+    def _fit(self, reply: MenuReply, step: str) -> MenuReply:
+        """Puts choices on buttons where WhatsApp's limits allow it."""
+        if not reply.choices or any(len(c.title) > _MAX_BUTTON_TITLE for c in reply.choices):
+            return reply
+        shown = reply.choices
+        if len(shown) > _MAX_BUTTONS:
+            shown = shown[: _MAX_BUTTONS - 1]
+        # A button has no second line, so prices and order details join the words.
+        details = [f"{c.title}: {c.description}" for c in shown if c.description]
+        body = "\n".join([reply.body, *([""] if details else []), *details])
+        buttons = tuple(Choice(c.id, c.title) for c in shown)
+        if len(reply.choices) > len(shown):
+            buttons += (Choice(f"{_MORE}{step}", self._t("more")),)
+        return MenuReply(body, buttons, reply.button_label)
+
+    async def _rest(self, step: str) -> MenuReply:
+        """The choices that did not fit on buttons, as a list. Only steps that
+        read can have more than three, so running one again changes nothing."""
+        reply = await self._step(step)
+        if len(reply.choices) <= _MAX_BUTTONS:
+            return self._fit(reply, step)
+        return MenuReply(reply.body, reply.choices[_MAX_BUTTONS - 1 :], self._t("choose"))
 
     # --------------------------------------------------------------- state
 

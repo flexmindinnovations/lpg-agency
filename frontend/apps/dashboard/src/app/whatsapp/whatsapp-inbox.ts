@@ -39,7 +39,14 @@ import {
   type WhatsAppConversationResponse,
   type WhatsAppConversationSummaryResponse,
 } from '@lpg/shared/data-access';
-import { TextSegment, dayLabel, formatSegments, initials, listTime } from './chat-format';
+import {
+  TextSegment,
+  dayLabel,
+  formatSegments,
+  initials,
+  listTime,
+  splitOptions,
+} from './chat-format';
 
 type ChatFilter = 'all' | 'unanswered' | 'staff';
 type Message = WhatsAppConversationResponse['messages'][number];
@@ -52,6 +59,8 @@ interface ThreadItem {
   /** First of a run from the same writer: it carries the name and the tail. */
   first: boolean;
   segments: TextSegment[];
+  /** The menu choices sent with the assistant's message. */
+  options: string[];
 }
 
 /**
@@ -92,6 +101,7 @@ export class WhatsAppInbox implements OnInit {
   private readonly seen = new Map<string, string>();
   private readonly destroyRef = inject(DestroyRef);
   private readonly thread = viewChild<ElementRef<HTMLElement>>('thread');
+  private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('composer');
 
   protected readonly initials = initials;
   protected readonly listTime = listTime;
@@ -136,11 +146,16 @@ export class WhatsAppInbox implements OnInit {
     return (this.chat()?.messages ?? []).map((message) => {
       const nextDay = dayLabel(message.created_at);
       const nextWriter = `${message.sender}:${message.sender_name ?? ''}`;
+      const { text, options } =
+        message.sender === 'assistant'
+          ? splitOptions(message.body)
+          : { text: message.body, options: [] };
       const item: ThreadItem = {
         message,
         day: nextDay === day ? null : nextDay,
         first: nextDay !== day || nextWriter !== writer,
-        segments: formatSegments(message.body),
+        segments: formatSegments(text),
+        options,
       };
       day = nextDay;
       writer = nextWriter;
@@ -200,6 +215,12 @@ export class WhatsAppInbox implements OnInit {
     if ((event as KeyboardEvent).shiftKey) return;
     event.preventDefault();
     this.send();
+  }
+
+  /** Starts a reply with the words of a menu choice. */
+  protected useOption(option: string): void {
+    this.draft.setValue(option);
+    this.composer()?.nativeElement.focus();
   }
 
   protected send(): void {

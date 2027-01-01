@@ -1,4 +1,4 @@
-import { dayLabel, formatSegments, initials, listTime } from './chat-format';
+import { dayLabel, formatSegments, initials, listTime, splitOptions } from './chat-format';
 
 describe('chat format', () => {
   it('reads WhatsApp bold, italic and strike markers', () => {
@@ -31,5 +31,21 @@ describe('chat format', () => {
   it('takes initials from a name, and none from a bare number', () => {
     expect(initials('meena devi rao')).toBe('MD');
     expect(initials(null)).toBe('');
+  });
+});
+
+describe('splitOptions', () => {
+  it('takes the menu choices off the end of a message', () => {
+    expect(splitOptions('Choose\n▫️ English\n▫️ हिन्दी')).toEqual({
+      text: 'Choose',
+      options: ['English', 'हिन्दी'],
+    });
+  });
+
+  it('leaves an ordinary message alone', () => {
+    expect(splitOptions('▫️ first\nthen words')).toEqual({
+      text: '▫️ first\nthen words',
+      options: [],
+    });
   });
 });

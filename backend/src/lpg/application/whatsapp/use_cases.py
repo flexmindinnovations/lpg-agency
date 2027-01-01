@@ -74,13 +74,13 @@ HISTORY_LIMIT = 20
 ASSISTANT_RUN_ROLE = "whatsapp_customer"
 
 UNKNOWN_CUSTOMER_REPLY = (
-    "Hello! We couldn't find a customer account registered with this WhatsApp number. "
-    "Please contact the agency to register, or message us from the number on your "
-    "LPG connection."
+    "Hello! Thank you for contacting us. Sorry, we couldn't find a customer account "
+    "registered with this WhatsApp number. Please contact the agency to register, or "
+    "message us from the number on your LPG connection."
 )
 UNAVAILABLE_REPLY = (
-    "Sorry, our WhatsApp assistant is unavailable right now. Please try again later or "
-    "call the agency directly."
+    "Sorry for the inconvenience, our WhatsApp assistant is unavailable right now. "
+    "Please try again later or call the agency directly. Thank you."
 )
 
 _SYSTEM_PROMPT = (
@@ -94,6 +94,9 @@ _SYSTEM_PROMPT = (
     "the quote back and ask the customer to confirm. Call place_order only in a "
     "later turn, after the customer clearly confirms. Prices from the tools are "
     "estimates until the agency confirms the order.\n\n"
+    "Manner: always warm, respectful and patient, like good shop staff. Say "
+    "please and thank you, apologise when something went wrong, and use the "
+    "respectful form of address (आप, आपण). Never blame the customer.\n\n"
     "Style: this is WhatsApp. Reply in the customer's language (English, Hindi or "
     "another Indian language as they write), in short plain sentences. Use "
     "WhatsApp formatting only (*bold*, line breaks, simple numbered lists); no "
