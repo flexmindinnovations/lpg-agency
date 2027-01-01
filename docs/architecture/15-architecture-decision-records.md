@@ -2118,6 +2118,10 @@ model. A button's id carries the step, so the only stored state is the language
 and an awaited complaint description. A confirm button names its quote, so an
 old one cannot book a newer order.
 
+**Amendment (2027-01-01):** WhatsApp allows three buttons or a list, never
+both, so a longer set shows its first two as buttons and the rest behind
+"More options". Labels too long for a button (addresses) stay a list.
+
 **Consequences:** The options are a list in code; changing them needs a
 deployment. Menu text lives in three languages in `application/whatsapp/texts.py`,
 while errors from business rules are still in English. "Talk to staff" pauses

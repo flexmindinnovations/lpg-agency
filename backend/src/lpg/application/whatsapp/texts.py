@@ -23,10 +23,20 @@ CHOOSE_LANGUAGE = (
 _TEXTS: dict[str, tuple[str, str, str]] = {
     # key: (English, Hindi, Marathi)
     "greeting": (
-        "Hello {name} 👋 Thank you for contacting us. How may we help you today?",
-        "नमस्ते {name} जी 👋 संपर्क करने के लिए धन्यवाद। आज हम आपकी क्या सेवा कर सकते हैं?",
-        "नमस्कार {name} जी 👋 संपर्क केल्याबद्दल धन्यवाद. आज आम्ही आपली कशी मदत करू शकतो?",
+        (
+            "Hello {name} 👋 Thank you for contacting us. How may we help you today?\n"
+            "Gas leak? Call 1906."
+        ),
+        (
+            "नमस्ते {name} जी 👋 संपर्क करने के लिए धन्यवाद। आज हम आपकी क्या सेवा कर सकते हैं?\n"
+            "गैस लीक? 1906 पर फ़ोन करें।"
+        ),
+        (
+            "नमस्कार {name} जी 👋 संपर्क केल्याबद्दल धन्यवाद. आज आम्ही आपली कशी मदत करू शकतो?\n"
+            "गॅस गळती? 1906 वर फोन करा."
+        ),
     ),
+    "more": ("More options", "और विकल्प", "आणखी पर्याय"),
     "choose": ("Choose an option", "विकल्प चुनें", "पर्याय निवडा"),
     "menu": ("Main menu", "मुख्य मेनू", "मुख्य मेनू"),
     "book": ("Book a refill", "सिलेंडर बुक करें", "सिलिंडर बुक करा"),
