@@ -266,6 +266,65 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* The assistant's menu choices, drawn as WhatsApp draws reply buttons. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-inline-size: 14rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.option {
+  display: block;
+  inline-size: 100%;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: var(--border-width) solid var(--color-border-default);
+  border-radius: var(--radius-surface);
+  background: var(--component-card-background);
+  color: var(--p-primary-color);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+}
+.option--action {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.option--action:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 12%, var(--component-card-background));
+}
+.option--action:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+/* Ripple: a circle that shows at once on press and spreads out on release. */
+.option--action::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--p-primary-color) 10%, transparent 11%) center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(12);
+  transition:
+    transform 400ms ease-out,
+    opacity 600ms ease-out;
+  pointer-events: none;
+}
+.option--action:active::after {
+  opacity: 0.3;
+  transform: scale(0);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .option--action::after {
+    transition: none;
+  }
+}
+
 .bubble__meta {
   display: inline-flex;
   align-items: center;
