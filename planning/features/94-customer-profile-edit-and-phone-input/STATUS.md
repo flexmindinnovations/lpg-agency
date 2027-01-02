@@ -1,0 +1,3 @@
+# Status - 94 Customer profile edit and phone input
+
+**2027-01-02 (planned):** requested by the owner from screenshots of the Edit profile drawer (three fields only) and the onboarding registration step. Owner decisions recorded in PLAN: primary phone editable until the customer has signed in; all details editable with type and branch locked after KYC is verified; a fixed +91 phone input (no flags). Found while reading the code: the customer app's own Edit profile lets a signed-in customer change their primary phone, which breaks their app login; task 6 makes it read-only. Nothing implemented yet; no code changed.
