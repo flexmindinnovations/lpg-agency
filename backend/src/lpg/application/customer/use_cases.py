@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 
 from lpg.application.common.cqrs import Command, Query
 from lpg.application.common.errors import (
+    CustomerPhoneLockedError,
+    CustomerProfileLockedError,
     DuplicateConsumerNumberError,
     DuplicateLpgSubsidyIdError,
     DuplicatePhoneError,
@@ -182,6 +184,8 @@ class UpdateCustomerProfileUseCase:
             msg = f"No customer visible with id {command.customer_id}."
             raise NotFoundError(msg, customer_id=str(command.customer_id))
 
+        _ensure_identity_fields_unlocked(customer, command)
+
         # Check uniqueness of phone if it has changed
         if customer.phone_number != command.phone_number:
             existing = await self._repository.get_by_phone(command.phone_number)
@@ -226,6 +230,30 @@ class UpdateCustomerProfileUseCase:
         await self._repository.save(updated)
         await self._unit_of_work.commit()
         return updated
+
+
+def _ensure_identity_fields_unlocked(
+    customer: Customer, command: UpdateCustomerProfileCommand
+) -> None:
+    """BR-41: the phone is fixed once the customer has an app login; the type
+    and the branch are fixed once KYC is verified. An unchanged value is never
+    a change, so a profile saved with the stored values always goes through.
+
+    Checked before the uniqueness lookups so that a refused change does not
+    reveal whether another customer already has the number.
+    """
+    if command.phone_number != customer.phone_number and customer.has_app_login:
+        msg = (
+            "This customer has signed in to the app, so their phone number can no longer "
+            "be changed here."
+        )
+        raise CustomerPhoneLockedError(msg, customer_id=str(customer.id))
+    kyc_verified = customer.kyc_status == "verified"
+    if kyc_verified and (
+        command.customer_type != customer.customer_type or command.branch_id != customer.branch_id
+    ):
+        msg = "The customer type and the branch cannot be changed after KYC is verified."
+        raise CustomerProfileLockedError(msg, customer_id=str(customer.id))
 
 
 #: Statuses staff may switch between from the profile editor. Onboarding

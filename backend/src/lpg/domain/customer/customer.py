@@ -458,6 +458,14 @@ class Customer(AggregateRoot):
         return self._identity_user_id
 
     @property
+    def has_app_login(self) -> bool:
+        """Whether the customer has signed in to the app (or has a login).
+
+        Their phone number is then the one their login belongs to (BR-41).
+        """
+        return self._identity_user_id is not None
+
+    @property
     def contact_person(self) -> str | None:
         return self._contact_person
 

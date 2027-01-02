@@ -87,6 +87,9 @@ class CustomerResponse(BaseModel):
     kyc_status: str
     status: str
     lpg_subsidy_id: str | None
+    #: The customer has signed in to the app, so `phone_number` is fixed and the
+    #: edit form shows it read-only (BR-41). The login's own id is not exposed.
+    has_app_login: bool
     #: GST number of a commercial/industrial/government customer — printed on
     #: B2B tax invoices. Always `None` for domestic customers.
     gstin: str | None = None

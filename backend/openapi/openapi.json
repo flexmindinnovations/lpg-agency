@@ -3587,6 +3587,10 @@
             ],
             "title": "Gstin"
           },
+          "has_app_login": {
+            "title": "Has App Login",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3636,6 +3640,7 @@
           "kyc_status",
           "status",
           "lpg_subsidy_id",
+          "has_app_login",
           "addresses"
         ],
         "title": "CustomerResponse",

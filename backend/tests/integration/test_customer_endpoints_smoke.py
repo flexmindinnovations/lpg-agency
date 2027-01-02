@@ -290,6 +290,132 @@ class TestCustomerEndpointsThroughRealStack:
         assert list_response.json()["items"][0]["full_name"] == "Ramesh Patil"
         assert list_response.json()["items"][0]["kyc_status"] == "verified"
 
+    async def test_profile_edit_locks_phone_after_sign_in_and_type_branch_after_kyc(
+        self,
+        real_lifespan_client: AsyncClient,
+        admin_engine_lpg_test: AsyncEngine,
+        integration_settings: Settings,
+    ) -> None:
+        """BR-41: the phone is fixed once the customer has an app login; the
+        type and the branch are fixed once KYC is verified."""
+        email = f"{uuid.uuid4().hex}@cust-smoke.example"
+        password = "correct horse battery staple 42"
+        hasher = Argon2PasswordHasher(integration_settings)
+        tenant_id, user_id = await _seed_staff_user(
+            admin_engine_lpg_test,
+            email=email,
+            password_hash=hasher.hash(password),
+            role="agency_admin",
+        )
+        branch_a = await _seed_branch(admin_engine_lpg_test, tenant_id=tenant_id, name="Edit A")
+        branch_b = await _seed_branch(admin_engine_lpg_test, tenant_id=tenant_id, name="Edit B")
+        token = await _login(real_lifespan_client, email=email, password=password)
+        headers = {"Authorization": f"Bearer {token}"}
+
+        registered = await real_lifespan_client.post(
+            "/api/v1/customers",
+            json={
+                "branch_id": str(branch_a),
+                "consumer_number": f"CN-{uuid.uuid4().hex[:6]}",
+                "full_name": "Mohammad Imran",
+                "phone_number": "+919876543210",
+                "customer_type": "domestic",
+                "line_1": "Kondhwa",
+                "city": "Pune",
+                "pincode": "411048",
+            },
+            headers=headers,
+        )
+        assert registered.status_code == 200, registered.text
+        customer_id = registered.json()["id"]
+        url = f"/api/v1/customers/{customer_id}"
+
+        def body(**changes: object) -> dict[str, object]:
+            values: dict[str, object] = {
+                "branch_id": str(branch_a),
+                "full_name": "Mohammad Imran",
+                "phone_number": "+919876543210",
+                "customer_type": "domestic",
+                "status": "onboarding",
+            }
+            values.update(changes)
+            return values
+
+        # Before sign-in and before KYC is verified, everything can change.
+        first = await real_lifespan_client.put(
+            url,
+            json=body(
+                phone_number="+919876500001",
+                customer_type="commercial",
+                contact_person="Manager",
+                branch_id=str(branch_b),
+                date_of_birth="1990-04-02",
+                email="imran@example.com",
+            ),
+            headers=headers,
+        )
+        assert first.status_code == 200, first.text
+        edited = first.json()
+        assert edited["phone_number"] == "+919876500001"
+        assert edited["customer_type"] == "commercial"
+        assert edited["branch_id"] == str(branch_b)
+        assert edited["date_of_birth"] == "1990-04-02"
+        assert edited["has_app_login"] is False
+
+        # The customer signs in to the app: their phone is now fixed.
+        async with admin_engine_lpg_test.begin() as conn:
+            await conn.execute(
+                text("UPDATE customer.customer SET identity_user_id = :u WHERE id = :c"),
+                {"u": str(user_id), "c": customer_id},
+            )
+        same = body(
+            phone_number="+919876500001",
+            customer_type="commercial",
+            contact_person="Manager",
+            branch_id=str(branch_b),
+        )
+        locked = await real_lifespan_client.put(
+            url, json={**same, "phone_number": "+919876500002"}, headers=headers
+        )
+        assert locked.status_code == 409, locked.text
+        assert locked.json()["error_code"] == "CUSTOMER_PHONE_LOCKED"
+        assert "+9198765" not in locked.text  # neither number is echoed back
+
+        unchanged = await real_lifespan_client.put(
+            url, json={**same, "email": "imran@example.org"}, headers=headers
+        )
+        assert unchanged.status_code == 200, unchanged.text
+        assert unchanged.json()["has_app_login"] is True
+        assert unchanged.json()["email"] == "imran@example.org"
+        assert unchanged.json()["phone_number"] == "+919876500001"
+
+        # KYC verified: the type and the branch are fixed too.
+        kyc = await real_lifespan_client.post(
+            f"{url}/kyc",
+            json={"doc_type": "aadhaar", "document_number": "234123412346"},
+            headers=headers,
+        )
+        assert kyc.status_code == 200, kyc.text
+        verify = await real_lifespan_client.post(
+            f"{url}/kyc/{kyc.json()}/verify", json={"status": "verified"}, headers=headers
+        )
+        assert verify.status_code == 200, verify.text
+        # Verifying KYC also activated the connection, so save with the real status.
+        current = (await real_lifespan_client.get(url, headers=headers)).json()
+        assert current["kyc_status"] == "verified"
+        same = {**same, "status": current["status"]}
+
+        for change in ({"branch_id": str(branch_a)}, {"customer_type": "industrial"}):
+            refused = await real_lifespan_client.put(url, json={**same, **change}, headers=headers)
+            assert refused.status_code == 409, refused.text
+            assert refused.json()["error_code"] == "CUSTOMER_PROFILE_LOCKED"
+
+        still_fine = await real_lifespan_client.put(
+            url, json={**same, "full_name": "Mohammad Imran Shaikh"}, headers=headers
+        )
+        assert still_fine.status_code == 200, still_fine.text
+        assert still_fine.json()["branch_id"] == str(branch_b)
+
     async def test_list_customers_shows_most_recently_registered_first(
         self,
         real_lifespan_client: AsyncClient,

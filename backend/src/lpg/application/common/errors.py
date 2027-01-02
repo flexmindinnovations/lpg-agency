@@ -306,6 +306,25 @@ class DuplicatePhoneError(ConflictError):
     title = "A customer with this phone number already exists."
 
 
+class CustomerPhoneLockedError(ConflictError):
+    """The customer has signed in to the app, so their phone number is fixed.
+
+    The app login (and WhatsApp) belong to the number the customer signed in
+    with; changing it on the record would not move them and would lock the
+    customer out (BR-41).
+    """
+
+    error_code = "CUSTOMER_PHONE_LOCKED"
+    title = "The phone number can no longer be changed."
+
+
+class CustomerProfileLockedError(ConflictError):
+    """Customer type and branch are fixed once KYC is verified (BR-41)."""
+
+    error_code = "CUSTOMER_PROFILE_LOCKED"
+    title = "Customer type and branch can no longer be changed."
+
+
 class DuplicateDeviceNameError(ConflictError):
     """Another phone in this agency already has this name."""
 
