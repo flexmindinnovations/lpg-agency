@@ -23,6 +23,7 @@ export interface CustomerResponse {
   email: (string | null);
   full_name: string;
   gstin?: (string | null);
+  has_app_login: boolean;
   id: string;
   kyc_status: string;
   lpg_subsidy_id: (string | null);
